@@ -122,7 +122,7 @@ DONE = git tag `ps_v1` exists and every artefact below is present. **Tag last.**
 | Lockbox rehearsed | done (D-038–D-040) | — |
 | L1–L6 | pass in CI | — |
 | T6 lockbox hash | CI no-op | owner runs `pytest tests/test_lockbox.py` + `python scripts/lockbox.py verify` where `D:/fyp/data/lockbox/` is; paste output in the freeze PR |
-| T7 (F3 timing) | done: `tests/test_f3.py` truncation + poisoning + leak control (10.4, D-050) | — |
+| T7 (F3 timing) | done: `tests/test_f3.py` pipeline poisoning + pipeline leak control (10.4, D-050) | — |
 | T8 (CPI) | decision: not wired in FYP-I | — |
 | Spec + seed hash | `python -m scripts.freeze_hash` ready | record `- freeze spec sha256 …` on freeze day |
 | Benchmark hash (D-046) | command ready; 10 of 35 notes sent, 0 pulled | all 35 pulled + merged by Thu 3 Dec; then record `- freeze benchmark sha256 …` |

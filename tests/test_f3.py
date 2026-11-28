@@ -67,6 +67,30 @@ def test_t7_leak_control_a_leaky_known_is_caught(monkeypatch):
     assert changed > 0  # the check has power: a one-month leak shows up
 
 
+def _pipeline_quantiles(p, fn, k, m):
+    """The quantiles the real scorer (f3eval.forecasts) produces for target m at lead k."""
+    return {t: q for t, _, q in f3eval.forecasts(p, fn, k, years=(f3data.from_index(m).year,))}[m]
+
+
+@pytest.mark.parametrize("name", list(BASELINES))
+@pytest.mark.parametrize("k", LEADS)
+def test_t7_pipeline_poisoning_from_the_issue_month_changes_no_forecast(name, k):
+    """G2 evidence for T7: the production scoring path, run on a panel whose every month >= M-k (the target too) is
+    poisoned x5, gives the same P10/P50/P90 for M as on the clean panel."""
+    fn = BASELINES[name]
+    for m in SAMPLE:
+        assert _pipeline_quantiles(_poisoned(P, m - k), fn, k, m) == _pipeline_quantiles(P, fn, k, m), (name, k, m)
+
+
+def test_t7_pipeline_leak_control_a_leaky_known_is_caught(monkeypatch):
+    """Same pipeline check with a `known` that also returns the issue month M-k: some forecast must change."""
+    monkeypatch.setattr(f3data, "known", lambda p, issue: {m: v for m, v in p.items() if m <= issue})
+    k = LEADS[0]
+    changed = sum(_pipeline_quantiles(_poisoned(P, m - k), fn, k, m) != _pipeline_quantiles(P, fn, k, m)
+                  for fn in BASELINES.values() for m in SAMPLE)
+    assert changed > 0
+
+
 def test_t7_scoring_pipeline_uses_known():
     """f3eval.forecasts must route through f3data.known (so the T7 rule cannot be bypassed by the scorer)."""
     k, m = LEADS[0], SAMPLE[0]
