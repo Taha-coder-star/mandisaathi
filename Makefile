@@ -5,3 +5,4 @@ PYTHON ?= python
 .PHONY: results
 results:
 	$(PYTHON) -m scripts.score_e2 --out results
+	$(PYTHON) -m scripts.score_f3_baselines --out results
