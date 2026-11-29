@@ -95,9 +95,8 @@ def test_coverage_gate_equals_the_price_service_sql(db, tmp_path):
     migrate(db)
     with psycopg.connect(db, autocommit=True) as c:
         load_gazetteer(c)
-        aliases = {**loader.MANDI_ALIASES, "OKARA": ("Ukara",)}  # load every row, so both sides see the same data
-        loader.load(c, "SYN", loader.read_syn_csv(path), sha,
-                    loader.make_matcher([(m["id"], m["name_en"]) for m in spec["mandis"]], aliases))
+        loader.load(c, "SYN", loader.read_syn_csv(path), sha,  # every row resolves (D-059), so both sides see the same data
+                    loader.make_matcher([(m["id"], m["name_en"]) for m in spec["mandis"]]))
         rows = [r for r in devdata.price_rows(syn, hi) if r["market_date"] >= lo]
         for r in rows:
             r["outlier_flag"] = "OK"  # the DB rows were loaded unflagged; compare like with like

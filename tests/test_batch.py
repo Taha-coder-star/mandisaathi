@@ -144,11 +144,11 @@ def conn(db, tmp_path):
 
 def test_run_writes_health_and_forecasts_only_for_eligible_series(conn):
     out = batch.run(conn, D, spec(), model(), log=lambda s: None)
-    # the day's feed holds one planted spelling the matcher refuses ("Ukara", D-018), so the honest status is PARTIAL
-    assert (out["status"], out["rejected"]) == (batch.PARTIAL, 1) and out["loaded"] > 0 and out["seconds"] < 600
+    # every name in the day's feed resolves ("Ukara" is a reviewed alias since D-059), so the status is OK
+    assert (out["status"], out["rejected"]) == (batch.OK, 0) and out["loaded"] > 0 and out["seconds"] < 600
     health = conn.execute("SELECT run_date, source, rows_loaded, rows_rejected, status, latest_market_date"
                           " FROM data_health").fetchall()
-    assert health == [(D, "SYN", out["loaded"], 1, "PARTIAL", D)]
+    assert health == [(D, "SYN", out["loaded"], 0, "OK", D)]
     eligible = set(conn.execute("SELECT crop_id, mandi_id FROM series_coverage WHERE eligible_f1").fetchall())
     got = set(conn.execute("SELECT DISTINCT crop_id, mandi_id FROM forecast").fetchall())
     assert got and got <= eligible
@@ -213,10 +213,10 @@ def test_qc_flags_are_written_for_the_recent_window(conn):
     assert recent and all(got == w for got, w in recent)
 
 
-def test_live_features_match_training_except_the_two_recorded_causes(conn):
-    """The DB path (loader names, stored flags, confirm=True) vs the training panel on issue day D + 1. Measured (D-056):
-    every difference is (a) Okara's refused spelling "Ukara" (Okara's own features, neighbours' spreads) or
-    (b) the confirmation rule, which only reaches arrivals_dev through its 3-year norm."""
+def test_live_features_match_training_except_the_confirmation_rule(conn):
+    """The DB path (loader names, stored flags, confirm=True) vs the training panel on issue day D + 1. D-056 measured two
+    causes of difference; D-059 removed (a), Okara's refused spelling "Ukara". The only one left is (b), the confirmation
+    rule, which reaches the features only through arrivals_dev's 3-year norm."""
     issue = D + timedelta(1)
     batch.run(conn, D, spec(), model(), log=lambda s: None)  # loads D's feed, as live
     X, _, dates = fs_s.make_xy(devdata.price_rows(syn(), devdata.dev_end(spec())), horizons=[1],
@@ -233,8 +233,7 @@ def test_live_features_match_training_except_the_two_recorded_causes(conn):
             continue
         bad = {cols[i] for i in range(len(cols)) if not np.isclose(f[i], t[i], rtol=1e-9, equal_nan=True)}
         exact += not bad
-        if mandi != "OKARA":
-            unexplained += bool(bad - {"arrivals_dev", "spread_near3", "spread_region"})
+        unexplained += bool(bad - {"arrivals_dev"})
     assert unexplained == 0 and exact >= 15
 
 
@@ -244,3 +243,17 @@ def test_zero_rows_on_a_trading_day_fails_a_quiet_sunday_does_not(conn, monkeypa
         batch.run(conn, D, spec(), model(), log=lambda s: None)
     sunday = D + timedelta(3)
     assert batch.run(conn, sunday, spec(), model(), log=lambda s: None)["status"] == batch.NO_DATA
+
+
+def test_an_unmatched_name_in_the_feed_makes_the_day_partial(conn, monkeypatch):
+    """data_health PARTIAL (D-056): a near-miss place name the matcher refuses is not loaded and is counted."""
+    real = ms.day_rows
+
+    def feed(*a, **k):
+        rows = [dict(r) for r in real(*a, **k)]
+        rows[0]["mandi_raw"] = "Akora"  # a real place (Akora Khattak), not a covered mandi: refused, never guessed
+        return rows
+    monkeypatch.setattr(ms, "day_rows", feed)
+    out = batch.run(conn, D, spec(), model(), log=lambda s: None)
+    assert (out["status"], out["rejected"]) == (batch.PARTIAL, 1)
+    assert conn.execute("SELECT status, rows_rejected FROM data_health").fetchall() == [("PARTIAL", 1)]
