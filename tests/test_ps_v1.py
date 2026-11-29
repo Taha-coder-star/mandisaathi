@@ -3,6 +3,7 @@ pre-registered criteria must be complete (every S has a rule; S1-S3 and S5 carry
 import yaml
 
 from mandi import price, resolve
+from mandi.decide import f2
 from mandi.ingest import qc
 from mandi.models import f1eval
 from scripts.make_synthetic import load_spec
@@ -19,6 +20,11 @@ def test_code_constants_match_ps_v1():
         q["min_neighbours"])
     assert resolve.PIN_MAX_KM == PS["resolve"]["pin_max_km"]
     assert f1eval.load_config() == PS["f1_eval"]
+    p = PS["f2"]
+    assert (f2.RADIUS_KM, f2.DELAY_OVER_KM, f2.DELAY_DAYS, f2.COMMISSION, f2.SPOILAGE_PER_DAY, f2.FEES_PKR_PER_100KG,
+            f2.TOP_N, f2.MANN_KG) == (p["radius_km"], p["delay"]["over_km"], p["delay"]["days"], p["commission"],
+                                      p["spoilage_per_day"], p["fees_pkr_per_100kg"], p["top_n"], load_spec()["units"]["mann_kg"])
+    assert [tuple(v.values()) for v in p["transport"]["vehicles"]] == list(f2.VEHICLES)
 
 
 def test_criteria_complete():
