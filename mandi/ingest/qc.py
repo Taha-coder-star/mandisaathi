@@ -29,9 +29,16 @@ def mid(row: dict) -> float | None:
     return None if lo is None or hi is None else (float(lo) + float(hi)) / 2
 
 
-def flag(rows: Sequence[dict]) -> list[set[str]]:
-    """Reasons per row (empty set = OK). Rows need crop_id, mandi_id, market_date and the *_pkr100kg values."""
+def flag(rows: Sequence[dict], confirm: bool = False) -> list[set[str]]:
+    """Reasons per row (empty set = OK). Rows need crop_id, mandi_id, market_date and the *_pkr100kg values.
+
+    confirm=True (the batch, task 12.1; file 03 §6 "until the next day confirms them"; D-056): a row whose ONLY reason is
+    ROBUST_SD_4 becomes OK when the series' next quote among `rows` lies within K_ROBUST_SD x the row's own robust SD of
+    it, i.e. the move was a real level change, not a typo. MIN_GT_MAX and NEIGHBOURS_5X are data errors and are never
+    confirmed. The development-fold scorers (devdata) keep confirm=False, as E2/E3 were scored.
+    """
     reasons: list[set[str]] = [set() for _ in rows]
+    sds: dict[int, float] = {}
     logs: list[float | None] = []
     series, day = defaultdict(list), defaultdict(list)
     for i, r in enumerate(rows):
@@ -57,6 +64,12 @@ def flag(rows: Sequence[dict]) -> list[set[str]]:
                 sd = max(1.4826 * float(np.median(np.abs(w - med))), SD_FLOOR)
                 if abs(logs[i] - med) > K_ROBUST_SD * sd:
                     reasons[i].add(ROBUST_SD)
+                    sds[i] = sd
+        if confirm:
+            for j, (_, i) in enumerate(pts[:-1]):
+                nxt = pts[j + 1][1]
+                if reasons[i] == {ROBUST_SD} and abs(logs[nxt] - logs[i]) <= K_ROBUST_SD * sds[i]:
+                    reasons[i] = set()
 
     lim = math.log(NEIGHBOUR_RATIO)
     for idx in day.values():

@@ -42,9 +42,9 @@ services:
 
   batch:
     <<: *app
-    command: ["python", "-m", "mandi.batch"]
+    entrypoint: ["python", "-m", "mandi.batch"]
     restart: "no"
-    profiles: [batch]  # not started by `up`; run with: docker compose run --rm batch
+    profiles: [batch]  # not started by `up`; run with: docker compose run --rm batch --day YYYY-MM-DD [--demo]
 
   caddy:
     image: caddy:2
