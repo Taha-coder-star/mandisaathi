@@ -14,7 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["ruff>=0.6", "pytest>=8", "httpx>=0.27"]
-ml = ["lightgbm>=4.3"]  # E3 / F1 model (task 11.1); not in the image until the F1 model is served (FYP-II)
+ml = ["lightgbm>=4.3", "scipy>=1.11"]  # E3 / F1 model (task 11.1); scipy: F3 QR linprog (12.3, D-058); not in the image until the F1 model is served (FYP-II)
 report = ["matplotlib>=3.9"]  # charts for results/E* only (task 5.3); not in the image
 
 [build-system]
