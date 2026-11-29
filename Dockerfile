@@ -11,6 +11,7 @@ COPY pyproject.toml ./
 COPY app ./app
 COPY mandi ./mandi
 COPY data/synthetic/spec.yaml ./data/synthetic/spec.yaml
+COPY data/distance_cache.csv ./data/distance_cache.csv
 RUN pip install . && useradd --system --no-create-home mandi
 
 USER mandi

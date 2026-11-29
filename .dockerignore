@@ -8,4 +8,5 @@ plan3
 docs
 data
 !data/synthetic/spec.yaml
+!data/distance_cache.csv
 tests
