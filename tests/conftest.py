@@ -22,3 +22,11 @@ def db():
     finally:
         with psycopg.connect(admin_url, autocommit=True) as admin:
             admin.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+
+
+@pytest.fixture(autouse=True)
+def _no_llm(monkeypatch):
+    """No test reaches the real Gemini (11.2): no key unless a test sets one, and the 429 rule-only flag starts clear."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    from app import turn
+    monkeypatch.setattr(turn, "_rule_only_until", 0.0)
