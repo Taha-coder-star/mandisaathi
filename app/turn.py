@@ -140,8 +140,8 @@ def run(text: str, parsed: dict, lang: str, today, tools: dict | None = None,
     if not wanted(parsed):
         return Turn(parsed, None, {"used": "rule"})
     fallback = None if parsed["intent"] == "OTHER" else parsed  # the rules found no intent: nothing usable
-    if clock() < _rule_only_until:
-        return Turn(fallback, None, {"used": "rule_only"})
+    if clock() < _rule_only_until:  # rule-only = exactly the no-LLM reply, incl. the scope redirect for OTHER
+        return Turn(parsed, None, {"used": "rule_only"})
     deadline, tools = clock() + TURN_S, LOOKUPS if tools is None else tools
     intents = list(SPAN_INTENTS) if parsed["intent"] == "OTHER" else [parsed["intent"]]  # tools chosen in code
     body = {"systemInstruction": {"parts": [{"text": ROUTE_PROMPT}]}, "tools": [{"functionDeclarations": _decls(tools, intents)}],
@@ -176,7 +176,9 @@ def run(text: str, parsed: dict, lang: str, today, tools: dict | None = None,
         err = "iteration cap"
     except LLMError as e:
         err = str(e)
-    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as e:
+        if e.status == 429:
+            fallback = parsed
+    except Exception as e:  # never raise to the worker: a retried job would spend free-tier quota again
         err = f"bad response: {type(e).__name__}"
     log.info("LLM turn fell back (%s) after %s", err, calls)
     return Turn(fallback, None, {"used": "fallback", "calls": calls, "error": err})

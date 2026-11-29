@@ -150,3 +150,17 @@ def test_framing_goes_through_compose_and_its_validator(monkeypatch):
     assert reply.text == f"Main AI madadgaar hoon, ye raha rate.\n{facts.text}"
     assert v["used"] == "llm" and len(v["attempts"]) == 2  # 'do' (a number word) rejected once, then regenerated
     assert "tools" not in http.reqs[1][2] and "rejected" in http.reqs[2][2]["contents"][0]["parts"][0]["text"]
+
+
+def test_429_on_an_off_topic_message_keeps_the_scope_redirect(monkeypatch):
+    """Rule-only means the no-LLM reply: scenario 5d stays the redirect, not 'dobara poochein', during the window."""
+    http = FakeGemini(monkeypatch, urllib.error.HTTPError("u", 429, "Too Many", {}, None))
+    assert run("Fertilizer kab daalun?").parsed["outcome"] == "OUT_OF_SCOPE"
+    t = run("essay likh do")
+    assert t.trace == {"used": "rule_only"} and t.parsed["outcome"] == "OUT_OF_SCOPE" and len(http.reqs) == 1
+
+
+def test_any_unexpected_error_falls_back(monkeypatch):
+    FakeGemini(monkeypatch, RuntimeError("boom"))
+    t = run("pyaz ka rate")
+    assert t.parsed == parse("pyaz ka rate", TODAY) and t.trace["error"] == "bad response: RuntimeError"
