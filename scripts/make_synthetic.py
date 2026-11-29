@@ -1,9 +1,10 @@
 """Synthetic price generator (task 3.2; data/synthetic/spec.yaml, file 03 §9.1, DECISIONS.md D-014).
 
-  python scripts/make_synthetic.py [--seed N] [--variant SYN|SYN-NULL] [--out DIR]
+  python scripts/make_synthetic.py [--seed N] [--variant SYN|SYN-NULL] [--out DIR] [--day YYYY-MM-DD]
 
 Writes syn.csv, syn_null.csv and wheat_monthly.csv into DIR (default data/synthetic) and prints each sha256
-(--variant writes only that variant's file). Same seed + same spec -> same bytes on the same machine.
+(--variant writes only that variant's file;
+--day writes only the rows published that day, task 12.1). Same seed + same spec -> same bytes on the same machine.
 truth_* columns are the generator's answer key (QC, name matching, timing tests); the loader never reads them.
 """
 import argparse
@@ -22,6 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SPEC_PATH = ROOT / "data" / "synthetic" / "spec.yaml"
 FILES = {"SYN": "syn.csv", "SYN-NULL": "syn_null.csv"}
 PER40 = Decimal("0.4")  # per-100kg -> per-40kg; the loader multiplies by 2.5
+HEADER = ["market_date", "crop_id", "mandi_raw", "unit_raw", "min_raw", "max_raw", "avg_raw", "arrivals_qty", "arrivals_unit",
+          "reported_at", "truth_mandi_id", "truth_typo10x", "truth_swap", "truth_per40", "truth_variant", "truth_late"]
 
 
 def load_spec(path: Path = SPEC_PATH) -> dict:
@@ -189,11 +192,19 @@ def wheat_monthly(spec: dict, seed: int | None = None) -> list[dict]:
             for d, v in zip(months, np.exp(log_p).tolist(), strict=True)]
 
 
+def day_rows(spec: dict, day: date, variant: str = "SYN", seed: int | None = None) -> list[dict]:
+    """The daily feed (file 03 §9 "make_synthetic.py --day D emits one day's rows"; task 12.1, D-056): the generate() rows
+    PUBLISHED on day D (reported_at date = D), i.e. market date D plus the ~5% of market date D-1 published late. Every
+    row of generate() is in exactly one day's feed, unchanged (same order, same values)."""
+    tag = day.isoformat()
+    return [r for r in generate(spec, variant, seed) if r["reported_at"][:10] == tag]
+
+
 def write_csv(rows: list[dict], path: Path) -> str:
     """UTF-8 without BOM, LF line ends, fixed column order; returns the sha256 of the file bytes."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+        w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else HEADER, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -205,7 +216,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seed", type=int, default=spec["meta"]["seed"])
     ap.add_argument("--variant", choices=list(FILES), help="only this variant (default: both + wheat)")
     ap.add_argument("--out", type=Path, default=SPEC_PATH.parent)
+    ap.add_argument("--day", type=date.fromisoformat, help="only the rows published on this day (YYYY-MM-DD) -> syn_day_<D>.csv")
     a = ap.parse_args(argv)
+    if a.day:
+        v = a.variant or "SYN"
+        name = f"{FILES[v][:-4]}_day_{a.day.isoformat()}.csv"
+        print(f"{name} sha256 {write_csv(day_rows(spec, a.day, v, a.seed), a.out / name)}")
+        return
     for v in [a.variant] if a.variant else FILES:
         print(f"{FILES[v]} sha256 {write_csv(generate(spec, v, a.seed), a.out / FILES[v])}")
     if not a.variant:
