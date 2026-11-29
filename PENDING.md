@@ -50,7 +50,7 @@ merged. It also replaces the "6.2 live check" row in §2 (its expected reply is 
 - **Expected until 14.2, not 10.1 bugs:** (1) answering the bot's question by typing ("aloo ka rate" → "Kis shehar…?"
   → "Lahore") gets the out-of-scope reply: each turn is answered from its own parse. (2) Tapping any button (the 3 price
   buttons, the place-candidate buttons) gets "Echo: received a interactive message": button replies are wired in
-  13.1/14.2.
+  14.2 (13.1 wired typed FORECAST / WHERE_TO_SELL only, D-060).
 
 ## 5. Task 10.3 gate G2 freeze (Fri 4 Dec): checklist (D-049)
 DONE = git tag `ps_v1` exists and every artefact below is present. **Tag last.**
