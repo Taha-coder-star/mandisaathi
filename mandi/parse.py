@@ -276,6 +276,11 @@ def parse(text: str, now: date | None = None) -> dict:
         return {"intent": intent, "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
                 "tool": None, "outcome": outcome, "clarify_slot": None}
 
+    return _finish(intent, crop_hits, place_hit, marker, quantity, horizon, direction, threshold)
+
+
+def _finish(intent, crop_hits, place_hit, marker, quantity, horizon, direction, threshold) -> dict:
+    """Slots -> outcome / clarify / tool, shared by `parse` and `from_spans`."""
     crop_ids = [_crop_id(r, intent) for _raw_c, r, _i in crop_hits]
     if not crop_hits:
         crop_slot = None
@@ -297,3 +302,26 @@ def parse(text: str, now: date | None = None) -> dict:
     if intent == "ALERT":
         result["alert_action"] = "SUBSCRIBE"
     return result
+
+
+SPAN_INTENTS = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK")  # what the LLM may set (11.2); ALERT/STOP stay rule-only
+
+
+def from_spans(intent: str, crop: str | None = None, place: str | None = None, quantity: str | None = None,
+               horizon: str | None = None, now: date | None = None) -> dict:
+    """The parse result for an intent + raw spans chosen by the LLM turn (11.2, D-054).
+
+    Code resolves every span with the same resolvers and normalisers as `parse`, so the model never supplies an id
+    or a number (RFC §9). A span that resolves to nothing counts as missing and the outcome asks for it.
+    """
+    if intent not in SPAN_INTENTS:
+        raise ValueError(f"intent {intent!r} not settable by the LLM")
+    crop_hits = []
+    if crop and (r := resolve_crop(crop)).status != "UNKNOWN":
+        crop_hits = [(crop, r, -1)]
+    place_hit = (place, resolve_place(place), -1) if place else None
+    q = _quantity(quantity) if quantity else None
+    q_slot = {"raw": quantity, "value": _num(q.value), "unit": q.unit, "value_kg": _num(q.value_kg)} \
+        if q is not None and q.value is not None else None
+    h = _horizon(horizon, now, future=intent == "FORECAST") if horizon else None
+    return _finish(intent, crop_hits, place_hit, None, q_slot, h, None, None)

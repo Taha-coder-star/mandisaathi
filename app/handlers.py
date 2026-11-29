@@ -10,7 +10,8 @@
 Text turns (task 10.1, D-047): the turn's texts, joined in order → rule parser (7.1) → RESOLVED slots as state patches →
 the parser's outcome for this turn decides the reply: PRICE_NOW → price service (8.2) → price template (9.1); CLARIFY,
 out of coverage / scope and HELP → their fixed templates; intents not wired yet (FORECAST, WHERE_TO_SELL, OUTLOOK, ALERT:
-13.1/16.1) → the fixed "maloomat nahi" reply. Every reply goes through render.compose (no LLM until 11.2) and is logged in
+13.1/16.1) → the fixed "maloomat nahi" reply. A CLARIFY or no-intent parse first goes to the AI turn engine (app/turn.py,
+11.2, D-054), which may replace the parse and add a framing sentence. Every reply goes through render.compose and is logged in
 message_log with the parser's intent, tool calls and the validator result. Follow-ups from the stored state are 14.2.
 Voice notes and other message types keep the echo reply (the 6.4 recording procedure expects it; voice → parser is 13.2).
 Voice notes are transcribed inside the turn by app/speech.py (task 8.1, D-035) and logged in message_log.
@@ -29,7 +30,7 @@ from datetime import UTC, datetime
 
 from psycopg.types.json import Jsonb
 
-from app import crypto, gateway, render, speech
+from app import crypto, gateway, render, speech, turn
 from app import state as qstate
 from app.render import CONSENT_TEXT, STOP_TEXT  # noqa: F401  (tests read them as handlers.*)
 from mandi import price as prices
@@ -201,11 +202,15 @@ def _text_turn(conn, job, to: str, msgs: list[dict], state: dict, now: datetime)
     u = job.user_key
     text = "\n".join(m["text"]["body"] for m in msgs)
     lang = render.pick_lang(text)
-    parsed = parse(text, now.astimezone(prices.PKT).date())
+    today = now.astimezone(prices.PKT).date()
+    t = turn.run(text, parse(text, today), lang, today)
+    parsed = t.parsed or turn.OUT_OF_SCOPE  # None: no usable answer, logged as OTHER
     patches = _patches(parsed)
     state = qstate.apply(state, patches, "text", now)
-    facts, allowed = _facts(conn, parsed, lang, now)
-    reply, validator = render.compose(facts, None, allowed)  # no framing LLM until 11.2: template only
+    facts, allowed = _facts(conn, parsed, lang, now) if t.parsed else (render.retry(lang), set())
+    reply, validator = render.compose(facts, t.framer(facts) if t.framer else None, allowed)
+    if t.trace["used"] != "rule":
+        log.info("turn job %s: LLM %s", job.id, t.trace)  # tool names and error only, never text
     calls = Jsonb(_calls(parsed))
     for i, m in enumerate(msgs):  # the parse belongs to the turn: logged on its last message
         last = i == len(msgs) - 1

@@ -250,6 +250,13 @@ def unknown(lang: str) -> Reply:
     return _reply(f"{head} {SCOPE[lang]}")
 
 
+def retry(lang: str) -> Reply:
+    """LLM turn failed and the rule parse had no answer either: the fixed 'dobara poochein' (RFC §13, 11.2)."""
+    return _reply({"ru": "Maaf kijiye, abhi jawab nahi ban saka. Dobara poochein.",
+                   "en": "Sorry, I could not answer just now. Please ask again.",
+                   "ur": "معاف کیجیے، ابھی جواب نہیں بن سکا۔ دوبارہ پوچھیں۔"}[lang])
+
+
 def help_text(lang: str) -> Reply:
     """HELP: what the bot does, one example question and how to stop (10.1, D-047). No number."""
     ex = {"ru": 'Maslan likhein: "Lahore mein pyaz ka rate". Band karne ke liye STOP likhein.',

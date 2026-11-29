@@ -106,6 +106,7 @@ def every_template(lang):
     yield render.out_of_coverage(lang)
     yield render.out_of_scope(lang)
     yield render.unknown(lang)
+    yield render.retry(lang)
     yield render.help_text(lang)
     yield render.join([render.price(price(), lang), render.price(None, lang, "POTATO", "LAHORE")])
 

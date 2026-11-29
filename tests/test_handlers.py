@@ -467,3 +467,35 @@ def test_status_for_unknown_wamid_is_a_noop(conn):
     insert_outbound(conn, wamid="wamid.KNOWN", status="sent")
     handlers.handle_status(conn, seed_status(conn, "wamid.GHOST", "delivered"))  # no row: must not error
     assert current(conn, "wamid.KNOWN")[0] == "sent"
+
+
+# --- 11.2 AI turn engine through handle_turn (D-054) ---
+from tests.test_turn import FakeGemini, fc  # noqa: E402
+from tests.test_turn import text as said  # noqa: E402
+
+
+def test_llm_turn_answers_a_message_the_rules_missed(mandi_db, gw, monkeypatch):
+    put_price(mandi_db, "ONION", "LAHORE", 7000)
+    FakeGemini(monkeypatch, fc("update_query", intent="PRICE_NOW", crop="pyaz", place="lahore"),
+               said("Main AI madadgaar hoon, ye raha aaj ka rate."))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "lahore pyaz kitne ka"))
+    facts = render.price(price_now(mandi_db, "ONION", "LAHORE", datetime.now(UTC)), "ru")
+    assert gw.sends == [(NUMBER, f"Main AI madadgaar hoon, ye raha aaj ka rate.\n{facts.text}")]  # facts from the template
+    (_, i_in, t_in, _), (_, _, _, v_out) = log_rows(mandi_db)
+    assert i_in == "PRICE_NOW" and t_in == [{"name": "price_now", "args": {"crop": "ONION", "mandi": "LAHORE"}}]
+    assert v_out["used"] == "llm"
+
+
+def test_llm_timeout_sends_the_rule_reply(mandi_db, gw, monkeypatch):
+    FakeGemini(monkeypatch, TimeoutError())
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "pyaz ka rate"))
+    assert gw.sends == [(NUMBER, render.clarify("place", "ru").text)]
+    FakeGemini(monkeypatch, TimeoutError())
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "lahore pyaz kitne ka", user="US.G"))
+    assert gw.sends[1] == (NUMBER, render.retry("ru").text)
+
+
+def test_llm_off_topic_gets_the_redirect_not_model_text(mandi_db, gw, monkeypatch):
+    FakeGemini(monkeypatch, said("Sure! Here is your essay about cricket."))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "essay likh do"))
+    assert gw.sends == [(NUMBER, render.out_of_scope("ru").text)]
