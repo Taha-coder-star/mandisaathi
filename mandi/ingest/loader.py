@@ -31,7 +31,9 @@ PUBLISH_TIME = time(18, 0)  # file 03 §3 ASSUMPTION: knowable from 18:00 PKT on
 # anything else is rejected, never guessed; "per 40 kg"/"per 100 kg" are the request's wording (ASSUMPTION, D-015)
 TO_PER_100KG = {"PKR/100kg": Decimal(1), "PKR/40kg": Decimal("2.5"), "per 100 kg": Decimal(1), "per 40 kg": Decimal("2.5")}
 # old/short names no spelling rule can reach (D-018). Ingest keeps its own reviewed aliases; the gazetteer serves chat (D-019)
-MANDI_ALIASES: dict[str, tuple[str, ...]] = {"FAISALABAD": ("Lyallpur",), "SAHIWAL": ("Montgomery",), "RYKHAN": ("RYK",)}
+# OKARA "Ukara": the one name the 4.2 review left unmatched, added as a reviewed exact alias (D-059; D-018 said 4.3 may)
+MANDI_ALIASES: dict[str, tuple[str, ...]] = {"FAISALABAD": ("Lyallpur",), "SAHIWAL": ("Montgomery",), "RYKHAN": ("RYK",),
+                                             "OKARA": ("Ukara",)}
 FUZZY_MIN, FUZZY_MARGIN = 0.85, 0.15  # file 03 §4.3: one candidate >= 0.85 and >= 0.15 ahead of the next
 
 COLS = ["source", "mandi_id", "crop_id", "grade", "market_date", "reported_at", "min_pkr100kg", "max_pkr100kg", "avg_pkr100kg",
@@ -203,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("csv", type=Path)
     ap.add_argument("--source", required=True, choices=["SYN", "SYN-NULL"])
     ap.add_argument("--unmatched", type=Path, help="write unmatched names for review: CSV mandi_raw,rows,first_ref")
+    ap.add_argument("--until", type=date.fromisoformat,
+                    help="load only market dates <= this day (e.g. the development end 2025-12-18: never the sealed year)")
     a = ap.parse_args(argv)
     url = os.environ.get("DATABASE_URL")
     if not url:
@@ -210,7 +214,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     with psycopg.connect(url, autocommit=True) as conn:  # autocommit: each conn.transaction() is a real commit
         load_gazetteer(conn)
-        res = load(conn, a.source, read_syn_csv(a.csv), hashlib.sha256(a.csv.read_bytes()).hexdigest(), name_resolver(conn))
+        rows = (r for r in read_syn_csv(a.csv) if a.until is None or r.market_date <= a.until)
+        res = load(conn, a.source, rows, hashlib.sha256(a.csv.read_bytes()).hexdigest(), name_resolver(conn))
     names = Counter(raw for _, raw in res.unmatched)
     print(f"loader: upserted {res.upserted}, unmatched {len(res.unmatched)} ({len(names)} names), rejected {len(res.rejected)}")
     if a.unmatched:

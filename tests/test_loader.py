@@ -126,9 +126,26 @@ def test_generated_file_loads_end_to_end(db, tmp_path):
     migrate(db)
     res = run(db, tmp_path / "syn.csv")
     assert res.rejected == []
-    assert {raw for _, raw in res.unmatched} <= {"Ukara"}  # the one reviewed refusal (D-018)
-    assert res.upserted == len(rows) - len(res.unmatched)
+    assert res.unmatched == []  # "Ukara", D-018's one refusal, is a reviewed alias since D-059
+    assert res.upserted == len(rows)
     with psycopg.connect(db) as c:
         loaded = c.execute("SELECT raw_ref, mandi_id FROM price_obs WHERE source = 'SYN'").fetchall()
     assert len(loaded) == res.upserted
     assert all(mandi_id == rows[int(ref.split("#L")[1]) - 2]["truth_mandi_id"] for ref, mandi_id in loaded)  # line 2 = rows[0]
+
+
+def test_until_loads_only_market_dates_up_to_that_day(db, tmp_path, monkeypatch):
+    """D-059: `--until` lets the VM reload the development rows without ever touching the sealed year. It cuts on the
+    market date (as devdata does), so a 2025-12-18 row published late on 2025-12-19 is development data and loads."""
+    from mandi.ingest import loader
+    head, line = CSV.splitlines()[:2]
+    f = tmp_path / "t.csv"  # the same Lahore row on the last development day and the first sealed-year day
+    late = line.replace("2026-11-20", "2025-12-18", 1).replace("2026-11-20 18:00", "2025-12-19 18:00")  # published next day
+    rows = [head, late, line.replace("2026-11-20", "2025-12-19")]
+    f.write_text("".join(r + "\n" for r in rows), encoding="utf-8")
+    migrate(db)
+    monkeypatch.setenv("DATABASE_URL", db)
+    assert loader.main([str(f), "--source", "SYN", "--until", "2025-12-18"]) == 0
+    with psycopg.connect(db) as c:
+        got = [d for (d,) in c.execute("SELECT market_date FROM price_obs").fetchall()]
+    assert got == [date(2025, 12, 18)]

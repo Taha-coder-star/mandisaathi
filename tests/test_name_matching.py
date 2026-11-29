@@ -22,13 +22,13 @@ def test_generated_variants_map_back_to_their_mandi():
     assert sum(m == r["truth_mandi_id"] for r, m in variants) / len(variants) >= 0.95
     assert {r["mandi_raw"] for r, m in got if m is not None and m != r["truth_mandi_id"]} == set()  # never a wrong mandi
     assert all(m == r["truth_mandi_id"] for r, m in got if r["truth_variant"] != "1")
-    assert {r["mandi_raw"] for r, m in got if m is None} == {"Ukara"}  # pins the reviewed list (D-018)
+    assert {r["mandi_raw"] for r, m in got if m is None} == set()  # "Ukara" now a reviewed alias (D-059; was D-018's one refusal)
 
 
 @pytest.mark.parametrize("raw", [
     "Jaranwala", "Bahawalnagar", "Dera Ismail Khan", "D.I. Khan", "Mandi Bahauddin", "Khanewal", "Sialkot", "Lodhran",
     "Karachi", "Hyderabad", "Jhelum", "Gujrat", "Kasowal", "Layyah", "Narowal", "Hafizabad", "Toba Tek Singh", "Khan",
-    "Rawalpindi", "Peshawar", "", "Mandi", "(Badami Bagh)",
+    "Rawalpindi", "Peshawar", "", "Mandi", "(Badami Bagh)", "Akora", "Kharian", "Kamra", "Karak",  # last 4: near "Ukara"
 ])
 def test_near_miss_places_are_refused(raw):
     assert MATCH(raw) is None
@@ -37,6 +37,7 @@ def test_near_miss_places_are_refused(raw):
 @pytest.mark.parametrize("raw, mandi_id", [
     ("Lahore (Badami Bagh)", "LAHORE"), ("D.G. Khan", "DGKHAN"), ("LHR", "LAHORE"), ("Lyallpur", "FAISALABAD"),
     ("Pak Pattan", "PAKPATTAN"), ("Montgomery", "SAHIWAL"), ("RYK", "RYKHAN"), ("  SAHIWAL mandi ", "SAHIWAL"),
+    ("Ukara", "OKARA"),
 ])
 def test_known_spellings_resolve(raw, mandi_id):
     assert MATCH(raw) == mandi_id
