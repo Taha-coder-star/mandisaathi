@@ -162,3 +162,18 @@ def test_horizon_defaults_now_to_today_pkt():
     # with no `now`, a month resolves against the real PKT date; just check the shape and a valid month
     h = nz.horizon("january")
     assert h["kind"] == "MONTH" and h["month"].endswith("-01")
+
+
+@pytest.mark.parametrize("text,expected", [("پچاس", D(50)), ("دو سو پچاس", D(250)), ("ڈیڑھ سو", D(150)),
+                                           ("ساڑھے تین ہزار", D(3500)), ("ساتھ", None)])
+def test_number_urdu_script_words(text, expected):
+    """13.2 (D-061): Scribe writes a spoken number in Urdu script; "ساتھ" (with) is not a number."""
+    assert nz.number(text) == expected
+
+
+def test_live_scenario2_urdu_transcript_parses():
+    """The live Scribe transcript of scenario 2 (2026-11-30) answers directly: exact crop and place, 50 mann."""
+    from mandi.parse import parse
+    p = parse("میرے پاس پچاس من پیاز ہے، اوکاڑا میں کہاں بیچوں؟", NOW)
+    assert (p["outcome"], p["intent"], p["slots"]["crop"]["id"], p["slots"]["place"]["canonical"],
+            p["slots"]["quantity"]["value_kg"]) == ("ANSWER", "WHERE_TO_SELL", "ONION", "OKARA", 2000)
