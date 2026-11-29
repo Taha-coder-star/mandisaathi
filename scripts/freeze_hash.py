@@ -8,8 +8,8 @@ A group hash is sha256 over sorted "relpath NUL file-sha256" lines, the same sch
 edits, additions, removals and renames all change it. (This file must never name the sealed folder; a CI read-guard
 test checks every module under scripts/.) Each file is hashed with CRLF turned into LF first: a Windows checkout
 (core.autocrlf=true) and the VM / CI then give the same hash for the same committed content (D-014's E2.csv lesson).
-The benchmark audio is git-ignored; manifest.csv holds each audio file's sha256 (scripts/voice_pull.py), so hashing the
-manifest covers the audio without putting voices in git. The seed lives inside spec.yaml (meta.seed), so the spec
+The benchmark has no audio for FYP-I (voice recordings cut, D-051), so there is no manifest.csv.
+The seed lives inside spec.yaml (meta.seed), so the spec
 hash covers it.
 """
 import hashlib
@@ -21,8 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DECISIONS = ROOT / "DECISIONS.md"
 GROUPS = {
     "benchmark": ["data/benchmark/SPEC.md", "data/benchmark/text.jsonl", "data/benchmark/voice.jsonl",
-                  "data/benchmark/controls.jsonl", "data/benchmark/multiturn.jsonl", "data/benchmark/speakers.csv",
-                  "data/benchmark/manifest.csv"],
+                  "data/benchmark/controls.jsonl", "data/benchmark/multiturn.jsonl", "data/benchmark/speakers.csv"],
     "spec": ["data/synthetic/spec.yaml"],
 }
 RECORD = re.compile(r"^- freeze (\S+) sha256 ([0-9a-f]{64})\b", re.M)

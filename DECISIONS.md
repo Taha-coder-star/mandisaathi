@@ -565,6 +565,10 @@ Second-annotator change to D-044 rule 2, from the multi-turn proofread. Only `M-
 - **Unknown place says so (V30, T-AMB-03):** gold unchanged (`CLARIFY` `place`), but the reply now follows file 03 §4.3 "nothing found → say so and list how to send a pin": `render.clarify("place", lang, unknown_place=True)` → "Is jagah ki maloomat mere paas nahi. Qareebi mandi ka naam likhein ya location bhejein." A missing place (V29) still only asks. **Left for 10.1:** pass `unknown_place=True` when the parsed place has `status` `UNKNOWN`. The farmer's place text is not echoed (no raw user text in a template).
 - Evidence: local pytest 643 passed, 0 skipped (Postgres 16); ruff clean.
 
+## D-046 · 2026-11-29 · Taha · CONFIRMED (task 9.4: benchmark frozen)
+The FYP-I benchmark is frozen: text 40 + multi-turn 30 + voice gold lines + 5 control lines + speakers.csv + SPEC.md, with no audio and no manifest.csv (voice cut, D-051). Command: `python -m scripts.freeze_hash`; check: `python -m scripts.freeze_hash verify` (guard test in `tests/test_freeze_hash.py`). Any later edit to these files changes the hash and needs a new decision.
+- freeze benchmark sha256 6f4ed539fc8e0bd1797a690caa2020e986f04218e3d873f9cada7040555b60ea
+
 ## D-047 · 2026-11-28 · Ashna · CONFIRMED (task 10.1 PRICE_NOW end to end: code done, live check passed 2026-11-29)
 Task 10.1 (file 11: parser → state → price service → renderer → gateway; DONE = scenario 1 passes on a team phone on live data, ≤ 7 s). `app/handlers.py`, `app/render.py`, migration `006_message_log_turn.sql`. IDs D-044/D-045 are taken and D-046 is reserved for the benchmark freeze hash, so this is D-047; D-048 is gate G1 (PR #55). Choices where the plan is silent:
 - **Scope: text turns only.** A turn whose messages are all text is joined in order and parsed once (`mandi.parse.parse`, now = today in PKT). A turn with any voice note or other type keeps the echo reply unchanged: the 6.4 recording procedure expects "Echo: voice note received", and voice → parser is 13.2.
@@ -596,7 +600,7 @@ File 11 task 10.2: "Gate G1: realism check passed; crop list frozen; real-data f
 - **Supervisor answer (2026-11-28, reported by Ashna):** approved all three as asked, no change requested: (1) the E1 rule, only a yearly median above `env high` fails; (2) the crop list; (3) `ps_v1` with its four values as FYP-I placeholders (D-041 CONFIRMED). **Gate G1 passed.**
 - Evidence: `pytest tests/test_crop_list.py` 2 passed; `python -m scripts.e1_realism` result as in D-043.
 
-## D-049 · 2026-11-28 · Ashna · PROPOSED (task 10.3 gate G2: freeze tooling and plan; the freeze itself is Fri 4 Dec)
+## D-049 · 2026-11-28 · Ashna · CONFIRMED (frozen by D-052) (task 10.3 gate G2: freeze tooling and plan; the freeze itself is Fri 4 Dec)
 File 11 task 10.3: "Gate G2 freeze: ps_v1 tagged; T1–T8 with L1–L6 passing; lockbox procedure rehearsed; generator spec + seed frozen; benchmark frozen; S1–S5 written (all before any real data is seen)". DONE = git tag `ps_v1` exists; all freeze artefacts present. IDs: D-046 is reserved for the 9.4 benchmark hash, D-047 is 10.1 (PR #54), D-048 is G1 (PR #55).
 - **Hash command:** `python -m scripts.freeze_hash` prints one sha256 per group: `benchmark` (SPEC.md, text/voice/controls/multiturn.jsonl, speakers.csv, manifest.csv; the manifest carries each git-ignored audio file's sha256) and `spec` (`data/synthetic/spec.yaml`, which holds the seed `meta.seed` = 20261124). Group hash = lockbox.py's scheme (sorted "path NUL file-sha256" lines). **Each file is hashed with CRLF turned into LF**: `SPEC.md` and `spec.yaml` are not covered by `.gitattributes`, so a Windows checkout (core.autocrlf) would otherwise hash differently from the VM/CI. It refuses to run while a file is missing (manifest.csv appears with the first pulled note). `verify` compares with `- freeze <group> sha256 <hex>` lines. Tests: `tests/test_freeze_hash.py` (CRLF = LF, any edit/rename changes it, missing file refused, verify, spec file = committed blob).
 - **`ps_v1` is tagged LAST,** once, on the merge commit of the freeze PR, never moved (pre-registration; M3 regenerates `make results` from that commit).
@@ -631,3 +635,8 @@ File 11 6.4 asks for 30 voice notes + 5 controls by 6 named speakers on 3 phones
 - **What FYP-I cannot claim:** no measured STT accuracy on varied speakers or accents, no measured behaviour on the silent / music / other-language / over-length controls beyond the 8.1 live checks. The report says so (limitation); the jury is told that accent coverage is a known limit and a FYP-II item. The "Silence levels vs 6.4 controls" check (D-035) falls away for the same reason.
 - **Effect on later tasks:** 15.3's STT comparison (criterion A) has no recorded set; decide how to report it when 15.3 starts.
 
+## D-052 · 2026-11-29 · Taha · CONFIRMED except T6 (task 10.3 gate G2 record)
+G2 artefacts: `ps_v1` (D-041), S1–S5 (D-041), lockbox rehearsed (D-038–D-040), L1–L6 and T7 green in CI (D-050), benchmark hash (D-046), generator spec + seed (`meta.seed` 20261124) hash below. T8 not wired (D-049). **Not touched after this record: `data/synthetic/spec.yaml` (a change needs both lockboxes resealed, D-041/D-048) and the benchmark files.** The `manifest.csv` entry was removed from `scripts/freeze_hash.py` (D-051).
+- freeze spec sha256 303b11b63dc59c43d9e45d90896bfd2ae547a8ea7e320cb72311292e9150e460
+- **T6 (lockbox hashes, owner on the machine holding `data/lockbox/`):** `pytest tests/test_lockbox.py` and `python scripts/lockbox.py verify` → `holdout: OK`, `holdout_null: OK`. Output pasted below by the owner before merge: PENDING
+- **Tag:** `git tag -a ps_v1 <merge commit of the freeze PR>`, then `git push origin ps_v1`; last step, never moved.

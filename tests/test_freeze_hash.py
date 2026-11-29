@@ -53,3 +53,8 @@ def test_spec_file_hash_equals_the_committed_blob():
     """The working file on any OS hashes like the committed (LF) bytes, so the VM, CI and a Windows laptop agree."""
     blob = subprocess.run(["git", "show", "HEAD:data/synthetic/spec.yaml"], cwd=fh.ROOT, capture_output=True, check=True)
     assert fh.file_sha(fh.ROOT / "data/synthetic/spec.yaml") == hashlib.sha256(blob.stdout).hexdigest()
+
+
+def test_frozen_files_still_match_the_recorded_hashes():
+    """G2 guard (D-046, D-052): editing a benchmark file or spec.yaml after the freeze fails here."""
+    assert fh.verify() == []
