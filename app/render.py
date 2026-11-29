@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from mandi.decide.f2 import RADIUS_KM
 from mandi.gazetteer import norm, read
 from mandi.normalise import number
 from mandi.resolve import place_index
@@ -193,6 +194,14 @@ def where_to_sell(w: dict, lang: str) -> Reply:
                   "en": f"Costs: transport Rs {t}/mann ({km} km), commission {cm}%",
                   "ur": f"خرچے: ٹرانسپورٹ {t} روپے فی من ({km} کلومیٹر)، کمیشن {cm}%"}[lang])
     return _reply("\n".join(lines) + f" · {SYNTH}", _buttons("f2", lang))
+
+
+def no_mandi(crop_id: str, origin_id: str, lang: str) -> Reply:
+    """F2 found no candidate (no eligible mandi with a forecast and a road distance within the radius, or OSRM down)."""
+    c, o, r = crop_name(crop_id, lang), place_name(origin_id, lang), RADIUS_KM
+    return _reply({"ru": f"{c} · {o} se {r} km ke andar kisi mandi ka andaza abhi maujood nahi.",
+                   "en": f"{c} · no mandi forecast within {r} km of {o} yet.",
+                   "ur": f"{c} · {o} سے {r} کلومیٹر کے اندر کسی منڈی کا اندازہ ابھی موجود نہیں۔"}[lang])
 
 
 def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_place: bool = False) -> Reply:

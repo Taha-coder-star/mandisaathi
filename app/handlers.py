@@ -8,9 +8,11 @@
   4. load query_state (reset after 30 days idle), apply the turn's patches, build the reply, save query_state (version + 1)
      with one query_patch_log row, once per turn job (app/state.py, task 7.2, D-032).
 Text turns (task 10.1, D-047): the turn's texts, joined in order → rule parser (7.1) → RESOLVED slots as state patches →
-the parser's outcome for this turn decides the reply: PRICE_NOW → price service (8.2) → price template (9.1); CLARIFY,
-out of coverage / scope and HELP → their fixed templates; intents not wired yet (FORECAST, WHERE_TO_SELL, OUTLOOK, ALERT:
-13.1/16.1) → the fixed "maloomat nahi" reply. A CLARIFY or no-intent parse first goes to the AI turn engine (app/turn.py,
+the parser's outcome for this turn decides the reply: PRICE_NOW → price service (8.2) → price template (9.1); FORECAST →
+forecast reader behind the coverage gate (mandi/forecast.py) → F1 template, or "andaza nahi" + the latest rate;
+WHERE_TO_SELL → eligible mandis with road km → F2 engine (11.3) → F2 template, its ranking stored in answer_shown for 14.2
+(task 13.1, D-060); CLARIFY, out of coverage / scope and HELP → their fixed templates; intents not wired yet (OUTLOOK,
+ALERT: 16.1) → the fixed "maloomat nahi" reply. A CLARIFY or no-intent parse first goes to the AI turn engine (app/turn.py,
 11.2, D-054), which may replace the parse and add a framing sentence. Every reply goes through render.compose and is logged in
 message_log with the parser's intent, tool calls and the validator result. Follow-ups from the stored state are 14.2.
 Voice notes and other message types keep the echo reply (the 6.4 recording procedure expects it; voice → parser is 13.2).
@@ -33,7 +35,10 @@ from psycopg.types.json import Jsonb
 from app import crypto, gateway, render, speech, turn
 from app import state as qstate
 from app.render import CONSENT_TEXT, STOP_TEXT  # noqa: F401  (tests read them as handlers.*)
+from mandi import forecast
 from mandi import price as prices
+from mandi.batch import HORIZONS
+from mandi.decide import distance, f2
 from mandi.gazetteer import read as read_gazetteer
 from mandi.parse import STOP_WORDS, parse  # STOP_WORDS: single source of truth for the stop keywords (7.1, handoff §3.2)
 from mandi.resolve import resolve_place
@@ -175,26 +180,49 @@ def _calls(parsed: dict) -> list[dict]:
     return [] if t is None else t if isinstance(t, list) else [t]
 
 
-def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, set[str]]:
-    """The template reply for this turn's parse, and the place ids it may name (validator `allowed`)."""
+def _answer(conn, intent: str, a: dict, lang: str, now: datetime) -> tuple[render.Reply, set[str], dict | None]:
+    """One tool call -> (reply, place ids it names, the F2 payload or None)."""
+    if intent == "PRICE_NOW":
+        return render.price(prices.price_now(conn, a["crop"], a["mandi"], now), lang, a["crop"], a["mandi"]), {a["mandi"]}, None
+    if intent == "FORECAST":
+        if a["h"] not in HORIZONS:  # "agle 30 din": the run has h = 1..7 only, so ask rather than answer another horizon
+            return render.clarify("horizon", lang), set(), None
+        f = forecast.get_forecast(conn, a["crop"], a["mandi"], a["h"])
+        reply = render.forecast(f, lang) if f else render.no_forecast(
+            prices.price_now(conn, a["crop"], a["mandi"], now), lang, a["crop"], a["mandi"])
+        return reply, {a["mandi"]}, None
+    crop, origin = a["crop"], a["origin"]  # WHERE_TO_SELL
+    ll = conn.execute("SELECT lat, lon FROM place WHERE place_id = %s", (origin,)).fetchone()
+    km = distance.candidates(conn, crop, origin, ll) if ll else {}  # OSRM failure: those mandis are not candidates (logged)
+    fcs, run = forecast.f2_forecasts(conn, crop, list(km))
+    w = f2.where_to_sell(crop, origin, a["quantity_kg"] / f2.MANN_KG, km, fcs, run) if km else None
+    if w is None:
+        log.info("F2 %s from %s: no candidate (%d with road km)", crop, origin, len(km))
+        return render.no_mandi(crop, origin, lang), {origin}, None
+    return render.where_to_sell(w, lang), {origin, w["nearest_id"], *(r["mandi_id"] for r in w["rows"])}, w
+
+
+def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, set[str], dict | None]:
+    """The template reply for this turn's parse, the place ids it may name (validator `allowed`) and the first F2 payload
+    (its ranking goes to answer_shown; with two crops the first block's, like render.join's buttons)."""
     outcome, intent = parsed["outcome"], parsed["intent"]
     if outcome == "OUT_OF_COVERAGE":
-        return render.out_of_coverage(lang), set()
+        return render.out_of_coverage(lang), set(), None
     if outcome == "OUT_OF_SCOPE":
-        return render.out_of_scope(lang), set()
+        return render.out_of_scope(lang), set(), None
     if outcome == "CLARIFY":
         slot, place = parsed["clarify_slot"], parsed["slots"]["place"]
         cands = list(resolve_place(place["raw"]).ids) if slot == "place" and place and place["status"] == "AMBIGUOUS" else None
         unknown = slot == "place" and place is not None and place["status"] == "UNKNOWN"  # named but not found (D-045)
-        return render.clarify(slot, lang, cands, unknown_place=unknown), set(cands or ())
+        return render.clarify(slot, lang, cands, unknown_place=unknown), set(cands or ()), None
     if intent == "HELP":
-        return render.help_text(lang), set()
-    if intent == "PRICE_NOW":
-        calls = _calls(parsed)
-        replies = [render.price(prices.price_now(conn, c["args"]["crop"], c["args"]["mandi"], now), lang,
-                                c["args"]["crop"], c["args"]["mandi"]) for c in calls]
-        return (replies[0] if len(replies) == 1 else render.join(replies)), {c["args"]["mandi"] for c in calls}
-    return render.unknown(lang), set()  # FORECAST / WHERE_TO_SELL / OUTLOOK / ALERT answers: 13.1 / 16.1
+        return render.help_text(lang), set(), None
+    if intent in ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL"):
+        res = [_answer(conn, intent, c["args"], lang, now) for c in _calls(parsed)]
+        replies = [r for r, _, _ in res]
+        return (replies[0] if len(replies) == 1 else render.join(replies)), set().union(*(a for _, a, _ in res)), next(
+            (w for _, _, w in res if w), None)
+    return render.unknown(lang), set(), None  # OUTLOOK / ALERT answers: 16.1
 
 
 def _text_turn(conn, job, to: str, msgs: list[dict], state: dict, now: datetime) -> tuple[dict, list[dict]]:
@@ -207,7 +235,7 @@ def _text_turn(conn, job, to: str, msgs: list[dict], state: dict, now: datetime)
     parsed = t.parsed or turn.OUT_OF_SCOPE  # None: no usable answer, logged as OTHER
     patches = _patches(parsed)
     state = qstate.apply(state, patches, "text", now)
-    facts, allowed = _facts(conn, parsed, lang, now) if t.parsed else (render.retry(lang), set())
+    facts, allowed, shown = _facts(conn, parsed, lang, now) if t.parsed else (render.retry(lang), set(), None)
     reply, validator = render.compose(facts, t.framer(facts) if t.framer else None, allowed)
     if t.trace["used"] != "rule":
         log.info("turn job %s: LLM %s", job.id, t.trace)  # tool names and error only, never text
@@ -226,6 +254,9 @@ def _text_turn(conn, job, to: str, msgs: list[dict], state: dict, now: datetime)
             " validator_result) VALUES (%s, %s, 'out', 'text', %s, %s, %s, %s) ON CONFLICT (wamid) DO NOTHING",
             (u, wamid, reply.text, parsed["intent"], calls, Jsonb(validator)),
         )
+        # the ranking 14.2 resolves "2 number wali" against; once per reply (a re-claimed job finds the same wamid)
+        if shown and not conn.execute("SELECT 1 FROM answer_shown WHERE reply_wamid = %s", (wamid,)).fetchone():
+            qstate.record_answer(conn, u, "F2", shown["run_id"], [r["mandi_id"] for r in shown["rows"]], wamid, now)
     return state, patches
 
 

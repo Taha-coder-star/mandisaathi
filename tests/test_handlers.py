@@ -4,7 +4,8 @@ a burst is one turn; STOP deletes the farmer; status webhooks move outbound forw
 Each test gets a throwaway database (`db` in conftest.py) and stubs the gateway, so no WhatsApp call leaves the process.
 The live "echo on all 3 phones; sent → delivered → read" check runs on the VM with the real token (see D-021).
 """
-from datetime import UTC, datetime, timedelta
+import re
+from datetime import UTC, date, datetime, timedelta
 
 import psycopg
 import pytest
@@ -15,6 +16,7 @@ from app import crypto, gateway, handlers, render, speech
 from app import state as qstate
 from app.migrate import migrate
 from app.worker import Job, run_one
+from mandi.decide import distance, f2
 from mandi.gazetteer import load_gazetteer
 from mandi.price import PKT, price_now
 
@@ -396,7 +398,8 @@ def test_unknown_place_says_maloomat_nahi_and_missing_place_only_asks(conn, gw):
     ("Multan mein kapaas ka bhaao", render.out_of_coverage("ru")),        # crop not covered
     ("mausam kaisa hai", render.out_of_scope("ru")),                      # not a mandi question
     ("help", render.help_text("en")),
-    ("Lahore mein kal pyaz ka rate kya hoga", render.unknown("ru")),      # FORECAST: wired in 13.1
+    ("Lahore mein kal pyaz ka rate kya hoga", render.no_forecast(None, "ru", "ONION", "LAHORE")),  # FORECAST, no run (13.1)
+    ("Lahore mein pyaz ka agle 30 din ka andaza", render.clarify("horizon", "ru")),  # the run holds h = 1..7 only
 ])
 def test_other_outcomes_get_their_fixed_template(conn, gw, text, reply):
     handlers.handle_turn(conn, seed_turn(conn, text))
@@ -499,3 +502,96 @@ def test_llm_off_topic_gets_the_redirect_not_model_text(mandi_db, gw, monkeypatc
     FakeGemini(monkeypatch, said("Sure! Here is your essay about cricket."))
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "essay likh do"))
     assert gw.sends == [(NUMBER, render.out_of_scope("ru").text)]
+
+
+# --- task 13.1: FORECAST + WHERE_TO_SELL end to end (parser → forecast reader / F2 engine → renderer), D-060 -------------
+from tests.test_forecast import put_run  # noqa: E402
+
+
+def no_osrm(monkeypatch) -> list:
+    """Any OSRM call fails (and is recorded): no test reaches the public router."""
+    calls = []
+
+    def down(*a, **k):
+        calls.append(a)
+        raise OSError("OSRM down")
+    monkeypatch.setattr(distance.urllib.request, "urlopen", down)
+    return calls
+
+
+def test_done_scenario_2_text_where_to_sell(mandi_db, gw, monkeypatch):
+    conn, issue = mandi_db, date(2025, 12, 19)  # Fri; the delay-1 arrival day (Sat) trades too
+    osrm = no_osrm(monkeypatch)
+    distance.load(conn)  # the cached OSRM snapshot (data/distance_cache.csv)
+    fc = {m: put_run(conn, "ONION", m, issue, p50) for m, p50 in
+          (("OKARA", 7000), ("SAHIWAL", 7100), ("KASUR", 7050), ("LAHORE", 9000))}
+    job = seed_turn(conn, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?")
+    handlers.handle_turn(conn, job)
+    # the oracle: f2 on the inserted rows, read for each mandi's arrival day (sell day issue + delay)
+    km = dict(conn.execute("SELECT mandi_id, road_km::float FROM distance WHERE origin_key = 'OKARA' AND mandi_id = ANY(%s)",
+                           (list(fc),)).fetchall())
+    want = {(m, f2.delay_days(k)): fc[m][issue + timedelta(f2.delay_days(k))] for m, k in km.items()}
+    w = f2.where_to_sell("ONION", "OKARA", 50, km, want, "R-20251218")
+    expected = render.where_to_sell(w, "ru")
+    assert gw.sends == [(NUMBER, expected.text)] and osrm == []
+    lines = gw.sends[0][1].split("\n")
+    p10, _, p90 = fc["LAHORE"][issue + timedelta(1)]  # 130 km: arrives the next day
+    assert lines[0] == "Pyaz · 50 mann · Okara se"
+    assert lines[1].startswith(f"1. Lahore: Rs {render.rs(render.per_mann(p10))}–{render.rs(render.per_mann(p90))} fi mann ·")
+    assert [x[:3] for x in lines[1:4]] == ["1. ", "2. ", "3. "] and "kharche ke baad ≈ Rs " in lines[2]
+    assert lines[4].startswith("Lahore nazdeeki mandi se ≈ Rs ") and lines[5].startswith("Kharche: transport Rs ")
+    assert lines[5].endswith("commission 6% · Demo data (synthetic)")
+    assert [b["id"] for b in gw.buttons[0]] == ["DETAIL_1", "TRANSPORT", "ALERT"]
+    (_, i_in, t_in, _), (_, i_out, _, v_out) = log_rows(conn)
+    call = {"name": "best_mandis", "args": {"crop": "ONION", "origin": "OKARA", "quantity_kg": 2000}}
+    assert (i_in, t_in) == ("WHERE_TO_SELL", [call])
+    assert (i_out, v_out) == ("WHERE_TO_SELL", {"used": "template_only", "attempts": []})
+    shown = conn.execute("SELECT kind, run_id, positions, reply_wamid FROM answer_shown WHERE user_key = 'US.F'").fetchall()
+    assert shown == [("F2", "R-20251218", [r["mandi_id"] for r in w["rows"]], "wamid.OUT")]
+    handlers.handle_turn(conn, job)  # a re-claim: no second send, no second answer_shown row
+    assert len(gw.sends) == 1 and conn.execute("SELECT count(*) FROM answer_shown").fetchone() == (1,)
+
+
+def test_done_scenario_3b_text_forecast_next_week(mandi_db, gw):
+    issue = date(2025, 12, 2)
+    put_run(mandi_db, "ONION", "LAHORE", date(2025, 12, 1), 5000)  # an older run: never read
+    rows = put_run(mandi_db, "ONION", "LAHORE", issue)
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore mein pyaz ka agle hafte ka andaza?"))
+    p10, p50, p90 = rows[issue + timedelta(6)]  # h = 7 -> issue + 6 (a Monday)
+    f = {"crop_id": "ONION", "mandi_id": "LAHORE", "h": 7, "p10": p10, "p50": p50, "p90": p90, "reasons": []}
+    body = gw.sends[0][1]
+    assert gw.sends == [(NUMBER, render.forecast(f, "ru").text)]
+    assert body.startswith("Pyaz · Lahore · agle 7 din ka andaza\n")
+    assert (f"Rs {render.rs(render.per_mann(p10))}–{render.rs(render.per_mann(p90))} fi mann (80% andaza) · beech ka andaza"
+            f" Rs {render.rs(render.per_mann(p50))}") in body
+    assert "Ye andaza hai, waada nahi." in body and body.endswith("Demo data (synthetic)")
+    assert [b["id"] for b in gw.buttons[0]] == ["F2", "ALERT", "OTHER_MANDI"]
+    (_, i_in, t_in, _), (_, _, _, v_out) = log_rows(mandi_db)
+    assert (i_in, t_in) == ("FORECAST", [{"name": "get_forecast", "args": {"crop": "ONION", "mandi": "LAHORE", "h": 7}}])
+    assert v_out["used"] == "template_only"
+
+
+def test_forecast_gate_closed_says_andaza_nahi_with_the_latest_rate(mandi_db, gw):
+    put_run(mandi_db, "ONION", "LAHORE", date(2025, 12, 2), eligible=False)  # rows exist, the series is not eligible
+    put_price(mandi_db, "ONION", "LAHORE", 7000)
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore mein pyaz ka agle hafte ka andaza?"))
+    expected = render.no_forecast(price_now(mandi_db, "ONION", "LAHORE", datetime.now(UTC)), "ru", "ONION", "LAHORE")
+    assert gw.sends == [(NUMBER, expected.text)]
+    assert "data kaafi nahi" in gw.sends[0][1] and "Rs 2,760–2,840 fi mann (40 kg)" in gw.sends[0][1]
+
+
+def test_where_to_sell_without_a_candidate_says_so_without_numbers(mandi_db, gw, monkeypatch):
+    no_osrm(monkeypatch)
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"))
+    body = gw.sends[0][1]
+    assert gw.sends == [(NUMBER, render.no_mandi("ONION", "OKARA", "ru").text)] and gw.buttons == []
+    assert body.startswith("Pyaz · Okara se 150 km ke andar") and not re.search(r"\d", body.replace("150", ""))
+    assert mandi_db.execute("SELECT count(*) FROM answer_shown").fetchone() == (0,)
+
+
+def test_osrm_failure_gives_the_no_candidate_reply(mandi_db, gw, monkeypatch):
+    osrm = no_osrm(monkeypatch)
+    put_run(mandi_db, "ONION", "OKARA", date(2025, 12, 19))  # eligible, but no cached distance: OSRM is asked and fails
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"))
+    assert len(osrm) == 1 and gw.sends == [(NUMBER, render.no_mandi("ONION", "OKARA", "ru").text)]
+    assert mandi_db.execute("SELECT count(*) FROM distance").fetchone() == (0,)  # a failure is never cached
