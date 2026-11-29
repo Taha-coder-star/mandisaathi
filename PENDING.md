@@ -1,7 +1,7 @@
 # What is missing (open items)
 
 Last updated: Sat 28 Nov 2026. Plan: `plan3/pdf/11_Execution_Plan.pdf` (Day 1 = Mon 23 Nov, Mon–Fri).
-Decisions: `DECISIONS.md` (next free ID: D-052; D-046 is reserved for the 9.4 freeze hash, D-047 is 10.1, D-051 is the voice cut). Remove a line here when it is done, in the same PR.
+Decisions: `DECISIONS.md` (next free ID: D-052; D-046 is the benchmark freeze, D-052 the G2 record). Remove a line here when it is done, in the same PR.
 
 ## Done so far
 Days 1–5 complete; gate M1 passed (D-026). Day 6: 6.1 resolver, 6.2 orchestrator, 6.3 features merged. Day 7: 7.1 rule parser (D-031), 7.2 query state manager (D-032), 7.3 baselines E2 (D-033) merged. Day 8: 8.1 speech service DONE live 2026-11-28 (D-035); 8.2 price service + coverage refresh DONE (D-036); 8.3 ps_v1 DONE (D-041, supervisor approved 2026-11-28). Day 10: 10.1 PRICE_NOW end to end DONE (D-047, live 2026-11-29, 4.0 s); 10.2 gate G1 passed (D-048, supervisor approved 2026-11-28; crop list frozen); 10.4 F3 wheat panel + B-C / B-LY baselines DONE (D-050, `results/E4_baselines.*`, T7 tested). Day 9: 9.1 renderer + validator DONE (D-037); 9.2 E1 final + crop list proposal DONE (D-043, realism PASSED); 9.3 lockbox rehearsal sealed (D-038–D-040; folders in `D:/fyp/data/lockbox/`, back them up outside the repo, never open before the witnessed rehearsal).
@@ -12,12 +12,10 @@ The 35 voice notes (30 + 5 controls) are **not** being recorded. Decided by the 
 is told to the jury and goes on a slide. Items, gold and tooling stay in `data/benchmark/` (`voice.jsonl`, `controls.jsonl`,
 `speakers.csv`, `scripts/voice_pull.py`) so recordings can be added in FYP-II. 9.4 is closed by the freeze PR (10.3) under D-051:
 text 40 + multi-turn 30 + voice gold lines (no audio) hashed as D-046.
-**Freeze PR must:** make `scripts/freeze_hash.py` not require `manifest.csv`; keep `tests/test_benchmark_voice.py` green with 0 notes recorded.
 
 ## 2. Other open items
 | Item | Needed by | What to do |
 |---|---|---|
-| Benchmark hash + freeze (9.4, D-046, cut D-051) | with 10.3 | Proofread DONE (D-045). Voice recordings cut (D-051). Left: adjust `freeze_hash`, hash, record `- freeze benchmark sha256 …` in D-046. |
 | 8.4 lit review: check ≥ 15 rows myself (D-042) | 8.4 DONE; before 18.1 | Open `docs/lit_review.md`; for each row read the abstract (link in `Cite check`), fix the annotation if needed, set `Read` to `abstract`/`full`. Check row 14's "10–16%" figure first. |
 | AWS credit end date (D-009) | — | Check Billing → Credits; fallback Oracle Always-Free. |
 | D-002 user-agent contact email | FYP-II only | Choose before any AMIS fetching. |
@@ -63,9 +61,9 @@ DONE = git tag `ps_v1` exists and every artefact below is present. **Tag last.**
 | T6 lockbox hash | CI no-op | owner runs `pytest tests/test_lockbox.py` + `python scripts/lockbox.py verify` where `D:/fyp/data/lockbox/` is; paste output in the freeze PR |
 | T7 (F3 timing) | done: `tests/test_f3.py` pipeline poisoning + pipeline leak control (10.4, D-050) | — |
 | T8 (CPI) | decision: not wired in FYP-I | — |
-| Spec + seed hash | `python -m scripts.freeze_hash` ready | record `- freeze spec sha256 …` on freeze day |
-| Benchmark hash (D-046) | command ready; 10 of 35 notes sent, 0 pulled | all 35 pulled + merged by Thu 3 Dec; then record `- freeze benchmark sha256 …` |
-| Guard test | — | add on freeze day: `freeze_hash.verify()` returns no problems |
+| Spec + seed hash | recorded in D-052 | — |
+| Benchmark hash (D-046) | recorded; voice cut (D-051) | — |
+| Guard test | `test_frozen_files_still_match_the_recorded_hashes` | — |
 | `git tag -a ps_v1` | — | on the freeze PR's merge commit, then `git push origin ps_v1` |
 
-Voice set: cut (D-051), no recordings to wait for.
+Owner steps left: T6 laptop output into D-052; merge; back up `data/lockbox/` outside the repo; tag + push `ps_v1` last.
