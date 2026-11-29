@@ -31,7 +31,7 @@ def _tidy(d: Decimal) -> Decimal:
     return d.quantize(Decimal(1)) if d == d.to_integral_value() else d.normalize()
 
 
-# --- number words (roman; Urdu-script numbers come in as digits) ------------------------------------------------------
+# --- number words (roman + Urdu script) ---------------------------------------------------------
 _INT = {"ek": 1, "do": 2, "teen": 3, "tin": 3, "char": 4, "chaar": 4, "panch": 5, "paanch": 5,
         "che": 6, "chhe": 6, "cheh": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10, "dus": 10,
         "gyarah": 11, "barah": 12, "terah": 13, "chaudah": 14, "pandrah": 15, "solah": 16, "satrah": 17,
@@ -41,6 +41,15 @@ _INT = {"ek": 1, "do": 2, "teen": 3, "tin": 3, "char": 4, "chaar": 4, "panch": 5
 _HALF = {"dedh": Decimal("1.5"), "derh": Decimal("1.5"), "dhai": Decimal("2.5"), "adha": Decimal("0.5")}
 _MOD = {"sawa": Decimal("0.25"), "saade": Decimal("0.5"), "sadhe": Decimal("0.5"), "saadhe": Decimal("0.5"), "paune": Decimal("-0.25")}
 _SCALE = {"sau": 100, "so": 100, "hazaar": 1000, "hazar": 1000, "hazzar": 1000, "lakh": 100_000, "lac": 100_000}
+# Urdu-script words: Scribe transcribes a spoken "pachaas mann" as "پچاس من" (live note, 13.2, D-061). Keys norm-folded.
+for _d, _ur in ((_INT, {"ایک": 1, "دو": 2, "تین": 3, "چار": 4, "پانچ": 5, "چھ": 6, "چھے": 6, "سات": 7, "آٹھ": 8, "نو": 9,
+                        "دس": 10, "گیارہ": 11, "بارہ": 12, "تیرہ": 13, "چودہ": 14, "پندرہ": 15, "سولہ": 16, "سترہ": 17,
+                        "اٹھارہ": 18, "انیس": 19, "بیس": 20, "پچیس": 25, "تیس": 30, "چالیس": 40, "پچاس": 50,
+                        "ستر": 70, "پچھتر": 75, "اسی": 80, "نوے": 90}),
+                (_HALF, {"ڈیڑھ": Decimal("1.5"), "ڈھائی": Decimal("2.5"), "آدھا": Decimal("0.5")}),
+                (_MOD, {"سوا": Decimal("0.25"), "ساڑھے": Decimal("0.5"), "پونے": Decimal("-0.25")}),
+                (_SCALE, {"سو": 100, "ہزار": 1000, "لاکھ": 100_000})):
+    _d.update({norm(k): v for k, v in _ur.items()})
 # exported for the 9.1 validator (to reject an LLM reply that wrote a number in words)
 NUMBER_WORDS = set(_INT) | set(_HALF) | set(_MOD) | set(_SCALE)
 
