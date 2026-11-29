@@ -138,6 +138,7 @@ def conn(db, tmp_path):
     with psycopg.connect(db, autocommit=True) as c:
         load_gazetteer(c)
         _preload(c, D - timedelta(fs_s.HISTORY_DAYS), D - timedelta(1), tmp_path)
+        batch.requalify(c)  # the one-off `--requalify-all` pass the VM history needs (D-056)
         yield c
 
 
@@ -210,3 +211,36 @@ def test_qc_flags_are_written_for_the_recent_window(conn):
     want = ["SUSPECT" if w else "OK" for w in qc.flag(dicts, confirm=True)]
     recent = [(r[6], w) for r, w in zip(rows, want, strict=True) if r[2] > D - timedelta(qc.WINDOW_DAYS)]
     assert recent and all(got == w for got, w in recent)
+
+
+def test_live_features_match_training_except_the_two_recorded_causes(conn):
+    """The DB path (loader names, stored flags, confirm=True) vs the training panel on issue day D + 1. Measured (D-056):
+    every difference is (a) Okara's refused spelling "Ukara" (Okara's own features, neighbours' spreads) or
+    (b) the confirmation rule, which only reaches arrivals_dev through its 3-year norm."""
+    issue = D + timedelta(1)
+    batch.run(conn, D, spec(), model(), log=lambda s: None)  # loads D's feed, as live
+    X, _, dates = fs_s.make_xy(devdata.price_rows(syn(), devdata.dev_end(spec())), horizons=[1],
+                               events=fs_s.spec_events(spec()), same_weekday=True)
+    cols, gaz = fs_s.FEATURES, fs_s.read()
+    code = {c: i for i, c in enumerate(gaz["crops"])}
+    mcode = {m["id"]: i for i, m in enumerate(gaz["mandis"])}
+    train = {(int(r[cols.index("crop")]), int(r[cols.index("mandi")])): r[:len(cols)] for r in X[dates == np.datetime64(issue)]}
+    keys, F = fs_s.features_on(batch.history(conn, issue), issue, fs_s.spec_events(spec()))
+    exact = unexplained = 0
+    for (crop, mandi), f in zip(keys, F, strict=True):
+        t = train.get((code[crop], mcode[mandi]))
+        if t is None:
+            continue
+        bad = {cols[i] for i in range(len(cols)) if not np.isclose(f[i], t[i], rtol=1e-9, equal_nan=True)}
+        exact += not bad
+        if mandi != "OKARA":
+            unexplained += bool(bad - {"arrivals_dev", "spread_near3", "spread_region"})
+    assert unexplained == 0 and exact >= 15
+
+
+def test_zero_rows_on_a_trading_day_fails_a_quiet_sunday_does_not(conn, monkeypatch):
+    monkeypatch.setattr(batch, "load_day", lambda *a: loader.LoadResult())
+    with pytest.raises(RuntimeError, match="source failed"):
+        batch.run(conn, D, spec(), model(), log=lambda s: None)
+    sunday = D + timedelta(3)
+    assert batch.run(conn, sunday, spec(), model(), log=lambda s: None)["status"] == batch.NO_DATA

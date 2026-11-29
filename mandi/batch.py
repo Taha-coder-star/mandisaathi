@@ -64,12 +64,17 @@ def _rows(conn, sql: str, params: dict) -> list[dict]:
     return out
 
 
-def requalify(conn, day: date) -> int:
-    """Step 2: rewrite outlier_flag for SYN rows with market date in (D - 28, D]; returns rows changed."""
+def requalify(conn, day: date | None = None) -> int:
+    """Step 2: rewrite outlier_flag for SYN rows with market date in (D - 28, D]; returns rows changed.
+    day=None (`--requalify-all`): every SYN row, once, for history loaded before the batch existed (the loader leaves
+    outlier_flag at its default OK; without this pass 10x typos stay in the features, D-056)."""
     from mandi.ingest import qc
-    rows = _rows(conn, "market_date > %(lo)s AND market_date <= %(d)s", {"lo": day - timedelta(2 * qc.WINDOW_DAYS), "d": day})
+    if day is None:
+        rows, recent = _rows(conn, "true", {}), date.min
+    else:
+        rows = _rows(conn, "market_date > %(lo)s AND market_date <= %(d)s", {"lo": day - timedelta(2 * qc.WINDOW_DAYS), "d": day})
+        recent = day - timedelta(qc.WINDOW_DAYS)
     rows.sort(key=lambda r: (r["market_date"], r["crop_id"], r["mandi_id"]))
-    recent = day - timedelta(qc.WINDOW_DAYS)
     upd = []
     for r, why in zip(rows, qc.flag(rows, confirm=True), strict=True):
         new = "SUSPECT" if why else "OK"
@@ -143,6 +148,8 @@ def run(conn, day: date, spec: dict, model, log=print) -> dict:
     t0 = clock.monotonic()
     with conn.transaction():
         res = load_day(conn, spec, day)
+        if res.upserted == 0 and price.is_trading_day(day):
+            raise RuntimeError(f"no rows loaded for trading day {day}: source failed, yesterday's run stays current (RFC §5)")
         rejected = len(res.rejected) + len(res.unmatched)
         changed = requalify(conn, day)
         latest = conn.execute("SELECT max(market_date) FROM price_obs WHERE source = %s", (SOURCE,)).fetchone()[0]
@@ -176,7 +183,17 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="One batch run (task 12.1).")
     ap.add_argument("--day", type=date.fromisoformat, help="market day D to load and forecast from (YYYY-MM-DD)")
     ap.add_argument("--demo", action="store_true", help="allow a day after the development end (S-DEMO only, D-056)")
+    ap.add_argument("--requalify-all", action="store_true", help="one-off QC pass over every SYN row already loaded, then exit")
     a = ap.parse_args(argv)
+    if a.requalify_all:
+        import psycopg
+        url = os.environ.get("DATABASE_URL")
+        if not url:
+            print("batch: DATABASE_URL is not set", file=sys.stderr)
+            return 1
+        with psycopg.connect(url, autocommit=True) as conn, conn.transaction():
+            print(f"batch: requalified all SYN rows, {requalify(conn)} flags changed", flush=True)
+        return 0
     if a.day is None:
         print("batch ok (no --day: nothing to run)", flush=True)  # the image smoke test (scripts/smoke_roles.sh)
         return 0
