@@ -15,8 +15,12 @@ WHERE_TO_SELL → eligible mandis with road km → F2 engine (11.3) → F2 templ
 ALERT: 16.1) → the fixed "maloomat nahi" reply. A CLARIFY or no-intent parse first goes to the AI turn engine (app/turn.py,
 11.2, D-054), which may replace the parse and add a framing sentence. Every reply goes through render.compose and is logged in
 message_log with the parser's intent, tool calls and the validator result. Follow-ups from the stored state are 14.2.
-Voice notes and other message types keep the echo reply (the 6.4 recording procedure expects it; voice → parser is 13.2).
-Voice notes are transcribed inside the turn by app/speech.py (task 8.1, D-035) and logged in message_log.
+Voice turns (task 13.2, D-061; RFC §4 step 4): each note is transcribed inside the turn by app/speech.py (8.1, D-035; file 09
+R-02), texts and transcripts joined in order go through the same pipeline, answered in Roman Urdu (RFC D11); a spoken STOP
+deletes the farmer like a typed one; no usable transcript → the fixed speech reply. A voice crop / place that was not an exact
+alias match, or a quantity outside PLAUSIBLE_MANN, gets the file 05 §6.4 echo-confirm ("Aapne kaha: ... Sahi?" [Haan]
+[Badlein]) instead of the answer; the parse waits in query_state under "confirm" for one turn: yes → answered, no → its
+slots cleared, anything else drops it. Other message types (image, location, other button taps) keep the echo reply.
 
 `handle_status` advances the matching outbound_message as Meta reports sent → delivered → read (forward-only; never
 regresses, never moves past a terminal 'failed').
@@ -27,7 +31,6 @@ ambiguous outcome leaves the row 'pending' and is never resent. Choices: DECISIO
 """
 import logging
 import os
-import re
 from datetime import UTC, datetime
 
 from psycopg.types.json import Jsonb
@@ -39,9 +42,10 @@ from mandi import forecast
 from mandi import price as prices
 from mandi.batch import HORIZONS
 from mandi.decide import distance, f2
+from mandi.gazetteer import norm
 from mandi.gazetteer import read as read_gazetteer
 from mandi.parse import STOP_WORDS, parse  # STOP_WORDS: single source of truth for the stop keywords (7.1, handoff §3.2)
-from mandi.resolve import resolve_place
+from mandi.resolve import resolve_crop, resolve_place
 
 log = logging.getLogger(__name__)
 
@@ -56,8 +60,9 @@ def _load_payload(conn, event_id: int) -> dict | None:
     return row[0] if row else None
 
 
-def _voice(conn, user_key: str, msg: dict) -> str:
-    """Transcribe the voice note inside the turn (task 8.1, RFC §4; never its own job, file 09 R-02) and store it in message_log.
+def _voice(conn, user_key: str, msg: dict) -> tuple[str | None, dict]:
+    """Transcribe the voice note inside the turn (task 8.1, RFC §4; never its own job, file 09 R-02) and store it in
+    message_log. Returns (transcript or None, stt_meta).
 
     A re-claimed turn finds the row by WAMID and reuses it: no second download, no second STT call (free-tier quota).
     Download SendRetryable propagates so the worker retries the turn (no STT spent yet); STT failures never raise.
@@ -82,22 +87,41 @@ def _voice(conn, user_key: str, msg: dict) -> str:
             " VALUES (%s, %s, 'in', 'voice', %s, %s) ON CONFLICT (wamid) DO NOTHING",
             (user_key, msg["id"], text, Jsonb(meta)),
         )
-    out = speech.reply(text, meta)
-    return "Echo: " + out if text else out  # 9.1: the transcript goes to the parser instead of being echoed
+    return text, meta
 
 
-def _echo_body(conn, user_key: str, msg: dict) -> str:
+def _turn_text(conn, user_key: str, msgs: list[dict]) -> tuple[str, str | None, bool]:
+    """(text bodies and usable transcripts joined in message order, the fixed speech reply of the first note without a
+    transcript or None, whether a note was cut at 120 s). Notes are transcribed here, in wa_ts order."""
+    parts, failed, cut = [], None, False
+    for m in msgs:
+        if m.get("type") == "text":
+            parts.append(m["text"]["body"])
+        elif m.get("type") == "audio":
+            text, meta = _voice(conn, user_key, m)
+            if text:
+                parts.append(text)
+                cut = cut or bool(meta.get("truncated"))
+            else:
+                failed = failed or speech.reply(None, meta)
+    return "\n".join(parts), failed, cut
+
+
+def _echo_body(msg: dict) -> str:
     if msg.get("type") == "text":
         return "Echo: " + msg["text"]["body"]
-    if msg.get("type") == "audio":
-        return _voice(conn, user_key, msg)
     return f"Echo: received a {msg.get('type', '?')} message"
 
 
+STOP_NORM = {norm(w) for w in STOP_WORDS}  # norm also folds Urdu letter variants an STT may return (13.2)
+
+
+def _stop(text: str) -> bool:
+    return norm(text) in STOP_NORM
+
+
 def _is_stop(msg: dict) -> bool:
-    if msg.get("type") != "text":
-        return False
-    return " ".join(re.sub(r"[^\w\s]", " ", msg["text"]["body"].casefold()).split()) in STOP_WORDS
+    return msg.get("type") == "text" and _stop(msg["text"]["body"])
 
 
 def _send(conn, job, seq: int, to: str, body: str, buttons: list[dict] | None = None) -> str | None:
@@ -146,7 +170,7 @@ def _send(conn, job, seq: int, to: str, body: str, buttons: list[dict] | None = 
     return wamid
 
 
-# --- text turn: parser → state → tool → template (task 10.1, D-047) ----------------------------------------------------
+# --- parse → state patches → template facts (task 10.1, D-047) -----------------------------------------------------------
 
 STATE_INTENTS = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK", "ALERT")  # HELP / OTHER / STOP are not stored
 
@@ -225,39 +249,118 @@ def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, 
     return render.unknown(lang), set(), None  # OUTLOOK / ALERT answers: 16.1
 
 
-def _text_turn(conn, job, to: str, msgs: list[dict], state: dict, now: datetime) -> tuple[dict, list[dict]]:
-    """Answer a text-only turn; returns (state after the patches, patches) for the caller's save."""
-    u = job.user_key
-    text = "\n".join(m["text"]["body"] for m in msgs)
-    lang = render.pick_lang(text)
-    today = now.astimezone(prices.PKT).date()
-    t = turn.run(text, parse(text, today), lang, today)
-    parsed = t.parsed or turn.OUT_OF_SCOPE  # None: no usable answer, logged as OTHER
-    patches = _patches(parsed)
-    state = qstate.apply(state, patches, "text", now)
-    facts, allowed, shown = _facts(conn, parsed, lang, now) if t.parsed else (render.retry(lang), set(), None)
-    reply, validator = render.compose(facts, t.framer(facts) if t.framer else None, allowed)
-    if t.trace["used"] != "rule":
-        log.info("turn job %s: LLM %s", job.id, t.trace)  # tool names and error only, never text
-    calls = Jsonb(_calls(parsed))
-    for i, m in enumerate(msgs):  # the parse belongs to the turn: logged on its last message
-        last = i == len(msgs) - 1
+# --- voice echo-confirm (task 13.2, D-061; file 05 §6.4, RFC §4 step 4) ---------------------------------------------------
+
+# ASSUMPTION, D-061: 1 mann .. 1,000 mann (40 t, under 3 of ps_v1's largest 375-mann trucks); file 05 §6.4 example 5,000
+# mann is implausible
+PLAUSIBLE_MANN = (1, 1000)
+CONFIRM_INTENTS = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL")  # the answered tool intents; ALERT joins when 16.1 answers it
+YES = {norm(w) for w in ("haan", "han", "ji", "haan ji", "sahi", "yes", "ہاں", "جی")}
+NO = {norm(w) for w in ("badlein", "badlo", "nahi", "no", "بدلیں", "نہیں")}
+
+
+def _unsure(parsed: dict) -> bool:
+    """A tool answer whose crop or place raw was not an exact alias match, or whose quantity is outside PLAUSIBLE_MANN."""
+    if parsed["outcome"] != "ANSWER" or parsed["intent"] not in CONFIRM_INTENTS:
+        return False
+    s = parsed["slots"]  # ANSWER: crop(s) and a RESOLVED place are present
+    crops = s["crop"] if isinstance(s["crop"], list) else [s["crop"]]
+    if not all(resolve_crop(c["raw"]).exact for c in crops) or not resolve_place(s["place"]["raw"]).exact:
+        return True
+    q = s["quantity"]
+    return bool(q and q.get("value_kg") is not None
+                and not PLAUSIBLE_MANN[0] <= q["value_kg"] / f2.MANN_KG <= PLAUSIBLE_MANN[1])
+
+
+def _confirm_facts(parsed: dict) -> render.Reply:
+    calls = _calls(parsed)
+    a = calls[0]["args"]
+    kg = a.get("quantity_kg")
+    return render.voice_confirm([c["args"]["crop"] for c in calls], a.get("mandi") or a.get("origin"),
+                                None if kg is None else kg / f2.MANN_KG, "ru")
+
+
+def _yes_no(msgs: list[dict], text: str | None) -> bool | None:
+    """The answer to a pending echo-confirm: a [Haan] / [Badlein] tap, or the whole turn (typed or spoken) yes / no."""
+    tap = (msgs[-1].get("interactive") or {}).get("button_reply", {}).get("id")
+    if tap in render.BUTTON_IDS["confirm"]:
+        return tap == "VC_YES"
+    said = norm(text or "")
+    return True if said in YES else False if said in NO else None
+
+
+# --- text and voice turns: parser → state → tool → template (tasks 10.1, 13.2; D-047, D-061) -----------------------------
+
+def _deliver(conn, job, to: str, msgs: list[dict], intent: str | None, calls: list, reply: render.Reply, validator: dict,
+             shown: dict | None, now: datetime) -> None:
+    """Log the turn's inbound rows (the parse on the last one), send the reply, log it, and keep an F2 ranking for 14.2."""
+    u, calls = job.user_key, Jsonb(calls)
+    logged = [m for m in msgs if m.get("type") in ("text", "audio")]
+    for i, m in enumerate(logged):  # the parse belongs to the turn: logged on its last message
+        last = i == len(logged) - 1
+        if m["type"] == "audio":  # _voice already wrote this row (transcript, stt_meta): ON CONFLICT would drop the parse
+            if last:
+                conn.execute("UPDATE message_log SET intent = %s, tool_calls_json = %s WHERE wamid = %s",
+                             (intent, calls, m["id"]))
+            continue
         conn.execute(
             "INSERT INTO message_log (user_key, wamid, direction, modality, text_or_transcript, intent, tool_calls_json)"
             " VALUES (%s, %s, 'in', 'text', %s, %s, %s) ON CONFLICT (wamid) DO NOTHING",
-            (u, m["id"], m["text"]["body"], parsed["intent"] if last else None, calls if last else None),
+            (u, m["id"], m["text"]["body"], intent if last else None, calls if last else None),
         )
     wamid = _send(conn, job, REPLY_SEQ, to, reply.text, reply.buttons)
     if wamid:
         conn.execute(
             "INSERT INTO message_log (user_key, wamid, direction, modality, text_or_transcript, intent, tool_calls_json,"
             " validator_result) VALUES (%s, %s, 'out', 'text', %s, %s, %s, %s) ON CONFLICT (wamid) DO NOTHING",
-            (u, wamid, reply.text, parsed["intent"], calls, Jsonb(validator)),
+            (u, wamid, reply.text, intent, calls, Jsonb(validator)),
         )
         # the ranking 14.2 resolves "2 number wali" against; once per reply (a re-claimed job finds the same wamid)
         if shown and not conn.execute("SELECT 1 FROM answer_shown WHERE reply_wamid = %s", (wamid,)).fetchone():
             qstate.record_answer(conn, u, "F2", shown["run_id"], [r["mandi_id"] for r in shown["rows"]], wamid, now)
+
+
+def _text_turn(conn, job, to: str, msgs: list[dict], text: str, voice: bool, cut: bool, state: dict,
+               now: datetime) -> tuple[dict, list[dict]]:
+    """Answer a turn from its text (texts and transcripts in order); returns (state after the patches, patches) for the
+    caller's save. A voice turn is answered in Roman Urdu, never pick_lang on a transcript (RFC D11), its slots get source
+    'voice', and an unsure one gets the echo-confirm instead of the tool answer, its parse kept for the next turn."""
+    lang = "ru" if voice else render.pick_lang(text)
+    today = now.astimezone(prices.PKT).date()
+    t = turn.run(text, parse(text, today), lang, today)
+    parsed = t.parsed or turn.OUT_OF_SCOPE  # None: no usable answer, logged as OTHER
+    patches = _patches(parsed)
+    # shortcut: a mixed text + voice burst marks every slot 'voice'; per-slot provenance in a burst is 14.1
+    state = qstate.apply(state, patches, "voice" if voice else "text", now)
+    calls = _calls(parsed)
+    if voice and t.parsed and _unsure(parsed):
+        state["confirm"] = parsed
+        facts, framer, allowed, shown, calls = _confirm_facts(parsed), None, set(), None, []  # no tool ran
+    else:
+        facts, allowed, shown = _facts(conn, parsed, lang, now) if t.parsed else (render.retry(lang), set(), None)
+        framer = t.framer
+    reply, validator = render.compose(facts, framer(facts) if framer else None, allowed)
+    if cut:  # a note over 120 s: the farmer is told only its start was heard
+        reply = render.Reply(f"{speech.TRUNCATED_NOTE}\n{reply.text}", reply.buttons)
+    if t.trace["used"] != "rule":
+        log.info("turn job %s: LLM %s", job.id, t.trace)  # tool names and error only, never text
+    _deliver(conn, job, to, msgs, parsed["intent"], calls, reply, validator, shown, now)
     return state, patches
+
+
+def _confirmed(conn, job, to: str, msgs: list[dict], confirm: dict, yes: bool, state: dict,
+               now: datetime) -> tuple[dict, list[dict]]:
+    """The answer to the echo-confirm: yes → the kept parse's slots confirmed and answered; no → those slots cleared and
+    the farmer asked to say it again. Roman Urdu: the question came from a voice turn (RFC D11)."""
+    if yes:
+        patches = [{**p, "confirmed": True} for p in _patches(confirm)]
+        (facts, allowed, shown), intent, calls = _facts(conn, confirm, "ru", now), confirm["intent"], _calls(confirm)
+    else:
+        patches = [{"slot": p["slot"], "op": "clear"} for p in _patches(confirm)]
+        (facts, allowed, shown), intent, calls = (render.voice_retell("ru"), set(), None), None, []
+    reply, validator = render.compose(facts, None, allowed)
+    _deliver(conn, job, to, msgs, intent, calls, reply, validator, shown, now)
+    return qstate.apply(state, patches, "voice", now), patches
 
 
 def _forget(conn, job) -> None:
@@ -317,12 +420,25 @@ def handle_turn(conn, job):
 
     now = datetime.now(UTC)
     state = qstate.load(conn, u, now)
-    if all(m.get("type") == "text" for m in msgs):
-        state, patches = _text_turn(conn, job, to, msgs, state, now)
-    else:  # voice / other types: echo (voice → parser is 13.2); no patches, the state round-trips unchanged
-        patches = []
+    confirm = state.pop("confirm", None)  # asked last turn; any answer but yes / no drops it (13.2, D-061)
+    voice = any(m.get("type") == "audio" for m in msgs)
+    text, failed, cut = None, None, False
+    if voice or all(m.get("type") == "text" for m in msgs):
         # voice notes are transcribed here, after STOP and the consent row (message_log references wa_user), in wa_ts order
-        _send(conn, job, REPLY_SEQ, to, "\n".join(_echo_body(conn, u, m) for m in msgs))
+        text, failed, cut = _turn_text(conn, u, msgs)
+    if voice and any(_stop(p) for p in text.split("\n")):  # a spoken STOP (D-035 gap): same as a typed one
+        _send(conn, job, REPLY_SEQ, to, STOP_TEXT)
+        _forget(conn, job)
+        return  # query_state went with the farmer: nothing to save
+    patches = []
+    if confirm and (yes := _yes_no(msgs, text)) is not None:
+        state, patches = _confirmed(conn, job, to, msgs, confirm, yes, state, now)
+    elif voice and not text:  # no usable transcript (TOO_SHORT / SILENT / STT failed): the fixed reply, state unchanged
+        _send(conn, job, REPLY_SEQ, to, failed)
+    elif text is not None:
+        state, patches = _text_turn(conn, job, to, msgs, text, voice, cut, state, now)
+    else:  # image, location, a button tap other than the confirm's: echo (buttons are 14.2); the state round-trips
+        _send(conn, job, REPLY_SEQ, to, "\n".join(_echo_body(m) for m in msgs))
     qstate.save(conn, u, state, patches, msgs[-1].get("id"), job.id)  # version + 1 and one query_patch_log row
     conn.execute(
         "UPDATE wa_user SET last_inbound_at = GREATEST(last_inbound_at,"

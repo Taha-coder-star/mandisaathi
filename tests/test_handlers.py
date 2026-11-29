@@ -73,6 +73,8 @@ def seed_turn(conn, text="aloo ka rate", mtype="text", with_enc=True, user="US.F
         message["text"] = {"body": text}
     if mtype == "audio":
         message["audio"] = {"id": "MEDIA1", "mime_type": "audio/ogg; codecs=opus", "voice": True}
+    if mtype == "interactive":  # a reply-button tap; text = the button id
+        message["interactive"] = {"type": "button_reply", "button_reply": {"id": text, "title": text}}
     payload = {"metadata": {"display_phone_number": "15551914461"}, "message": message}
     if with_enc:
         payload["from_enc"] = crypto.encrypt(ENC_KEY, NUMBER)
@@ -406,12 +408,12 @@ def test_other_outcomes_get_their_fixed_template(conn, gw, text, reply):
     assert gw.sends == [(NUMBER, reply.text)]
 
 
-def test_voice_turn_keeps_the_echo_and_writes_no_patches(conn, gw, monkeypatch, tmp_path):
+def test_voice_turn_without_a_transcript_writes_no_patches(conn, gw, monkeypatch, tmp_path):
     f = tmp_path / "note.ogg"
     f.write_bytes(b"x" * 42)
     monkeypatch.setattr(gateway, "download_media", lambda mid: str(f))
     handlers.handle_turn(conn, seed_turn(conn, mtype="audio"))
-    assert gw.sends == [(NUMBER, speech.FAILED_TEXT)]  # the 6.4 recording procedure relies on this path (D-047)
+    assert gw.sends == [(NUMBER, speech.FAILED_TEXT)]  # unreadable audio: the fixed reply, no parse (13.2, D-061)
     assert conn.execute("SELECT patch FROM query_patch_log WHERE user_key = 'US.F'").fetchone() == ([],)
 
 
@@ -595,3 +597,153 @@ def test_osrm_failure_gives_the_no_candidate_reply(mandi_db, gw, monkeypatch):
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"))
     assert len(osrm) == 1 and gw.sends == [(NUMBER, render.no_mandi("ONION", "OKARA", "ru").text)]
     assert mandi_db.execute("SELECT count(*) FROM distance").fetchone() == (0,)  # a failure is never cached
+
+
+# --- task 13.2: voice end to end (STT in the turn → the same pipeline; echo-confirm), D-061 ----------------------------------
+S2 = "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"  # file 10 scenario 2
+
+
+def by_voice(monkeypatch, tmp_path, text, meta=None) -> list:
+    """Every voice note downloads to a temp file and transcribes to `text` (None: no transcript, `meta` says why).
+    Returns the paths speech.transcribe was called with."""
+    calls = []
+
+    def download(mid):
+        f = tmp_path / f"n{next(_n)}.ogg"
+        f.write_bytes(b"")
+        return str(f)
+
+    def transcribe(path):
+        calls.append(path)
+        return text, meta or {"precheck": "OK", "attempts": []}
+    monkeypatch.setattr(gateway, "download_media", download)
+    monkeypatch.setattr(speech, "transcribe", transcribe)
+    return calls
+
+
+def s2_runs(conn, monkeypatch):
+    """The scenario 2 forecast rows (as in the 13.1 text test), the cached road km, and no OSRM."""
+    no_osrm(monkeypatch)
+    distance.load(conn)
+    for m, p50 in (("OKARA", 7000), ("SAHIWAL", 7100), ("KASUR", 7050), ("LAHORE", 9000)):
+        put_run(conn, "ONION", m, date(2025, 12, 19), p50)
+
+
+def state_of(conn, user="US.F"):
+    return conn.execute("SELECT state FROM query_state WHERE user_key = %s", (user,)).fetchone()[0]
+
+
+def test_done_scenario_2_voice_gets_the_same_reply_as_text(mandi_db, gw, monkeypatch, tmp_path):
+    conn = mandi_db
+    s2_runs(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, S2, user="US.T"))  # the text turn: the oracle
+    by_voice(monkeypatch, tmp_path, S2)
+    handlers.handle_turn(conn, seed_turn(conn, mtype="audio"))
+    assert gw.sends[1] == gw.sends[0] and gw.buttons[1] == gw.buttons[0]  # same reply text + buttons, Roman Urdu
+    assert gw.sends[1][1].startswith("Pyaz · 50 mann · Okara se\n1. ")  # quantity echoed in the header (R-03)
+    (_, i_in, t_in, _), (_, i_out, _, v_out) = log_rows(conn)
+    call = {"name": "best_mandis", "args": {"crop": "ONION", "origin": "OKARA", "quantity_kg": 2000}}
+    assert (i_in, t_in, i_out, v_out["used"]) == ("WHERE_TO_SELL", [call], "WHERE_TO_SELL", "template_only")
+    assert conn.execute("SELECT modality, text_or_transcript FROM message_log WHERE user_key = 'US.F' AND direction = 'in'"
+                        ).fetchall() == [("voice", S2)]
+    state = state_of(conn)
+    assert {state[s]["source"] for s in ("intent", "crop", "place", "quantity")} == {"voice"} and "confirm" not in state
+    assert conn.execute("SELECT count(*) FROM answer_shown WHERE user_key = 'US.F'").fetchone() == (1,)
+
+
+def test_urdu_script_transcript_gets_a_roman_urdu_reply(mandi_db, gw, monkeypatch, tmp_path):
+    put_price(mandi_db, "ONION", "LAHORE", 7000)
+    by_voice(monkeypatch, tmp_path, "لاہور میں پیاز کا ریٹ کیا ہے")  # typed, this text is answered in Urdu script
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, mtype="audio"))
+    assert gw.sends == [(NUMBER, render.price(price_now(mandi_db, "ONION", "LAHORE", datetime.now(UTC)), "ru").text)]
+
+
+def test_implausible_quantity_by_voice_asks_first_then_haan_answers(mandi_db, gw, monkeypatch, tmp_path):
+    conn, said = mandi_db, S2.replace("pachaas", "5000")
+    s2_runs(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, said, user="US.T"))  # typed: answered at once (no echo-confirm for text)
+    by_voice(monkeypatch, tmp_path, said)
+    handlers.handle_turn(conn, seed_turn(conn, mtype="audio"))
+    assert gw.sends[1] == (NUMBER, "Aapne kaha: pyaz, Okara, 5,000 mann. Sahi?\nDemo data (synthetic)")
+    assert gw.buttons[1] == [{"id": "VC_YES", "title": "Haan"}, {"id": "VC_NO", "title": "Badlein"}]
+    assert conn.execute("SELECT count(*) FROM answer_shown WHERE user_key = 'US.F'").fetchone() == (0,)  # no F2 yet
+    (_, i_in, t_in, _), _ = log_rows(conn)
+    assert (i_in, t_in) == ("WHERE_TO_SELL", [])  # no tool ran
+    state = state_of(conn)
+    assert state["confirm"]["tool"]["args"]["quantity_kg"] == 200000 and state["quantity"]["confirmed"] is False
+    handlers.handle_turn(conn, seed_turn(conn, "VC_YES", mtype="interactive"))  # [Haan]
+    assert gw.sends[2] == gw.sends[0] and gw.buttons[2] == gw.buttons[0]  # the F2 answer, as typed
+    state = state_of(conn)
+    assert "confirm" not in state and all(state[s]["confirmed"] for s in ("intent", "crop", "place", "quantity"))
+    assert conn.execute("SELECT count(*) FROM answer_shown WHERE user_key = 'US.F'").fetchone() == (1,)
+    assert log_rows(conn)[-1][1] == "WHERE_TO_SELL"
+
+
+def test_typed_haan_also_confirms(mandi_db, gw, monkeypatch, tmp_path):
+    no_osrm(monkeypatch)
+    by_voice(monkeypatch, tmp_path, S2.replace("pachaas", "5000"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, mtype="audio"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Haan!"))
+    assert gw.sends[1] == (NUMBER, render.no_mandi("ONION", "OKARA", "ru").text)  # answered (no forecast rows here)
+
+
+def test_badlein_clears_the_heard_slots_and_another_message_drops_the_question(mandi_db, gw, monkeypatch, tmp_path):
+    no_osrm(monkeypatch)
+    by_voice(monkeypatch, tmp_path, S2.replace("pachaas", "5000"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, mtype="audio"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "VC_NO", mtype="interactive"))  # [Badlein]
+    assert gw.sends[1] == (NUMBER, render.voice_retell("ru").text)
+    assert gw.sends[1][1] == "Theek hai. Sahi maloomat bol kar ya likh kar bhejein.\nDemo data (synthetic)"
+    assert state_of(mandi_db) == {}  # every slot the note set is cleared
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, mtype="audio"))  # asked again ...
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore mein pyaz ka rate"))  # ... and answered with a new question
+    assert gw.sends[3] == (NUMBER, render.price(None, "ru", "ONION", "LAHORE").text)
+    assert "confirm" not in state_of(mandi_db)
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "VC_YES", mtype="interactive"))  # a late tap: nothing pending
+    assert gw.sends[4] == (NUMBER, "Echo: received a interactive message")
+
+
+def test_fuzzy_place_by_voice_asks_first_but_not_by_text(mandi_db, gw, monkeypatch, tmp_path):
+    no_osrm(monkeypatch)
+    said = S2.replace("Okara", "Okaraa")  # fuzzy match, not an exact alias
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, said, user="US.T"))
+    by_voice(monkeypatch, tmp_path, said)
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, mtype="audio"))
+    assert gw.sends == [(NUMBER, render.no_mandi("ONION", "OKARA", "ru").text),
+                        (NUMBER, render.voice_confirm(["ONION"], "OKARA", 50, "ru").text)]
+    assert gw.sends[1][1].startswith("Aapne kaha: pyaz, Okara, 50 mann. Sahi?")
+
+
+def test_fuzzy_crop_by_voice_asks_first(mandi_db, gw, monkeypatch, tmp_path):
+    no_osrm(monkeypatch)
+    by_voice(monkeypatch, tmp_path, S2.replace("pyaz", "pyaaaz"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, mtype="audio"))
+    assert gw.sends == [(NUMBER, render.voice_confirm(["ONION"], "OKARA", 50, "ru").text)]
+
+
+@pytest.mark.parametrize("meta, reply", [({"precheck": "SILENT", "attempts": []}, speech.SILENT_TEXT),
+                                         ({"precheck": "TOO_SHORT"}, speech.TOO_SHORT_TEXT),
+                                         ({"precheck": "OK", "attempts": [{"outcome": "error"}]}, speech.FAILED_TEXT)])
+def test_note_without_a_transcript_gets_the_fixed_reply_and_no_parse(conn, gw, monkeypatch, tmp_path, meta, reply):
+    job = seed_turn(conn, mtype="audio")
+    conn.execute("INSERT INTO query_state (user_key, state) VALUES ('US.F', %s)", (Jsonb({"crop": {"value": "ONION"}}),))
+    monkeypatch.setattr(handlers, "parse", lambda *a: pytest.fail("parsed a turn with no text"))
+    by_voice(monkeypatch, tmp_path, None, meta)
+    handlers.handle_turn(conn, job)
+    assert gw.sends == [(NUMBER, reply)] and state_of(conn) == {"crop": {"value": "ONION"}}
+    assert conn.execute("SELECT patch FROM query_patch_log WHERE user_key = 'US.F'").fetchone() == ([],)
+
+
+def test_note_cut_at_120_s_says_so_before_the_answer(conn, gw, monkeypatch, tmp_path):
+    by_voice(monkeypatch, tmp_path, "aloo ka rate", {"precheck": "OK", "truncated": True, "attempts": []})
+    handlers.handle_turn(conn, seed_turn(conn, mtype="audio"))
+    assert gw.sends == [(NUMBER, f"{speech.TRUNCATED_NOTE}\n{ASK_PLACE}")]
+
+
+@pytest.mark.parametrize("said", ["Stop.", "بند کرو۔"])
+def test_spoken_stop_deletes_the_farmer(conn, gw, monkeypatch, tmp_path, said):
+    handlers.handle_turn(conn, seed_turn(conn, "pyaz ka rate", user="US.GONE"))
+    by_voice(monkeypatch, tmp_path, said)
+    handlers.handle_turn(conn, seed_turn(conn, mtype="audio", user="US.GONE"))
+    assert gw.sends[-1] == (NUMBER, handlers.STOP_TEXT)
+    assert count_for(conn, "US.GONE") == dict.fromkeys(FARMER_TABLES, 0)

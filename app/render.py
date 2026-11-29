@@ -91,9 +91,10 @@ BUTTONS = {
            "en": ["Details of 1", "Change transport", "Set an alert"],
            "ur": ["1 کی تفصیل", "ٹرانسپورٹ بدلیں", "الرٹ لگائیں"]},
     "bori": {"ru": ["50 kg", "100 kg", "Doosra"], "en": ["50 kg", "100 kg", "Other"], "ur": ["50 کلو", "100 کلو", "دوسرا"]},
+    "confirm": {"ru": ["Haan", "Badlein"], "en": ["Yes", "Change"], "ur": ["ہاں", "بدلیں"]},
 }
 BUTTON_IDS = {"price": ["F1", "F2", "ALERT"], "f1": ["F2", "ALERT", "OTHER_MANDI"], "f2": ["DETAIL_1", "TRANSPORT", "ALERT"],
-              "bori": ["BAG_50", "BAG_100", "BAG_OTHER"]}
+              "bori": ["BAG_50", "BAG_100", "BAG_OTHER"], "confirm": ["VC_YES", "VC_NO"]}
 
 
 def _buttons(kind: str, lang: str) -> list[dict]:
@@ -234,6 +235,27 @@ def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_p
                     "ur": "کتنے دن آگے کا اندازہ چاہیے؟ کل، 3 دن یا اگلے ہفتے؟"},
     }[slot]
     return _reply(text[lang])
+
+
+def voice_confirm(crop_ids: list[str], place_id: str | None, mann: float | None, lang: str) -> Reply:
+    """Echo-confirm before a tool answer on an unsure voice turn (file 05 §6.4, 13.2, D-061): 'Aapne kaha: pyaz, Okara,
+    50 mann. Sahi?' [Haan] [Badlein]. Only the slots given are named; the quantity is the parser's, shown in mann."""
+    said = [crop_name(c, lang) if lang == "ur" else crop_name(c, lang).lower() for c in crop_ids]
+    if place_id:
+        said.append(place_name(place_id, lang))
+    if mann is not None:
+        q = rs(int(mann)) if mann == int(mann) else f"{mann:g}"
+        said.append(f"{q} من" if lang == "ur" else f"{q} mann")
+    text = {"ru": f"Aapne kaha: {', '.join(said)}. Sahi?", "en": f"You said: {', '.join(said)}. Correct?",
+            "ur": f"آپ نے کہا: {'، '.join(said)}۔ صحیح؟"}[lang]
+    return _reply(text, _buttons("confirm", lang))
+
+
+def voice_retell(lang: str) -> Reply:
+    """[Badlein] on the echo-confirm: the heard slots are cleared, the farmer says or types them again."""
+    return _reply({"ru": "Theek hai. Sahi maloomat bol kar ya likh kar bhejein.",
+                   "en": "All right. Send the correct details again, by voice or text.",
+                   "ur": "ٹھیک ہے۔ صحیح معلومات بول کر یا لکھ کر بھیجیں۔"}[lang])
 
 
 def out_of_coverage(lang: str) -> Reply:
