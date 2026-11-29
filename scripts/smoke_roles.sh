@@ -11,6 +11,7 @@ echo "== gazetteer in image"
 docker run --rm "$IMG" python -c "from mandi.gazetteer import read, rows; rows(read())"
 docker run --rm "$IMG" python -c "import datetime; from mandi.price import is_trading_day; assert not is_trading_day(datetime.date(2026, 11, 9))"  # spec.yaml calendar (8.2)
 docker run --rm "$IMG" python -c "from mandi.decide.distance import CACHE_CSV; assert CACHE_CSV.is_file()"  # F2 distance snapshot (11.3)
+docker run --rm "$IMG" python -c "from mandi import batch; from mandi.models.f1_lgbm import LGBMQuantile as M; M.loads(batch.MODEL_FILE.read_text()); from scripts.make_synthetic import day_rows"  # 12.1: model + feed
 
 echo "== web"
 docker run -d --name smoke-web -p 8000:8000 "$IMG" >/dev/null
