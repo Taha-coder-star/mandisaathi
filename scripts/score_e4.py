@@ -82,7 +82,20 @@ def to_csv(table) -> str:
     return "\n".join([",".join(FIELDS)] + [",".join(fmt(r[f]) for f in FIELDS) for r in table]) + "\n"
 
 
-def readme(table, pooled) -> str:
+POWER_MD = Path(__file__).resolve().parent.parent / "results" / "E4_power.md"
+
+
+def calibration_note(path: Path = POWER_MD) -> str:
+    """The power note's calibration line (D-058 amendment 1b: an S3 pass must carry it when the bootstrap undercovers).
+    Always reads the repo's results/E4_power.md, also with --out elsewhere: `make results` runs score_e4_power first."""
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("- **Calibration:**"):
+                return line[2:]
+    return "**Calibration:** run `python -m scripts.score_e4_power` first (results/E4_power.md)."
+
+
+def readme(table, pooled, calibration: str | None = None) -> str:
     sk, lo, hi = pooled
     passed = passes(sk, lo)
     qr = [r for r in table if r["model"] == "QR" and r["k"] != "ALL"]
@@ -100,6 +113,7 @@ def readme(table, pooled) -> str:
         "its issue month (`mandi/models/f3qr.py`). Power: `results/E4_power.md`.", "",
         "## S3 (pooled over the leads)", "",
         f"CRPS skill vs B-C = **{sk:+.3f} [{lo:+.3f}, {hi:+.3f}]** (95% block-12 bootstrap): **{verdict}**.{words}", "",
+        f"Caveat from the power note (D-058 amendment 1b): {calibration or calibration_note()}", "",
         f"Mean CRPS over all {allr['n']} forecasts: QR {allr['crps']:.1f}, B-C {allr['crps_bc']:.1f} PKR per mann. "
         f"Fit paths: {allr['own']} own-lead, {allr['pooled']} pooled, {allr['fallback']} fallback to B-C (scored as B-C).", "",
         "## By lead", "",

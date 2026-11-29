@@ -101,7 +101,7 @@ def report(res, n_seeds: int) -> tuple[str, float | None, bool]:
              "identity" if r["lam"] == 0 else f"{r['miss']:.1%}", "identity" if r["lam"] == 0 else f"{r['above']:.1%}"]
             for r in rows]
     mde_txt = ("not reached on the lambda grid (no lambda up to " f"{LAMBDAS[-1]} passes in {POWER:.0%} of seeds)" if mde is None
-               else f"{'<= ' if at_floor else ''}**{mde:.3f}**")
+               else f"{'<= ' if at_floor else ''}{mde:.3f}")
     text = "\n".join([
         f"# E4 power note: F3 monthly design vs B-C: {LABEL}", "",
         "Task 12.3 (file 11; DECISIONS.md D-058 + amendment 1). Run before the QR model. `python -m scripts.score_e4_power`. "
