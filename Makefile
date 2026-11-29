@@ -8,3 +8,5 @@ results:
 	$(PYTHON) -m scripts.score_e3 --out results
 	$(PYTHON) -m scripts.score_f3_baselines --out results
 	$(PYTHON) -m scripts.score_e5 --out results
+	$(PYTHON) -m scripts.score_e4_power --out results
+	$(PYTHON) -m scripts.score_e4 --out results
