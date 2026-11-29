@@ -15,7 +15,7 @@ import psycopg
 import pytest
 import soundfile as sf
 
-from app import gateway, handlers, speech
+from app import gateway, handlers, render, speech
 from tests.test_handlers import ENC_KEY, NUMBER, StubGateway, seed_turn
 
 SR = 16000
@@ -321,6 +321,9 @@ def note(tmp_path, monkeypatch):
     return calls
 
 
+NO_RATE = render.price(None, "ru", "POTATO", "OKARA").text  # the reply to "aloo ka rate okara" on an empty price table
+
+
 def log_rows(conn):
     return conn.execute("SELECT user_key, direction, modality, text_or_transcript, stt_meta FROM message_log").fetchall()
 
@@ -329,8 +332,8 @@ def test_voice_turn_stores_the_transcript_and_deletes_the_audio(conn, monkeypatc
     gw = StubGateway(monkeypatch)
     Providers(monkeypatch)
     handlers.handle_turn(conn, seed_turn(conn, mtype="audio"))
-    assert gw.sends == [(NUMBER, "Echo: aloo ka rate okara")]
-    (user, direction, modality, text, meta), = log_rows(conn)
+    assert gw.sends == [(NUMBER, NO_RATE)]  # the transcript went through the parser (13.2): no rate seeded
+    (user, direction, modality, text, meta), _reply = log_rows(conn)
     assert (user, direction, modality, text) == ("US.F", "in", "voice", "aloo ka rate okara")
     assert meta["precheck"] == "OK" and meta["provider"] == "scribe" and meta["attempts"][0]["outcome"] == "ok"
     assert not (tmp_path / "dl1.ogg").exists()  # audio is never kept (OPS §3)
@@ -355,7 +358,7 @@ def test_reclaimed_voice_turn_does_not_download_or_transcribe_again(conn, monkey
     gw.result = "wamid.OUT"
     handlers.handle_turn(conn, job)
     assert len(note) == 1 and len(p.calls) == 1  # one download, one STT call
-    assert gw.sends[-1] == (NUMBER, "Echo: aloo ka rate okara") and len(log_rows(conn)) == 1
+    assert gw.sends[-1] == (NUMBER, NO_RATE) and len(log_rows(conn)) == 2  # the note + one reply
 
 
 def test_download_failure_says_likh_kar_and_is_logged(conn, monkeypatch):
@@ -373,6 +376,6 @@ def test_stop_deletes_message_log(conn, monkeypatch, note):
     StubGateway(monkeypatch)
     Providers(monkeypatch)
     handlers.handle_turn(conn, seed_turn(conn, mtype="audio", user="US.GONE"))
-    assert conn.execute("SELECT count(*) FROM message_log WHERE user_key = 'US.GONE'").fetchone() == (1,)
+    assert conn.execute("SELECT count(*) FROM message_log WHERE user_key = 'US.GONE'").fetchone() == (2,)  # note + reply
     handlers.handle_turn(conn, seed_turn(conn, "STOP", user="US.GONE"))
     assert conn.execute("SELECT count(*) FROM message_log").fetchone() == (0,)
