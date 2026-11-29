@@ -176,6 +176,25 @@ def feature_table(rows, events=(), last_day: date | None = None, gaz: dict | Non
     return keys, np.datetime64(d0) + t.astype("timedelta64[D]"), _features(keys, d0, P, A, K, t, events, gaz or read())
 
 
+def features_on(rows, issue_day: date, events=(), gaz: dict | None = None):
+    """(keys, F): FS-S features of every series in `rows` on ONE issue day (the batch, task 12.1). Same code path as
+    feature_table / make_xy, so a row equals the training panel's row for that day (tests/test_batch.py). Rows need
+    HISTORY_DAYS of history before issue_day for the 3-year arrivals norm to be complete."""
+    keys, d0, P, A, K = _panel(rows)
+    end = (issue_day - d0).days
+    if end < 1:
+        raise ValueError("issue day must be after the first market date")
+    if end >= P.shape[1]:
+        pad = end + 1 - P.shape[1]
+        P, A = (np.pad(V, ((0, 0), (0, pad)), constant_values=np.nan) for V in (P, A))
+        K = np.pad(K, ((0, 0), (0, pad)), constant_values=NEVER)
+    return keys, _features(keys, d0, P, A, K, np.array([end]), events, gaz or read())[:, 0, :]
+
+
+# Longest look-back of any feature: the arrivals norm (NORM_YEARS x 365 + NORM_HALF days) plus the 28-day window.
+HISTORY_DAYS = NORM_YEARS * 365 + NORM_HALF + WINDOW + 1
+
+
 def xy_columns(same_weekday: bool = False) -> list[str]:
     """Column names of make_xy's X; the opt-in B-SN inputs sit just before h, so h stays X[:, -1]."""
     return [*FEATURES, *SAME_WEEKDAY, "h"] if same_weekday else XY_COLUMNS

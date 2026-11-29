@@ -12,6 +12,7 @@ Range = conformalised quantile regression: the latest CAL_DAYS of the training w
 s = max(q10 - z, z - q90) is taken per crop x h (target coverage from ps_v1 f1_model.conformal), and the range is
 widened (or narrowed) by that quantile of s. The median is not touched.
 """
+import json
 import math
 
 import lightgbm as lgb
@@ -73,3 +74,22 @@ class LGBMQuantile:
         shift = np.array([self.shift.get(k, self.pooled) for k in zip(X[:, COLS["crop"]], X[:, COLS["h"]], strict=True)])
         z = np.column_stack([q[:, 0] - shift, q[:, 1], q[:, 2] + shift])
         return X[:, [COLS["last"]]] * np.exp(z)
+
+    # Frozen artefact (task 12.1, D-056): the batch loads a fitted model and only predicts (RFC §5 "production uses frozen
+    # models until ps_v2"). One JSON text: the three boosters, the conformal shifts and the settings that shaped them.
+    def dumps(self) -> str:
+        shift = sorted([int(c), int(h), s] for (c, h), s in self.shift.items())
+        return json.dumps({"format": "f1_lgbm/1", "quantiles": list(QUANTILES), "features": self.features,
+                           "target_coverage": self.cover, "pooled": self.pooled, "shift": shift,
+                           "boosters": [m.model_to_string() for m in self.models]}, indent=1, sort_keys=True) + "\n"
+
+    @classmethod
+    def loads(cls, text: str) -> "LGBMQuantile":
+        d = json.loads(text)
+        if d.get("format") != "f1_lgbm/1" or d["quantiles"] != list(QUANTILES):
+            raise ValueError("not an f1_lgbm/1 model file")
+        m = cls(d["target_coverage"], d["features"])
+        m.models = [lgb.Booster(model_str=s) for s in d["boosters"]]
+        m.pooled = d["pooled"]
+        m.shift = {(float(c), float(h)): s for c, h, s in d["shift"]}
+        return m

@@ -22,7 +22,7 @@ def test_health_db_down(monkeypatch):
 
 
 def test_batch_exits_zero():
-    assert batch.main() == 0
+    assert batch.main([]) == 0  # no --day: the smoke run (12.1 added CLI args, D-056)
 
 
 def test_packages_import():

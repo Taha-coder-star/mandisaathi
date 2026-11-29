@@ -1,18 +1,25 @@
 # One image, three roles (RFC D15). Pick the role with the command:
 #   web:    default CMD
 #   worker: python -m app.worker
-#   batch:  python -m mandi.batch   (one run, exits)
+#   batch:  python -m mandi.batch --day YYYY-MM-DD   (one run, exits)
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /srv
+
+# libgomp1: OpenMP runtime the LightGBM wheel links against (F1 scoring in the batch, task 12.1, D-056)
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml ./
 COPY app ./app
 COPY mandi ./mandi
 COPY data/synthetic/spec.yaml ./data/synthetic/spec.yaml
 COPY data/distance_cache.csv ./data/distance_cache.csv
-RUN pip install . && useradd --system --no-create-home mandi
+# batch (12.1): the frozen F1 model, ps_v1 and the synthetic daily feed
+COPY models ./models
+COPY params/ps_v1.yaml ./params/ps_v1.yaml
+COPY scripts/make_synthetic.py ./scripts/make_synthetic.py
+RUN pip install ".[ml]" && useradd --system --no-create-home mandi
 
 USER mandi
 EXPOSE 8000
