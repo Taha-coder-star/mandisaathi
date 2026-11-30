@@ -127,3 +127,14 @@ def test_seed_then_load_roundtrip(conn, tmp_path):
     assert p.read_text(encoding="utf-8").startswith("# Road distances")
     conn.execute("DELETE FROM distance")
     assert distance.load(conn, p) == n
+
+
+def test_detail_matches_the_list_line_and_refuses_beyond_the_radius():
+    """14.2 (D-064): the 'tafseel' card's net is the F2 list's net for that mandi; terms add up within rounding."""
+    w = f2.where_to_sell("ONION", "OKARA", 50, KM, fc(spread=50), "run1")
+    for r in w["rows"]:
+        km = KM[r["mandi_id"]]
+        d = f2.detail("ONION", "OKARA", r["mandi_id"], 50, km, fc(spread=50)[(r["mandi_id"], f2.delay_days(km))])
+        assert d["net"] == r["net"]
+        assert abs(d["gross"] - d["commission"] - d["transport"] - d["fees"] - d["spoilage"] - d["net"]) <= 2
+    assert f2.detail("ONION", "OKARA", "MULTAN", 50, KM["MULTAN"], (9000, 9000, 9000)) is None
