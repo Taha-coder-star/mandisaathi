@@ -445,6 +445,20 @@ def test_stale_rate_gets_the_stale_line(mandi_db, gw):
     assert "Taaza rate nahi mila" in gw.sends[0][1]
 
 
+def test_demo_as_of_pins_the_rate_to_the_demo_day(mandi_db, gw, monkeypatch):
+    """S-DEMO (D-065): DEMO_AS_OF is the reply's data clock, so a row published after it is not visible yet."""
+    put_price(mandi_db, "ONION", "LAHORE", 7000)  # published a minute ago: after the pinned day
+    mandi_db.execute(
+        "INSERT INTO price_obs (source, mandi_id, crop_id, market_date, reported_at, min_pkr100kg, max_pkr100kg,"
+        " avg_pkr100kg, unit_raw, value_raw, outlier_flag, raw_ref, raw_sha256)"
+        " VALUES ('SYN', 'LAHORE', 'ONION', '2025-12-11', '2025-12-11 18:00+05', 5900, 6100, 6000, 'PKR/100kg', 6000, 'OK', 't', 'h')")
+    monkeypatch.setenv("DEMO_AS_OF", "2025-12-12T10:00")
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore mein pyaz ka rate"))
+    pinned = price_now(mandi_db, "ONION", "LAHORE", datetime(2025, 12, 12, 10, tzinfo=PKT))
+    assert pinned.market_date.isoformat() == "2025-12-11" and not pinned.stale
+    assert gw.sends == [(NUMBER, render.price(pinned, "ru").text)] and "Rs 2,360–2,440" in gw.sends[0][1]
+
+
 @pytest.mark.parametrize("text, lang", [("onion rate in Lahore", "en"), ("لاہور میں پیاز کا ریٹ کیا ہے", "ur")])
 def test_reply_language_follows_the_message(mandi_db, gw, text, lang):
     put_price(mandi_db, "ONION", "LAHORE", 7000)

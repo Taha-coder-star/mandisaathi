@@ -19,6 +19,7 @@ COPY data/distance_cache.csv ./data/distance_cache.csv
 COPY models ./models
 COPY params/ps_v1.yaml ./params/ps_v1.yaml
 COPY scripts/make_synthetic.py ./scripts/make_synthetic.py
+COPY scripts/check_demo_coverage.py ./scripts/check_demo_coverage.py
 RUN pip install ".[ml]" && useradd --system --no-create-home mandi
 
 USER mandi

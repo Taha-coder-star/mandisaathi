@@ -11,6 +11,7 @@ Trading days = Mon-Sat minus the holidays of data/synthetic/spec.yaml, the same 
 shortcut: FYP-I calendar is the synthetic world's (approximate lunar holidays); FYP-II swaps in the real market calendar.
 """
 import functools
+import os
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
@@ -36,6 +37,16 @@ def _holidays(year: int) -> frozenset[date]:
         first = date(year, b["anchor"].month, b["anchor"].day) + timedelta(mv["drift_days_per_year"] * (year - mv["anchor_year"]))
         off |= {first + timedelta(i) for i in range(b["days"])}
     return frozenset(off)
+
+
+def clock() -> datetime:
+    """The one clock for the data view (as_of of rates, the parser's "today"): env DEMO_AS_OF if set (S-DEMO, D-065;
+    ISO datetime, PKT if it has no offset), else the real time. Aware, in PKT. State TTLs stay on real time."""
+    v = os.environ.get("DEMO_AS_OF", "").strip()
+    if not v:
+        return datetime.now(PKT)
+    t = datetime.fromisoformat(v)
+    return (t if t.tzinfo else t.replace(tzinfo=PKT)).astimezone(PKT)
 
 
 def is_trading_day(d: date) -> bool:
