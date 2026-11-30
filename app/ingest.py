@@ -30,7 +30,7 @@ SELECT %s::text, user_key, jsonb_build_object('event_id', id), CASE WHEN is_text
 FROM ev
 """
 
-# Text debounce (task 14.1, D-062; file 09 R-01): a text's turn job runs 1.5 s later, but never later than 4 s after the
+# Text debounce (task 14.1, D-063; file 09 R-01): a text's turn job runs 1.5 s later, but never later than 4 s after the
 # farmer's oldest pending message (LEAST ignores the NULL of a first message). app.handlers skips a job whose burst is
 # still arriving, so the newest message's job answers them all. Voice notes and statuses run at once.
 QUIET_S, CAP_S = 1.5, 4.0

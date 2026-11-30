@@ -106,7 +106,7 @@ def test_regression_floor_on_the_benchmark():
             assert value <= bound, f"{name} = {value:.1f}% rose above ceiling {bound}%"
 
 
-# --- task 14.1: a burst of messages is one turn (parse_burst, D-062) --------------------------------------------------------
+# --- task 14.1: a burst of messages is one turn (parse_burst, D-063) --------------------------------------------------------
 from mandi.parse import parse_burst  # noqa: E402
 
 

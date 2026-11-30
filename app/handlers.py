@@ -21,7 +21,7 @@ deletes the farmer like a typed one; no usable transcript → the fixed speech r
 alias match, or a quantity outside PLAUSIBLE_MANN, gets the file 05 §6.4 echo-confirm ("Aapne kaha: ... Sahi?" [Haan]
 [Badlein]) instead of the answer; the parse waits in query_state under "confirm" for one turn: yes → answered, no → its
 slots cleared, anything else drops it. Other message types (image, location, other button taps) keep the echo reply.
-Turn assembly (task 14.1, D-062; file 09 R-01 / R-02): a text burst is debounced (1.5 s quiet, cap 4 s, on received_at);
+Turn assembly (task 14.1, D-063; file 09 R-01 / R-02): a text burst is debounced (1.5 s quiet, cap 4 s, on received_at);
 the burst's messages are parsed one by one and merged (mandi.parse.parse_burst: the last message with a slot wins, and a
 slot keeps the modality of the message that set it); a message that arrives before the reply is sent drops the draft and
 the turn re-runs once with all messages.
@@ -56,7 +56,7 @@ log = logging.getLogger(__name__)
 
 CONSENT_SEQ, REPLY_SEQ = 0, 1  # fixed per turn, so a re-claimed job finds what it already sent
 
-# Turn assembly (task 14.1, D-062; file 09 R-01): a text turn waits for QUIET_S without a new text, at most CAP_S after the
+# Turn assembly (task 14.1, D-063; file 09 R-01): a text turn waits for QUIET_S without a new text, at most CAP_S after the
 # burst's first message; received_at, not wa_ts (whole seconds). The constants live in app/ingest.py, which delays text jobs.
 
 # A job skips when it has claimed nothing yet (a retry must never skip: the worker marks a skipped job done), a pending
@@ -419,7 +419,7 @@ def _forget(conn, job) -> None:
 
 def handle_turn(conn, job):
     """One serialised farmer turn (the worker holds the farmer's advisory lock). conn is the worker's autocommit connection.
-    Debounce, then the turn; a message arriving before the reply is sent re-runs it once with all messages (14.1, D-062)."""
+    Debounce, then the turn; a message arriving before the reply is sent re-runs it once with all messages (14.1, D-063)."""
     if job.user_key is None:  # no sender key to serialise or reply on; also a re-claim after STOP nulled this job
         log.warning("turn job %s: no user_key; nothing to do", job.id)
         return

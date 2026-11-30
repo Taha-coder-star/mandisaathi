@@ -287,7 +287,7 @@ BURST_SLOTS = ("crop", "place", "quantity", "horizon")
 
 
 def parse_burst(texts: list[str], now: date | None = None) -> tuple[dict, dict]:
-    """Parse a turn of several messages (task 14.1, D-062): (parse result, {slot or "intent": index of the text that set
+    """Parse a turn of several messages (task 14.1, D-063): (parse result, {slot or "intent": index of the text that set
     it}). Each text is extracted alone; the last text with an intent other than OTHER gives the intent, the last text
     that has a slot gives it (so "nahi Lahore" after "pyaz ka rate okara" wins), then one `_finish`. A single text, a STOP
     text, or a burst with no intent at all is parsed as today (texts joined), all slots from text 0."""
