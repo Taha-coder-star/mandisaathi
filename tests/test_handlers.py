@@ -81,7 +81,9 @@ def seed_turn(conn, text="aloo ka rate", mtype="text", with_enc=True, user="US.F
     if consented:  # most tests are about the reply, not the consent gate
         conn.execute("INSERT INTO wa_user (user_key, consent_at) VALUES (%s, now()) ON CONFLICT DO NOTHING", (user,))
     eid = conn.execute(
-        "INSERT INTO inbound_event (dedup_key, kind, user_key, wa_ts, payload) VALUES (%s,'message',%s,%s,%s) RETURNING id",
+        # received 10 s ago: past the 14.1 debounce window, so handle_turn answers at once
+        "INSERT INTO inbound_event (dedup_key, kind, user_key, wa_ts, payload, received_at)"
+        " VALUES (%s,'message',%s,%s,%s, now() - interval '10 seconds') RETURNING id",
         (wamid_in, user, wa_ts, Jsonb(payload)),
     ).fetchone()[0]
     jid = conn.execute(
@@ -248,16 +250,84 @@ def test_first_contact_gets_consent_then_reply_and_only_once(conn, gw):
 
 
 def test_burst_of_three_pending_messages_is_one_turn(conn, gw):
+    """Task 14.1 DONE (file 11): a 3-message burst gets 1 reply reflecting all 3 (each message parsed alone, merged)."""
     t0 = datetime(2026, 11, 30, 9, tzinfo=UTC)
     # stored out of WhatsApp order (webhooks can arrive late): the turn must read them by wa_ts
-    jobs = [seed_turn(conn, text, wa_ts=t0 + timedelta(seconds=s)) for text, s in (("Lahore", 2), ("pyaz", 0), ("50 mann", 5))]
+    burst = (("kahan bechun?", 2), ("mere paas 50 mann pyaz hai", 0), ("Okara se", 5))
+    jobs = [seed_turn(conn, text, wa_ts=t0 + timedelta(seconds=s)) for text, s in burst]
     while run_one(conn):
         pass
-    assert gw.sends == [(NUMBER, render.out_of_scope("ru").text)]  # one reply: the 3 texts are parsed as one turn text
+    # one reply, the WHERE_TO_SELL answer for all 3 (no place rows here, so the no-candidate reply names crop + origin)
+    assert gw.sends == [(NUMBER, render.no_mandi("ONION", "OKARA", "ru").text)]
     assert conn.execute("SELECT DISTINCT status FROM job").fetchall() == [("done",)]
     assert conn.execute("SELECT DISTINCT turn_job_id FROM inbound_event").fetchall() == [(jobs[0].id,)]
     assert conn.execute("SELECT version FROM query_state WHERE user_key = 'US.F'").fetchone() == (1,)
     assert conn.execute("SELECT last_inbound_at FROM wa_user WHERE user_key = 'US.F'").fetchone() == (t0 + timedelta(seconds=5),)
+    st = state_of(conn)
+    assert (st["intent"]["value"], st["crop"]["value"], st["place"]["value"]["canonical"], st["quantity"]["value"]["value_kg"]
+            ) == ("WHERE_TO_SELL", "ONION", "OKARA", 2000)
+
+
+def test_burst_without_any_intent_word_is_parsed_as_one_text(conn, gw):
+    for text in ("pyaz", "Lahore", "50 mann"):  # file 09 R-01's burst: no intent word, so still one out-of-scope reply
+        seed_turn(conn, text)
+    while run_one(conn):
+        pass
+    assert gw.sends == [(NUMBER, render.out_of_scope("ru").text)]
+
+
+def received_now(conn, *texts, user="US.F"):
+    """Seed text messages received just now (inside the 14.1 quiet window); returns their jobs."""
+    jobs = [seed_turn(conn, t, user=user) for t in texts]
+    conn.execute("UPDATE inbound_event SET received_at = now() WHERE id = ANY(%s)", ([j.payload["event_id"] for j in jobs],))
+    return jobs
+
+
+def test_text_inside_the_quiet_window_is_left_for_a_later_job(conn, gw):
+    job, = received_now(conn, "aloo ka rate")
+    handlers.handle_turn(conn, job)
+    assert gw.sends == [] and gw.reads == []
+    assert conn.execute("SELECT processed_at, turn_job_id FROM inbound_event").fetchall() == [(None, None)]  # not taken
+    conn.execute("UPDATE inbound_event SET received_at = now() - interval '2 seconds'")  # 1.5 s of quiet
+    handlers.handle_turn(conn, job)
+    assert gw.sends == [(NUMBER, ASK_PLACE)]
+
+
+def test_burst_cap_answers_after_4_s_even_while_texts_keep_coming(conn, gw):
+    first = seed_turn(conn, "aloo ka rate")
+    conn.execute("UPDATE inbound_event SET received_at = now() - interval '4 seconds'")
+    received_now(conn, "Lahore")  # a new text, under 1.5 s old: the cap, not the quiet window, decides
+    handlers.handle_turn(conn, first)
+    assert len(gw.sends) == 1 and conn.execute("SELECT count(DISTINCT turn_job_id) FROM inbound_event").fetchone() == (1,)
+
+
+def test_a_retried_job_never_skips(conn, gw):
+    job = seed_turn(conn, "aloo ka rate")
+    conn.execute("UPDATE inbound_event SET processed_at = now(), turn_job_id = %s", (job.id,))  # claimed by attempt 1
+    received_now(conn, "Lahore")
+    handlers.handle_turn(conn, job._replace(attempts=2))
+    assert len(gw.sends) == 1  # a skip here would be marked done by the worker and the claimed message never answered
+
+
+def test_message_arriving_before_the_send_reruns_the_turn_once(mandi_db, gw, monkeypatch):
+    """File 09 R-01 (b): supersede-before-send. "Lahore" arrives while "aloo ka rate" is being answered."""
+    conn = mandi_db
+    put_price(conn, "POTATO", "LAHORE", 5000)
+    job = seed_turn(conn, "aloo ka rate")
+    arrivals = []
+
+    def mark_read(mid, typing=True):  # runs inside the turn, after the claim
+        if not arrivals:
+            arrivals.append(seed_turn(conn, "Lahore"))
+    monkeypatch.setattr(gateway, "mark_read", mark_read)
+    handlers.handle_turn(conn, job)
+    assert gw.sends == [(NUMBER, render.price(price_now(conn, "POTATO", "LAHORE", datetime.now(UTC)), "ru").text)]
+    assert conn.execute("SELECT count(*) FROM outbound_message").fetchone() == (1,)  # the dropped draft left no row
+    assert conn.execute("SELECT DISTINCT turn_job_id FROM inbound_event").fetchall() == [(job.id,)]
+    assert [r[1] for r in log_rows(conn)] == [None, "PRICE_NOW", "PRICE_NOW"]  # the parse on the turn's last message only
+    assert conn.execute("SELECT version FROM query_state WHERE user_key = 'US.F'").fetchone() == (1,)
+    handlers.handle_turn(conn, arrivals[0])  # its own job finds the message taken
+    assert len(gw.sends) == 1
 
 
 def test_stop_confirms_and_deletes_the_farmer(conn, gw):
@@ -727,7 +797,7 @@ def test_fuzzy_crop_by_voice_asks_first(mandi_db, gw, monkeypatch, tmp_path):
 def test_note_without_a_transcript_gets_the_fixed_reply_and_no_parse(conn, gw, monkeypatch, tmp_path, meta, reply):
     job = seed_turn(conn, mtype="audio")
     conn.execute("INSERT INTO query_state (user_key, state) VALUES ('US.F', %s)", (Jsonb({"crop": {"value": "ONION"}}),))
-    monkeypatch.setattr(handlers, "parse", lambda *a: pytest.fail("parsed a turn with no text"))
+    monkeypatch.setattr(handlers, "parse_burst", lambda *a: pytest.fail("parsed a turn with no text"))
     by_voice(monkeypatch, tmp_path, None, meta)
     handlers.handle_turn(conn, job)
     assert gw.sends == [(NUMBER, reply)] and state_of(conn) == {"crop": {"value": "ONION"}}
@@ -747,3 +817,23 @@ def test_spoken_stop_deletes_the_farmer(conn, gw, monkeypatch, tmp_path, said):
     handlers.handle_turn(conn, seed_turn(conn, mtype="audio", user="US.GONE"))
     assert gw.sends[-1] == (NUMBER, handlers.STOP_TEXT)
     assert count_for(conn, "US.GONE") == dict.fromkeys(FARMER_TABLES, 0)
+
+
+def test_done_voice_then_quick_text_the_final_state_reflects_the_text(mandi_db, gw, monkeypatch, tmp_path):
+    """Task 14.1 DONE (file 09 R-02): a typed correction sent while the note is being transcribed wins, without a second
+    STT call, and the typed place is never echo-confirmed."""
+    conn = mandi_db
+    put_price(conn, "ONION", "LAHORE", 7000)
+    calls = by_voice(monkeypatch, tmp_path, "pyaz ka rate okara")
+    stt = speech.transcribe
+
+    def transcribe(path):  # the farmer types the correction during STT
+        seed_turn(conn, "nahi Lahore")
+        return stt(path)
+    monkeypatch.setattr(speech, "transcribe", transcribe)
+    handlers.handle_turn(conn, seed_turn(conn, mtype="audio"))
+    assert gw.sends == [(NUMBER, render.price(price_now(conn, "ONION", "LAHORE", datetime.now(UTC)), "ru").text)]
+    assert conn.execute("SELECT count(*) FROM outbound_message").fetchone() == (1,) and len(calls) == 1
+    st = state_of(conn)
+    assert (st["place"]["value"]["canonical"], st["place"]["source"]) == ("LAHORE", "text")
+    assert (st["crop"]["value"], st["crop"]["source"]) == ("ONION", "voice")

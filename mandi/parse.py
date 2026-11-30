@@ -247,14 +247,23 @@ def _tool(intent, crop_ids, place, quantity, horizon, direction, threshold):
 
 def parse(text: str, now: date | None = None) -> dict:
     """Parse a whole farmer message into the benchmark gold shape (SPEC §2.1/§2.5). Pure; no DB/LLM/network."""
-    words = _words(text)
-    n = norm(text)
-    nt = n.split()
-
-    if n in _STOP_NORM:  # whole normalised message is a stop keyword
+    if norm(text) in _STOP_NORM:  # whole normalised message is a stop keyword
         return {"intent": "STOP", "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
                 "tool": {"name": "stop", "args": {}}, "outcome": "ANSWER", "clarify_slot": None}
 
+    x = _extract(text, now)
+    if x["intent"] in ("HELP", "OTHER"):  # these carry no slots in gold
+        outcome = "OUT_OF_SCOPE" if x["intent"] == "OTHER" else "ANSWER"
+        return {"intent": x["intent"], "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
+                "tool": None, "outcome": outcome, "clarify_slot": None}
+    return _finish(**x)
+
+
+def _extract(text: str, now: date | None) -> dict:
+    """The pieces one message yields (spans, quantity, horizon, direction, intent, threshold): `_finish`'s keyword args."""
+    words = _words(text)
+    n = norm(text)
+    nt = n.split()
     used = [False] * len(words)
     place_hits = _find(text, words, resolve_place, used, 4)
     crop_hits = _find(text, words, resolve_crop, used, 1)
@@ -270,13 +279,35 @@ def parse(text: str, now: date | None = None) -> dict:
 
     intent = _intent(n, nt, horizon, direction, has_number)
     threshold = _threshold(words, _ABOVE | _BELOW) if intent == "ALERT" else None
+    return {"intent": intent, "crop_hits": crop_hits, "place_hit": place_hit, "marker": marker, "quantity": quantity,
+            "horizon": horizon, "direction": direction, "threshold": threshold}
 
-    if intent in ("HELP", "OTHER"):  # these carry no slots in gold
-        outcome = "OUT_OF_SCOPE" if intent == "OTHER" else "ANSWER"
-        return {"intent": intent, "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
-                "tool": None, "outcome": outcome, "clarify_slot": None}
 
-    return _finish(intent, crop_hits, place_hit, marker, quantity, horizon, direction, threshold)
+BURST_SLOTS = ("crop", "place", "quantity", "horizon")
+
+
+def parse_burst(texts: list[str], now: date | None = None) -> tuple[dict, dict]:
+    """Parse a turn of several messages (task 14.1, D-062): (parse result, {slot or "intent": index of the text that set
+    it}). Each text is extracted alone; the last text with an intent other than OTHER gives the intent, the last text
+    that has a slot gives it (so "nahi Lahore" after "pyaz ka rate okara" wins), then one `_finish`. A single text, a STOP
+    text, or a burst with no intent at all is parsed as today (texts joined), all slots from text 0."""
+    whole = {k: 0 for k in ("intent", *BURST_SLOTS)}
+    if len(texts) == 1:
+        return parse(texts[0], now), whole
+    xs = [_extract(t, now) for t in texts]
+    ii = [i for i, x in enumerate(xs) if x["intent"] != "OTHER"]
+    if not ii or any(norm(t) in _STOP_NORM for t in texts):
+        return parse("\n".join(texts), now), whole
+    win = {"intent": ii[-1]}
+    keys = {"crop": ("crop_hits",), "place": ("place_hit", "marker"), "quantity": ("quantity",),
+            "horizon": ("horizon",), "direction": ("direction",)}
+    for slot, ks in keys.items():
+        if hits := [i for i, x in enumerate(xs) if any(x[k] for k in ks)]:
+            win[slot] = hits[-1]
+    if xs[ii[-1]]["intent"] == "HELP":
+        return parse(texts[ii[-1]], now), win
+    pick = xs[ii[-1]] | {k: xs[win[s]][k] if s in win else xs[ii[-1]][k] for s, ks in keys.items() for k in ks}
+    return _finish(**pick), {s: i for s, i in win.items() if s != "direction"}
 
 
 def _finish(intent, crop_hits, place_hit, marker, quantity, horizon, direction, threshold) -> dict:

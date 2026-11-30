@@ -101,6 +101,7 @@ def test_m1_replay_one_event_one_reply(client, db, monkeypatch):
     payload = messages(msg("wamid.M1"))
     with psycopg.connect(db, autocommit=True) as conn:
         assert post(client, payload).status_code == 200
+        quiet(conn)
         while run_one(conn):
             pass
         assert post(client, payload).status_code == 200  # Meta redelivers after the reply went out
@@ -111,6 +112,29 @@ def test_m1_replay_one_event_one_reply(client, db, monkeypatch):
         out = conn.execute("SELECT seq, status, wamid FROM outbound_message ORDER BY seq").fetchall()
         assert out == [(0, "sent", "wamid.OUT1"), (1, "sent", "wamid.OUT2")]  # first contact: consent, then the reply
     assert sends == [(PHONE, handlers.CONSENT_TEXT), (PHONE, render.clarify("place", "ru").text)]  # 10.1: no place yet
+
+
+def quiet(conn):
+    """Let the 14.1 text debounce elapse: the message was received 10 s ago and its job is due."""
+    conn.execute("UPDATE inbound_event SET received_at = received_at - interval '10 seconds'")
+    conn.execute("UPDATE job SET run_at = now()")
+
+
+def delays(db):
+    """Seconds from now until each job's run_at, in id order."""
+    with psycopg.connect(db) as c:
+        return [float(r[0]) for r in c.execute("SELECT extract(epoch FROM run_at - now()) FROM job ORDER BY id")]
+
+
+def test_text_job_waits_the_quiet_window_capped_at_4_s_and_statuses_do_not(client, db):
+    """Task 14.1 (file 09 R-01): a text's turn job runs 1.5 s later, never later than 4 s after the oldest pending message."""
+    assert post(client, messages(msg("wamid.A"))).status_code == 200
+    assert post(client, status("wamid.X", "sent")).status_code == 200
+    assert delays(db) == pytest.approx([1.5, 0.0], abs=0.3)
+    with psycopg.connect(db, autocommit=True) as c:  # the burst's first message came 3 s ago and is still pending
+        c.execute("UPDATE inbound_event SET received_at = now() - interval '3 seconds' WHERE dedup_key = 'wamid.A'")
+    assert post(client, messages(msg("wamid.B"))).status_code == 200
+    assert delays(db)[-1] == pytest.approx(1.0, abs=0.3)  # cap: 3 s + 1 s = 4 s
 
 
 def test_multi_message_payload(client, db):

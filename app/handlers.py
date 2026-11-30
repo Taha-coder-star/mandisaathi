@@ -21,6 +21,10 @@ deletes the farmer like a typed one; no usable transcript → the fixed speech r
 alias match, or a quantity outside PLAUSIBLE_MANN, gets the file 05 §6.4 echo-confirm ("Aapne kaha: ... Sahi?" [Haan]
 [Badlein]) instead of the answer; the parse waits in query_state under "confirm" for one turn: yes → answered, no → its
 slots cleared, anything else drops it. Other message types (image, location, other button taps) keep the echo reply.
+Turn assembly (task 14.1, D-062; file 09 R-01 / R-02): a text burst is debounced (1.5 s quiet, cap 4 s, on received_at);
+the burst's messages are parsed one by one and merged (mandi.parse.parse_burst: the last message with a slot wins, and a
+slot keeps the modality of the message that set it); a message that arrives before the reply is sent drops the draft and
+the turn re-runs once with all messages.
 
 `handle_status` advances the matching outbound_message as Meta reports sent → delivered → read (forward-only; never
 regresses, never moves past a terminal 'failed').
@@ -37,6 +41,7 @@ from psycopg.types.json import Jsonb
 
 from app import crypto, gateway, render, speech, turn
 from app import state as qstate
+from app.ingest import CAP_S, QUIET_S
 from app.render import CONSENT_TEXT, STOP_TEXT  # noqa: F401  (tests read them as handlers.*)
 from mandi import forecast
 from mandi import price as prices
@@ -44,12 +49,34 @@ from mandi.batch import HORIZONS
 from mandi.decide import distance, f2
 from mandi.gazetteer import norm
 from mandi.gazetteer import read as read_gazetteer
-from mandi.parse import STOP_WORDS, parse  # STOP_WORDS: single source of truth for the stop keywords (7.1, handoff §3.2)
+from mandi.parse import BURST_SLOTS, STOP_WORDS, parse_burst  # STOP_WORDS: the one stop-keyword set (7.1, handoff §3.2)
 from mandi.resolve import resolve_crop, resolve_place
 
 log = logging.getLogger(__name__)
 
 CONSENT_SEQ, REPLY_SEQ = 0, 1  # fixed per turn, so a re-claimed job finds what it already sent
+
+# Turn assembly (task 14.1, D-062; file 09 R-01): a text turn waits for QUIET_S without a new text, at most CAP_S after the
+# burst's first message; received_at, not wa_ts (whole seconds). The constants live in app/ingest.py, which delays text jobs.
+
+# A job skips when it has claimed nothing yet (a retry must never skip: the worker marks a skipped job done), a pending
+# text is under QUIET_S old and the oldest pending message under CAP_S: the job of the burst's newest message answers.
+DEBOUNCE_SQL = """
+SELECT NOT EXISTS (SELECT 1 FROM inbound_event WHERE turn_job_id = %(job)s)
+   AND bool_or(payload->'message'->>'type' = 'text' AND received_at > now() - %(quiet)s * interval '1 second')
+   AND min(received_at) > now() - %(cap)s * interval '1 second'
+FROM inbound_event WHERE user_key = %(u)s AND kind = 'message' AND processed_at IS NULL
+"""
+PENDING_SQL = "SELECT 1 FROM inbound_event WHERE user_key = %s AND kind = 'message' AND processed_at IS NULL LIMIT 1"
+
+
+class _Superseded(Exception):
+    """A newer message arrived before the reply was sent: drop the draft and re-run the turn once (file 09 R-01b)."""
+
+
+def _check_newer(conn, job, supersede: bool) -> None:
+    if supersede and conn.execute(PENDING_SQL, (job.user_key,)).fetchone():
+        raise _Superseded
 
 # Meta delivery states, in order; 'pending' (not yet sent) ranks 0 so the first 'sent' advances it. 'failed' is terminal.
 STATUS_RANK = {"pending": 0, "sent": 1, "delivered": 2, "read": 3}
@@ -90,21 +117,21 @@ def _voice(conn, user_key: str, msg: dict) -> tuple[str | None, dict]:
     return text, meta
 
 
-def _turn_text(conn, user_key: str, msgs: list[dict]) -> tuple[str, str | None, bool]:
-    """(text bodies and usable transcripts joined in message order, the fixed speech reply of the first note without a
-    transcript or None, whether a note was cut at 120 s). Notes are transcribed here, in wa_ts order."""
+def _turn_text(conn, user_key: str, msgs: list[dict]) -> tuple[list[tuple[str, bool]], str | None, bool]:
+    """([(text body or usable transcript, from a voice note)] in message order, the fixed speech reply of the first note
+    without a transcript or None, whether a note was cut at 120 s). Notes are transcribed here, in wa_ts order."""
     parts, failed, cut = [], None, False
     for m in msgs:
         if m.get("type") == "text":
-            parts.append(m["text"]["body"])
+            parts.append((m["text"]["body"], False))
         elif m.get("type") == "audio":
             text, meta = _voice(conn, user_key, m)
             if text:
-                parts.append(text)
+                parts.append((text, True))
                 cut = cut or bool(meta.get("truncated"))
             else:
                 failed = failed or speech.reply(None, meta)
-    return "\n".join(parts), failed, cut
+    return parts, failed, cut
 
 
 def _echo_body(msg: dict) -> str:
@@ -259,16 +286,19 @@ YES = {norm(w) for w in ("haan", "han", "ji", "haan ji", "sahi", "yes", "ہاں"
 NO = {norm(w) for w in ("badlein", "badlo", "nahi", "no", "بدلیں", "نہیں")}
 
 
-def _unsure(parsed: dict) -> bool:
-    """A tool answer whose crop or place raw was not an exact alias match, or whose quantity is outside PLAUSIBLE_MANN."""
+def _unsure(parsed: dict, said: set[str]) -> bool:
+    """A tool answer whose spoken (`said`) crop or place raw was not an exact alias match, or whose spoken quantity is
+    outside PLAUSIBLE_MANN. A slot the farmer typed is never echoed back (14.1)."""
     if parsed["outcome"] != "ANSWER" or parsed["intent"] not in CONFIRM_INTENTS:
         return False
     s = parsed["slots"]  # ANSWER: crop(s) and a RESOLVED place are present
     crops = s["crop"] if isinstance(s["crop"], list) else [s["crop"]]
-    if not all(resolve_crop(c["raw"]).exact for c in crops) or not resolve_place(s["place"]["raw"]).exact:
+    if "crop" in said and not all(resolve_crop(c["raw"]).exact for c in crops):
+        return True
+    if "place" in said and not resolve_place(s["place"]["raw"]).exact:
         return True
     q = s["quantity"]
-    return bool(q and q.get("value_kg") is not None
+    return bool("quantity" in said and q and q.get("value_kg") is not None
                 and not PLAUSIBLE_MANN[0] <= q["value_kg"] / f2.MANN_KG <= PLAUSIBLE_MANN[1])
 
 
@@ -292,8 +322,10 @@ def _yes_no(msgs: list[dict], text: str | None) -> bool | None:
 # --- text and voice turns: parser → state → tool → template (tasks 10.1, 13.2; D-047, D-061) -----------------------------
 
 def _deliver(conn, job, to: str, msgs: list[dict], intent: str | None, calls: list, reply: render.Reply, validator: dict,
-             shown: dict | None, now: datetime) -> None:
-    """Log the turn's inbound rows (the parse on the last one), send the reply, log it, and keep an F2 ranking for 14.2."""
+             shown: dict | None, now: datetime, supersede: bool) -> None:
+    """Log the turn's inbound rows (the parse on the last one), send the reply, log it, and keep an F2 ranking for 14.2.
+    A newer message first raises _Superseded (nothing written yet)."""
+    _check_newer(conn, job, supersede)
     u, calls = job.user_key, Jsonb(calls)
     logged = [m for m in msgs if m.get("type") in ("text", "audio")]
     for i, m in enumerate(logged):  # the parse belongs to the turn: logged on its last message
@@ -320,20 +352,27 @@ def _deliver(conn, job, to: str, msgs: list[dict], intent: str | None, calls: li
             qstate.record_answer(conn, u, "F2", shown["run_id"], [r["mandi_id"] for r in shown["rows"]], wamid, now)
 
 
-def _text_turn(conn, job, to: str, msgs: list[dict], text: str, voice: bool, cut: bool, state: dict,
-               now: datetime) -> tuple[dict, list[dict]]:
-    """Answer a turn from its text (texts and transcripts in order); returns (state after the patches, patches) for the
-    caller's save. A voice turn is answered in Roman Urdu, never pick_lang on a transcript (RFC D11), its slots get source
-    'voice', and an unsure one gets the echo-confirm instead of the tool answer, its parse kept for the next turn."""
+def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool]], voice: bool, cut: bool, state: dict,
+               now: datetime, supersede: bool) -> tuple[dict, list[dict]]:
+    """Answer a turn from its texts and transcripts (in order, parsed as a burst: parse_burst, 14.1); returns (state after
+    the patches, patches) for the caller's save. A voice turn is answered in Roman Urdu, never pick_lang on a transcript
+    (RFC D11); a slot set by a voice note gets source 'voice', one set by a text 'text'; an unsure spoken slot gets the
+    echo-confirm instead of the tool answer, its parse kept for the next turn."""
+    text = "\n".join(p for p, _ in parts)
     lang = "ru" if voice else render.pick_lang(text)
     today = now.astimezone(prices.PKT).date()
-    t = turn.run(text, parse(text, today), lang, today)
+    rule, won = parse_burst([p for p, _ in parts], today)
+    t = turn.run(text, rule, lang, today)
     parsed = t.parsed or turn.OUT_OF_SCOPE  # None: no usable answer, logged as OTHER
     patches = _patches(parsed)
-    # shortcut: a mixed text + voice burst marks every slot 'voice'; per-slot provenance in a burst is 14.1
-    state = qstate.apply(state, patches, "voice" if voice else "text", now)
+    if t.parsed is rule:
+        said = {s for s, i in won.items() if parts[i][1]}
+    else:  # the LLM chose its spans from the joined text: no per-message winner
+        said = {"intent", *BURST_SLOTS} if voice else set()
+    state = qstate.apply(state, [p for p in patches if p["slot"] not in said], "text", now)
+    state = qstate.apply(state, [p for p in patches if p["slot"] in said], "voice", now)
     calls = _calls(parsed)
-    if voice and t.parsed and _unsure(parsed):
+    if said and t.parsed and _unsure(parsed, said):
         state["confirm"] = parsed
         facts, framer, allowed, shown, calls = _confirm_facts(parsed), None, set(), None, []  # no tool ran
     else:
@@ -344,12 +383,12 @@ def _text_turn(conn, job, to: str, msgs: list[dict], text: str, voice: bool, cut
         reply = render.Reply(f"{speech.TRUNCATED_NOTE}\n{reply.text}", reply.buttons)
     if t.trace["used"] != "rule":
         log.info("turn job %s: LLM %s", job.id, t.trace)  # tool names and error only, never text
-    _deliver(conn, job, to, msgs, parsed["intent"], calls, reply, validator, shown, now)
+    _deliver(conn, job, to, msgs, parsed["intent"], calls, reply, validator, shown, now, supersede)
     return state, patches
 
 
 def _confirmed(conn, job, to: str, msgs: list[dict], confirm: dict, yes: bool, state: dict,
-               now: datetime) -> tuple[dict, list[dict]]:
+               now: datetime, supersede: bool) -> tuple[dict, list[dict]]:
     """The answer to the echo-confirm: yes → the kept parse's slots confirmed and answered; no → those slots cleared and
     the farmer asked to say it again. Roman Urdu: the question came from a voice turn (RFC D11)."""
     if yes:
@@ -359,7 +398,7 @@ def _confirmed(conn, job, to: str, msgs: list[dict], confirm: dict, yes: bool, s
         patches = [{"slot": p["slot"], "op": "clear"} for p in _patches(confirm)]
         (facts, allowed, shown), intent, calls = (render.voice_retell("ru"), set(), None), None, []
     reply, validator = render.compose(facts, None, allowed)
-    _deliver(conn, job, to, msgs, intent, calls, reply, validator, shown, now)
+    _deliver(conn, job, to, msgs, intent, calls, reply, validator, shown, now, supersede)
     return qstate.apply(state, patches, "voice", now), patches
 
 
@@ -379,11 +418,23 @@ def _forget(conn, job) -> None:
 
 
 def handle_turn(conn, job):
-    """One serialised farmer turn (the worker holds the farmer's advisory lock). conn is the worker's autocommit connection."""
-    u = job.user_key
-    if u is None:  # no sender key to serialise or reply on; also a re-claim after STOP nulled this job
+    """One serialised farmer turn (the worker holds the farmer's advisory lock). conn is the worker's autocommit connection.
+    Debounce, then the turn; a message arriving before the reply is sent re-runs it once with all messages (14.1, D-062)."""
+    if job.user_key is None:  # no sender key to serialise or reply on; also a re-claim after STOP nulled this job
         log.warning("turn job %s: no user_key; nothing to do", job.id)
         return
+    if conn.execute(DEBOUNCE_SQL, {"job": job.id, "u": job.user_key, "quiet": QUIET_S, "cap": CAP_S}).fetchone()[0]:
+        log.info("turn job %s: burst still arriving; a later job answers it", job.id)
+        return
+    try:
+        _turn(conn, job, supersede=True)
+    except _Superseded:
+        log.info("turn job %s: newer message before the send; re-running once with all of them", job.id)
+        _turn(conn, job, supersede=False)  # state reloaded from the DB: the dropped draft saved nothing
+
+
+def _turn(conn, job, supersede: bool):
+    u = job.user_key
     conn.execute(
         "UPDATE inbound_event SET processed_at = now(), turn_job_id = %s"
         " WHERE user_key = %s AND kind = 'message' AND processed_at IS NULL",
@@ -422,22 +473,25 @@ def handle_turn(conn, job):
     state = qstate.load(conn, u, now)
     confirm = state.pop("confirm", None)  # asked last turn; any answer but yes / no drops it (13.2, D-061)
     voice = any(m.get("type") == "audio" for m in msgs)
-    text, failed, cut = None, None, False
+    text, parts, failed, cut = None, [], None, False
     if voice or all(m.get("type") == "text" for m in msgs):
         # voice notes are transcribed here, after STOP and the consent row (message_log references wa_user), in wa_ts order
-        text, failed, cut = _turn_text(conn, u, msgs)
-    if voice and any(_stop(p) for p in text.split("\n")):  # a spoken STOP (D-035 gap): same as a typed one
+        parts, failed, cut = _turn_text(conn, u, msgs)
+        text = "\n".join(p for p, _ in parts)
+    if voice and any(_stop(p) for p, _ in parts):  # a spoken STOP (D-035 gap): same as a typed one
         _send(conn, job, REPLY_SEQ, to, STOP_TEXT)
         _forget(conn, job)
         return  # query_state went with the farmer: nothing to save
     patches = []
     if confirm and (yes := _yes_no(msgs, text)) is not None:
-        state, patches = _confirmed(conn, job, to, msgs, confirm, yes, state, now)
+        state, patches = _confirmed(conn, job, to, msgs, confirm, yes, state, now, supersede)
     elif voice and not text:  # no usable transcript (TOO_SHORT / SILENT / STT failed): the fixed reply, state unchanged
+        _check_newer(conn, job, supersede)
         _send(conn, job, REPLY_SEQ, to, failed)
     elif text is not None:
-        state, patches = _text_turn(conn, job, to, msgs, text, voice, cut, state, now)
+        state, patches = _text_turn(conn, job, to, msgs, parts, voice, cut, state, now, supersede)
     else:  # image, location, a button tap other than the confirm's: echo (buttons are 14.2); the state round-trips
+        _check_newer(conn, job, supersede)
         _send(conn, job, REPLY_SEQ, to, "\n".join(_echo_body(m) for m in msgs))
     qstate.save(conn, u, state, patches, msgs[-1].get("id"), job.id)  # version + 1 and one query_patch_log row
     conn.execute(
