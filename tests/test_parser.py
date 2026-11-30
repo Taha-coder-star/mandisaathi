@@ -104,3 +104,31 @@ def test_regression_floor_on_the_benchmark():
             assert value >= bound, f"{name} = {value:.1f}% dropped below floor {bound}%"
         else:
             assert value <= bound, f"{name} = {value:.1f}% rose above ceiling {bound}%"
+
+
+# --- task 14.1: a burst of messages is one turn (parse_burst, D-063) --------------------------------------------------------
+from mandi.parse import parse_burst  # noqa: E402
+
+
+@pytest.mark.parametrize("text", ["Lahore mein pyaz ka aaj ka rate kya hai?", "stop", "help", "kya haal hai",
+                                  "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"])
+def test_one_text_burst_is_parse(text):
+    assert parse_burst([text], date(2025, 12, 18)) == (parse(text, date(2025, 12, 18)),
+                                                       {"intent": 0, "crop": 0, "place": 0, "quantity": 0, "horizon": 0})
+
+
+def test_burst_slots_come_from_the_messages_that_set_them():
+    p, won = parse_burst(["mere paas 50 mann pyaz hai", "kahan bechun?", "Okara se"], date(2025, 12, 18))
+    assert (p["outcome"], p["tool"]) == ("ANSWER", {"name": "best_mandis", "args": {
+        "crop": "ONION", "origin": "OKARA", "quantity_kg": 2000}})
+    assert won == {"intent": 1, "crop": 0, "quantity": 0, "place": 2}
+
+
+def test_a_later_place_corrects_the_earlier_one():
+    p, won = parse_burst(["pyaz ka rate okara", "nahi Lahore"], date(2025, 12, 18))
+    assert p["tool"] == {"name": "price_now", "args": {"crop": "ONION", "mandi": "LAHORE"}} and won["place"] == 1
+
+
+def test_burst_without_an_intent_is_the_joined_parse():
+    texts = ["pyaz", "Lahore", "50 mann"]
+    assert parse_burst(texts)[0] == parse("\n".join(texts))

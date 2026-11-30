@@ -19,10 +19,21 @@ STORE_SQL = """
 WITH ev AS (
     INSERT INTO inbound_event (dedup_key, kind, user_key, wa_ts, payload) VALUES (%s, %s, %s, %s, %s)
     ON CONFLICT (dedup_key) DO NOTHING
-    RETURNING id, user_key
+    RETURNING id, user_key, payload->'message'->>'type' = 'text' AS is_text
 )
-INSERT INTO job (kind, user_key, payload) SELECT %s::text, user_key, jsonb_build_object('event_id', id) FROM ev
+INSERT INTO job (kind, user_key, payload, run_at)
+SELECT %s::text, user_key, jsonb_build_object('event_id', id), CASE WHEN is_text THEN LEAST(
+    now() + %s * interval '1 second',
+    (SELECT min(received_at) FROM inbound_event p
+     WHERE p.user_key = ev.user_key AND p.kind = 'message' AND p.processed_at IS NULL) + %s * interval '1 second'
+) ELSE now() END
+FROM ev
 """
+
+# Text debounce (task 14.1, D-063; file 09 R-01): a text's turn job runs 1.5 s later, but never later than 4 s after the
+# farmer's oldest pending message (LEAST ignores the NULL of a first message). app.handlers skips a job whose burst is
+# still arriving, so the newest message's job answers them all. Voice notes and statuses run at once.
+QUIET_S, CAP_S = 1.5, 4.0
 
 
 def phash(key: str, value: str) -> str:
@@ -79,5 +90,5 @@ def store(conninfo: str, evs: list[tuple]) -> int:
     new = 0
     with psycopg.connect(conninfo, connect_timeout=2) as conn:  # commits on clean exit, rolls back on exception
         for dedup_key, kind, user_key, wa_ts, payload, job_kind in evs:
-            new += conn.execute(STORE_SQL, (dedup_key, kind, user_key, wa_ts, Jsonb(payload), job_kind)).rowcount
+            new += conn.execute(STORE_SQL, (dedup_key, kind, user_key, wa_ts, Jsonb(payload), job_kind, QUIET_S, CAP_S)).rowcount
     return new
