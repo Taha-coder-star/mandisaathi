@@ -1,0 +1,94 @@
+{
+  "message": "Nahi, 100 bori hain",
+  "meta": {
+    "as_of": "2026-12-12T10:00:00+05:00",
+    "decision": "D-066",
+    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_tag": "s-demo",
+    "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
+    "lang": "ru",
+    "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
+    "run_id": "R-20261211",
+    "source_label": "Demo data (synthetic)"
+  },
+  "scenario": "s3c",
+  "steps": [
+    {
+      "reply": {
+        "buttons": [
+          "BAG_50",
+          "BAG_100",
+          "BAG_OTHER"
+        ],
+        "text": "Ek bori kitne kg ki hai?\nDemo data (synthetic)"
+      },
+      "step": "ask_bag_weight"
+    },
+    {
+      "bag_kg": 50,
+      "bori": 100,
+      "f2": {
+        "commission_pct": 6,
+        "crop_id": "TOMATO",
+        "km": 0,
+        "nearest_id": "OKARA",
+        "origin_id": "OKARA",
+        "outcome": "NEAREST_OK",
+        "quantity_kg": 5000,
+        "quantity_mann": 125.0,
+        "radius_km": 150,
+        "rows": [
+          {
+            "gain_vs_nearest": 0,
+            "km": 0.0,
+            "mandi_id": "OKARA",
+            "net": 517218,
+            "net_p10": 496424,
+            "per_mann": {
+              "p10": 4246,
+              "p50": 4423,
+              "p90": 4601
+            },
+            "pkr100kg": {
+              "p10": "10615.41",
+              "p50": "11057.83",
+              "p90": "11501.50"
+            }
+          },
+          {
+            "gain_vs_nearest": -10523,
+            "km": 38.6,
+            "mandi_id": "SAHIWAL",
+            "net": 506695,
+            "net_p10": 488374,
+            "per_mann": {
+              "p10": 4230,
+              "p50": 4386,
+              "p90": 4506
+            },
+            "pkr100kg": {
+              "p10": "10575.54",
+              "p50": "10965.33",
+              "p90": "11265.20"
+            }
+          }
+        ],
+        "run_id": "R-20261211",
+        "transport_per_mann": 0
+      },
+      "intent": "WHERE_TO_SELL",
+      "quantity_kg": 5000,
+      "quantity_mann": 125.0,
+      "reply": {
+        "buttons": [
+          "DETAIL_1",
+          "TRANSPORT",
+          "ALERT"
+        ],
+        "text": "100 bori × 50 kg = 5,000 kg = 125 mann\nTamatar · 125 mann · Okara se\n1. Okara: Rs 4,246–4,601 fi mann · kharche ke baad ≈ Rs 5,17,218\n2. Sahiwal: Rs 4,230–4,506 fi mann · kharche ke baad ≈ Rs 5,06,695\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+      },
+      "step": "tap",
+      "tap": "BAG_50"
+    }
+  ]
+}

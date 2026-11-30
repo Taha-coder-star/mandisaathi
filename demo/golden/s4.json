@@ -1,0 +1,46 @@
+{
+  "already_above_threshold": true,
+  "confirm_buttons_plan": [
+    "Haan",
+    "Nahi"
+  ],
+  "confirm_text_plan": "Tamatar · Lahore · Rs 2,500 fi mann se upar: alert lagayein? [Haan] [Nahi]",
+  "crop_id": "TOMATO",
+  "current_rate": {
+    "age_trading_days": 1,
+    "crop_id": "TOMATO",
+    "mandi_id": "LAHORE",
+    "market_date": "2026-12-11",
+    "per_mann": {
+      "avg": 4847,
+      "max": 5133,
+      "min": 4561
+    },
+    "pkr100kg": {
+      "avg": "12117.88",
+      "max": "12832.56",
+      "min": "11403.19"
+    },
+    "source": "SYN",
+    "stale": false
+  },
+  "direction": "ABOVE",
+  "intent": "ALERT",
+  "mandi_id": "LAHORE",
+  "message": "Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana",
+  "meta": {
+    "as_of": "2026-12-12T10:00:00+05:00",
+    "decision": "D-066",
+    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_tag": "s-demo",
+    "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
+    "lang": "ru",
+    "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
+    "run_id": "R-20261211",
+    "source_label": "Demo data (synthetic)"
+  },
+  "not_covered_here": "subscription, demo_trigger_alert.sh row and the alert message: task 16.1",
+  "scenario": "s4",
+  "threshold_per_mann": 2500,
+  "threshold_pkr100kg": 6250
+}

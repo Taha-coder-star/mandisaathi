@@ -1,0 +1,74 @@
+{
+  "f2": {
+    "commission_pct": 6,
+    "crop_id": "ONION",
+    "km": 0,
+    "nearest_id": "OKARA",
+    "origin_id": "OKARA",
+    "outcome": "NEAREST_OK",
+    "quantity_kg": 2000,
+    "quantity_mann": 50.0,
+    "radius_km": 150,
+    "rows": [
+      {
+        "gain_vs_nearest": 0,
+        "km": 0.0,
+        "mandi_id": "OKARA",
+        "net": 170498,
+        "net_p10": 168491,
+        "per_mann": {
+          "p10": 3606,
+          "p50": 3649,
+          "p90": 3734
+        },
+        "pkr100kg": {
+          "p10": "9015.50",
+          "p50": "9122.22",
+          "p90": "9335.82"
+        }
+      },
+      {
+        "gain_vs_nearest": -4010,
+        "km": 38.6,
+        "mandi_id": "SAHIWAL",
+        "net": 166488,
+        "net_p10": 163429,
+        "per_mann": {
+          "p10": 3630,
+          "p50": 3695,
+          "p90": 3765
+        },
+        "pkr100kg": {
+          "p10": "9074.76",
+          "p50": "9237.47",
+          "p90": "9412.55"
+        }
+      }
+    ],
+    "run_id": "R-20261211",
+    "transport_per_mann": 0
+  },
+  "input": "voice",
+  "intent": "WHERE_TO_SELL",
+  "message": "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?",
+  "meta": {
+    "as_of": "2026-12-12T10:00:00+05:00",
+    "decision": "D-066",
+    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_tag": "s-demo",
+    "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
+    "lang": "ru",
+    "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
+    "run_id": "R-20261211",
+    "source_label": "Demo data (synthetic)"
+  },
+  "reply": {
+    "buttons": [
+      "DETAIL_1",
+      "TRANSPORT",
+      "ALERT"
+    ],
+    "text": "Pyaz · 50 mann · Okara se\n1. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 1,70,498\n2. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,66,488\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+  },
+  "scenario": "s2"
+}
