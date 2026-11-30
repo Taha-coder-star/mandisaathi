@@ -402,7 +402,8 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
     u = job.user_key
     text = "\n".join(p for p, _ in parts)
     lang = "ru" if voice else render.pick_lang(text)
-    today = now.astimezone(prices.PKT).date()
+    as_of = prices.clock()  # data clock (DEMO_AS_OF pins it for S-DEMO, D-065); `now` stays real for state TTLs
+    today = as_of.date()
     texts, ref = [p for p, _ in parts], None
     for i, p in enumerate(texts):  # the reference words are cut out before parsing ("wali" is not a place)
         if r := followup.find_ref(p):
@@ -451,7 +452,7 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
         state["confirm"] = parsed
         facts, framer, allowed, shown, calls = _confirm_facts(parsed), None, set(), None, []  # no tool ran
     else:
-        facts, allowed, shown = _facts(conn, parsed, lang, now) if t.parsed else (render.retry(lang), set(), None)
+        facts, allowed, shown = _facts(conn, parsed, lang, as_of) if t.parsed else (render.retry(lang), set(), None)
         framer = t.framer
         if fu is not None and parsed["outcome"] == "ANSWER":
             if ref is not None:  # R-04: the reference answer names the mandi it resolved to
@@ -479,7 +480,7 @@ def _confirmed(conn, job, to: str, msgs: list[dict], confirm: dict, yes: bool, s
     the farmer asked to say it again. Roman Urdu: the question came from a voice turn (RFC D11)."""
     if yes:
         patches = [{**p, "confirmed": True} for p in _patches(confirm)]
-        (facts, allowed, shown), intent, calls = _facts(conn, confirm, "ru", now), confirm["intent"], _calls(confirm)
+        (facts, allowed, shown), intent, calls = _facts(conn, confirm, "ru", prices.clock()), confirm["intent"], _calls(confirm)
     else:
         patches = [{"slot": p["slot"], "op": "clear"} for p in _patches(confirm)]
         (facts, allowed, shown), intent, calls = (render.voice_retell("ru"), set(), None), None, []

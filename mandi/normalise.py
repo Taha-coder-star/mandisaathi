@@ -173,7 +173,8 @@ _MONTH_LOOKUP = {norm(a): m for m, aliases in _MONTHS.items() for a in aliases}
 
 def _now_pkt(now: datetime | date | None) -> date:
     if now is None:
-        return datetime.now(PKT).date()
+        from mandi.price import clock  # the one data clock (DEMO_AS_OF, D-065)
+        return clock().date()
     if isinstance(now, datetime):
         return (now if now.tzinfo else now.replace(tzinfo=PKT)).astimezone(PKT).date()
     return now
