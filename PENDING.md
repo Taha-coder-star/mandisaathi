@@ -4,7 +4,7 @@ Last updated: Mon 30 Nov 2026. Plan: `plan3/pdf/11_Execution_Plan.pdf` (Day 1 = 
 Decisions: `DECISIONS.md` (next free ID: D-066; D-046 is the benchmark freeze, D-052 the G2 record). Remove a line here when it is done, in the same PR.
 
 ## Done so far
-Days 1–5 complete; gate M1 passed (D-026). Day 6: 6.1 resolver, 6.2 orchestrator, 6.3 features merged. Day 7: 7.1 rule parser (D-031), 7.2 query state manager (D-032), 7.3 baselines E2 (D-033) merged. Day 8: 8.1 speech service DONE live 2026-11-28 (D-035); 8.2 price service + coverage refresh DONE (D-036); 8.3 ps_v1 DONE (D-041, supervisor approved 2026-11-28). Day 10: 10.1 PRICE_NOW end to end DONE (D-047, live 2026-11-29, 4.0 s); 10.2 gate G1 passed (D-048, supervisor approved 2026-11-28; crop list frozen); 10.4 F3 wheat panel + B-C / B-LY baselines DONE (D-050, `results/E4_baselines.*`, T7 tested). Day 11: 11.1 F1 LightGBM v0 (D-053), 11.2 AI turn engine (D-054), 11.3 F2 engine v0 (D-055) DONE. Day 12: 12.1 batch pipeline DONE (D-056; VM run 2026-11-29: R-20251218 OK, 180 forecast rows, 2.4 s). Day 9: 9.1 renderer + validator DONE (D-037); 9.2 E1 final + crop list proposal DONE (D-043, realism PASSED); 9.3 lockbox rehearsal sealed (D-038–D-040; folders in `D:/fyp/data/lockbox/`, back them up outside the repo, never open before the witnessed rehearsal). 12.2 E5 F2 backtest DONE (D-057, `results/E5.*`: PROP − NEAREST +17.6 PKR/100 kg [+14.5, +21.0] on SYN; in `make results`). 12.3 F3 QR v0 + power note DONE (D-058, `results/E4.*`, `E4_power.md`: S3 +0.245 [+0.109, +0.335] on SYN with the 5-block undercoverage caveat; ranges too narrow, F3 offline in FYP-I); D-050 confirmed by Taha (2026-11-29). 13.4 gate G3 passed (D-062): CI job `results` regenerates every E2–E5 file byte-identical on Linux (Python 3.12, `constraints/results.txt`); tag `g3` goes on the 13.4 merge commit.
+Days 1–5 complete; gate M1 passed (D-026). Day 6: 6.1 resolver, 6.2 orchestrator, 6.3 features merged. Day 7: 7.1 rule parser (D-031), 7.2 query state manager (D-032), 7.3 baselines E2 (D-033) merged. Day 8: 8.1 speech service DONE live 2026-11-28 (D-035); 8.2 price service + coverage refresh DONE (D-036); 8.3 ps_v1 DONE (D-041, supervisor approved 2026-11-28). Day 10: 10.1 PRICE_NOW end to end DONE (D-047, live 2026-11-29, 4.0 s); 10.2 gate G1 passed (D-048, supervisor approved 2026-11-28; crop list frozen); 10.4 F3 wheat panel + B-C / B-LY baselines DONE (D-050, `results/E4_baselines.*`, T7 tested). Day 11: 11.1 F1 LightGBM v0 (D-053), 11.2 AI turn engine (D-054), 11.3 F2 engine v0 (D-055) DONE. Day 12: 12.1 batch pipeline DONE (D-056; VM run 2026-11-29: R-20251218 OK, 180 forecast rows, 2.4 s). Day 9: 9.1 renderer + validator DONE (D-037); 9.2 E1 final + crop list proposal DONE (D-043, realism PASSED); 9.3 lockbox rehearsal sealed (D-038–D-040; folders in `D:/fyp/data/lockbox/`, back them up outside the repo, never open before the witnessed rehearsal). 12.2 E5 F2 backtest DONE (D-057, `results/E5.*`: PROP − NEAREST +17.6 PKR/100 kg [+14.5, +21.0] on SYN; in `make results`). 12.3 F3 QR v0 + power note DONE (D-058, `results/E4.*`, `E4_power.md`: S3 +0.245 [+0.109, +0.335] on SYN with the 5-block undercoverage caveat; ranges too narrow, F3 offline in FYP-I); D-050 confirmed by Taha (2026-11-29). 13.4 gate G3 passed (D-062): CI job `results` regenerates every E2–E5 file byte-identical on Linux (Python 3.12, `constraints/results.txt`); tag `g3` goes on the 13.4 merge commit. Day 14: 14.3 S-DEMO prep DONE (D-065; VM reset 18 s, coverage OK, S-DEMO R-20261211).
 6.4 voice benchmark: items, gold and tooling merged (PR #33, D-030); **recordings cut (D-051)**; 6.2 STOP live check passed with the 10.1 check (2026-11-29).
 
 ## 0. Tasks 9.4 / 6.4: voice recordings CUT (D-051, 2026-11-29)
@@ -36,13 +36,11 @@ File 11: **scenario 3 (3a–3c) passes on live data.** Code merged = this PR. St
 | AWS credit end date (D-009) | — | Check Billing → Credits; fallback Oracle Always-Free. |
 | D-002 user-agent contact email | FYP-II only | Choose before any AMIS fetching. |
 
-## 1. Task 14.3 S-DEMO: loaded and restored on the laptop, VM timing open (D-065)
-S-DEMO dump restored on the laptop in 10–11 s, coverage OK (D-065). Left, in order:
-- [x] **Gate:** settled 2026-11-30, procedure only (D-065).
-- [x] **S-DEMO load:** done 2026-11-30 on the laptop (358 runs, R-20261211, coverage OK; dump sha256 8543841d…, on orphan branch `sdemo-dump`; D-065).
-- [ ] **VM:** paste the command block of `docs/plans/14.3_sdemo_prep_plan.md` ("Getting the dump to the VM") into the EC2 Instance Connect
-  terminal; record the `demo_reset: done in N s` line in D-065 (< 120 s with `coverage check: OK` = 14.3 DONE), then merge #77.
-  The reset overwrites the VM DB and clears every user (consent shown again on the first message); `DEMO_AS_OF` stays set for the demo.
+## 1a. For 15.1 (from 14.3, D-065)
+14.3 DONE 2026-11-30 (VM reset 18 s, coverage OK). The VM runs S-DEMO with `DEMO_AS_OF=2026-12-12T10:00+05:00` in `.env`.
+15.1 freezes it: the dump `sdemo-20261211.dump` (sha256 8543841d…, orphan branch `sdemo-dump`, also `D:/fyp-dumps/`; laptop
+scratch DB `mandi-sdemo-pg` on port 55433 holds the same load), the tag, golden JSON and `expected_answers.py`. Golden first
+replies after a reset start with the consent text (every user is cleared). Return the VM to main once #77 is merged.
 
 ## 3. Next plan tasks (critical path)
 Day 8 onward per file 11.
