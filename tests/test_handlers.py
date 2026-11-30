@@ -16,6 +16,7 @@ from app import crypto, gateway, handlers, render, speech
 from app import state as qstate
 from app.migrate import migrate
 from app.worker import Job, run_one
+from mandi import forecast
 from mandi.decide import distance, f2
 from mandi.gazetteer import load_gazetteer
 from mandi.price import PKT, price_now
@@ -246,7 +247,8 @@ def test_first_contact_gets_consent_then_reply_and_only_once(conn, gw):
     assert gw.sends == [(NUMBER, handlers.CONSENT_TEXT), (NUMBER, ASK_PLACE)]
     assert conn.execute("SELECT consent_at IS NOT NULL FROM wa_user WHERE user_key = 'US.NEW'").fetchone() == (True,)
     handlers.handle_turn(conn, seed_turn(conn, "pyaz", user="US.NEW", consented=False))
-    assert gw.sends[2:] == [(NUMBER, render.out_of_scope("ru").text)]  # consent shown once
+    # consent shown once; a bare crop now follows up the stored question (14.2): it still has no place, so ask it
+    assert gw.sends[2:] == [(NUMBER, ASK_PLACE)]
 
 
 def test_burst_of_three_pending_messages_is_one_turn(conn, gw):
@@ -770,7 +772,7 @@ def test_badlein_clears_the_heard_slots_and_another_message_drops_the_question(m
     assert gw.sends[3] == (NUMBER, render.price(None, "ru", "ONION", "LAHORE").text)
     assert "confirm" not in state_of(mandi_db)
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "VC_YES", mtype="interactive"))  # a late tap: nothing pending
-    assert gw.sends[4] == (NUMBER, "Echo: received a interactive message")
+    assert gw.sends[4] == (NUMBER, render.unknown("ru").text)  # no echo for taps any more (14.2)
 
 
 def test_fuzzy_place_by_voice_asks_first_but_not_by_text(mandi_db, gw, monkeypatch, tmp_path):
@@ -837,3 +839,140 @@ def test_done_voice_then_quick_text_the_final_state_reflects_the_text(mandi_db, 
     st = state_of(conn)
     assert (st["place"]["value"]["canonical"], st["place"]["source"]) == ("LAHORE", "text")
     assert (st["crop"]["value"], st["crop"]["source"]) == ("ONION", "voice")
+
+
+# --- task 14.2: follow-ups end to end (file 10 scenario 3, file 06 §4.1, file 09 R-04), D-064 ------------------------------
+ISSUE = date(2025, 12, 19)  # Fri, as scenario 2 above: the delay-1 arrival day trades too
+P50 = {"ONION": {"OKARA": 7000, "SAHIWAL": 7100, "KASUR": 7050, "LAHORE": 9000},
+       "TOMATO": {"OKARA": 5000, "SAHIWAL": 5600, "FAISALABAD": 6400, "PAKPATTAN": 5200}}
+
+
+def f2_db(conn, monkeypatch):
+    """Cached distances + one run for every series in P50; returns {crop: {mandi: {target: (p10, p50, p90)}}}."""
+    no_osrm(monkeypatch)
+    distance.load(conn)
+    return {c: {m: put_run(conn, c, m, ISSUE, p) for m, p in ms.items()} for c, ms in P50.items()}
+
+
+def f2_oracle(conn, fc, crop, mann):
+    km = dict(conn.execute("SELECT mandi_id, road_km::float FROM distance WHERE origin_key = 'OKARA' AND mandi_id = ANY(%s)",
+                           (list(fc[crop]),)).fetchall())
+    want = {(m, f2.delay_days(k)): fc[crop][m][ISSUE + timedelta(f2.delay_days(k))] for m, k in km.items()}
+    return f2.where_to_sell(crop, "OKARA", mann, km, want, "R-20251218"), km
+
+
+def detail_oracle(fc, km, crop, m, mann):
+    return f2.detail(crop, "OKARA", m, mann, km[m], fc[crop][m][ISSUE + timedelta(f2.delay_days(km[m]))], "R-20251218")
+
+
+def no_llm(monkeypatch) -> list:
+    """A model is configured, so an LLM turn would call it; record any call (follow-ups must be answered by rules)."""
+    calls = []
+
+    def post(body, timeout):
+        calls.append(body)
+        raise handlers.turn.LLMError("no model in tests")
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setattr(handlers.turn, "_post", post)
+    return calls
+
+
+def test_done_scenario_3_follow_ups_end_to_end(mandi_db, gw, monkeypatch):
+    """Task 14.2 DONE shape (file 10 scenario 3): 2 → 3a crop switch → 3b position 2 of the 3a list, mandi echoed,
+    F1 h = 7 → 3c '100 bori' asks the bag weight → [50 kg] → 5,000 kg = 125 mann echoed, F2 re-run. No LLM call."""
+    conn, llm = mandi_db, no_llm(monkeypatch)
+    fc = f2_db(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"))
+    onion, _ = f2_oracle(conn, fc, "ONION", 50)
+    assert gw.sends[0][1] == render.where_to_sell(onion, "ru").text
+
+    handlers.handle_turn(conn, seed_turn(conn, "Aur tamatar?"))  # 3a
+    tomato, km = f2_oracle(conn, fc, "TOMATO", 50)
+    assert gw.sends[1][1] == render.where_to_sell(tomato, "ru").text
+    assert gw.sends[1][1].startswith("Tamatar · 50 mann · Okara se\n")
+
+    handlers.handle_turn(conn, seed_turn(conn, "2 number wali mandi ka agle hafte ka andaza?"))  # 3b
+    m2 = tomato["rows"][1]["mandi_id"]
+    assert m2 != onion["rows"][1]["mandi_id"]  # the lists differ at 2: a literal R-04 would ask here
+    f = forecast.get_forecast(conn, "TOMATO", m2, 7)
+    name = render.place_name(m2, "ru")
+    assert gw.sends[2][1] == render.ref_echo(2, m2, render.forecast(f, "ru"), "ru").text
+    assert gw.sends[2][1].startswith(f"2 number: {name}\nTamatar · {name} ·")
+
+    handlers.handle_turn(conn, seed_turn(conn, "Nahi, 100 bori hain"))  # 3c
+    assert gw.sends[3][1] == render.clarify("quantity_unit", "ru").text
+    assert [b["id"] for b in gw.buttons[-1]] == ["BAG_50", "BAG_100", "BAG_OTHER"]
+    assert qstate.pending(conn, "US.F", datetime.now(UTC))["slot"] == "quantity_unit"
+    handlers.handle_turn(conn, seed_turn(conn, "BAG_50", mtype="interactive"))  # [50 kg]
+    tomato125, _ = f2_oracle(conn, fc, "TOMATO", 125)
+    assert gw.sends[4][1] == render.bori_echo(100, 50, 5000, render.where_to_sell(tomato125, "ru"), "ru").text
+    assert gw.sends[4][1].startswith("100 bori × 50 kg = 5,000 kg = 125 mann\nTamatar · 125 mann · Okara se\n")
+    assert qstate.pending(conn, "US.F", datetime.now(UTC)) is None
+
+    assert qstate.snapshot(state_of(conn)) == {"intent": "WHERE_TO_SELL", "crop": "TOMATO", "place": {
+        "canonical": "OKARA", "role": "ORIGIN"}, "quantity_kg": 5000, "horizon": {"kind": "DAYS", "h": 7}}
+    assert conn.execute("SELECT crop_id FROM answer_shown ORDER BY answer_id").fetchall() == [
+        ("ONION",), ("TOMATO",), ("TOMATO",)]
+    assert llm == [] and all(render.SYNTH in body for _, body in gw.sends)
+    assert not any("Echo" in body for _, body in gw.sends)
+
+
+def test_cross_answer_question_then_ref_tap_answers_the_kept_message(mandi_db, gw, monkeypatch):
+    """R-04 (D-064 reading): two recent tomato lists with different mandis at 2 → ask with 2 buttons; the tap answers."""
+    conn = mandi_db
+    fc = f2_db(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, "Okara se 50 mann tamatar kahan bechoon"))
+    tomato, km = f2_oracle(conn, fc, "TOMATO", 50)
+    first = [r["mandi_id"] for r in tomato["rows"]]
+    qstate.record_answer(conn, "US.F", "F2", "R-20251218", [first[0], first[2], first[1]], "wamid.X", datetime.now(UTC),
+                         "TOMATO")
+    handlers.handle_turn(conn, seed_turn(conn, "2 number wali ki tafseel"))
+    assert gw.sends[1][1] == render.ref_ask(2, [first[2], first[1]], "ru").text
+    assert [b["id"] for b in gw.buttons[-1]] == [f"REF:{first[2]}", f"REF:{first[1]}"]
+    handlers.handle_turn(conn, seed_turn(conn, f"REF:{first[1]}", mtype="interactive"))
+    d = detail_oracle(fc, km, "TOMATO", first[1], 50)
+    assert gw.sends[2][1] == render.ref_echo(2, first[1], render.f2_detail(d, "ru"), "ru").text
+    assert "ask_ref" not in state_of(conn) and qstate.snapshot(state_of(conn))["quantity_kg"] == 2000
+
+
+def test_reference_without_a_recent_list_asks_for_the_mandi(mandi_db, gw, monkeypatch):
+    f2_db(mandi_db, monkeypatch)
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "2 number wali ki tafseel"))  # nothing stored, nothing shown
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore mein pyaz ka rate", user="US.G"))  # a price: no list
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "pehli wali ka rate", user="US.G"))
+    assert gw.sends[0][1] == gw.sends[2][1] == render.ref_lost("ru").text
+
+
+def test_doosra_then_a_typed_bag_weight_and_the_detail_button(mandi_db, gw, monkeypatch):
+    conn = mandi_db
+    fc = f2_db(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, "Okara se 30 bori tamatar kahan bechoon"))  # a fresh question with bori
+    assert gw.sends[0][1] == render.clarify("quantity_unit", "ru").text
+    handlers.handle_turn(conn, seed_turn(conn, "BAG_OTHER", mtype="interactive"))  # [Doosra]
+    assert gw.sends[1][1] == render.clarify("bag_kg", "ru").text
+    handlers.handle_turn(conn, seed_turn(conn, "60 kg"))
+    w, km = f2_oracle(conn, fc, "TOMATO", 45)  # 30 × 60 kg = 1,800 kg = 45 mann
+    assert gw.sends[2][1] == render.bori_echo(30, 60, 1800, render.where_to_sell(w, "ru"), "ru").text
+    handlers.handle_turn(conn, seed_turn(conn, "DETAIL_1", mtype="interactive"))  # [1 ki tafseel]
+    m = w["rows"][0]["mandi_id"]
+    assert gw.sends[3][1] == render.ref_echo(1, m, render.f2_detail(detail_oracle(fc, km, "TOMATO", m, 45), "ru"), "ru").text
+
+
+def test_place_add_crop_tap_and_fixed_taps(mandi_db, gw):
+    put_price(mandi_db, "POTATO", "SAHIWAL", 4000)
+    put_price(mandi_db, "POTATO", "LAHORE", 4200)
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Sahiwal mein aloo ka rate"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore ka bhi batao"))
+    now = datetime.now(UTC)
+    both = render.join([render.price(price_now(mandi_db, "POTATO", m, now), "ru") for m in ("SAHIWAL", "LAHORE")])
+    assert gw.sends[1][1] == both.text
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "rate batao", user="US.G"))  # no crop: the crop buttons
+    assert gw.buttons[-1][0]["id"].startswith("CROP:")
+    put_price(mandi_db, "TOMATO", "LAHORE", 3000)
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore", user="US.G"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "CROP:TOMATO", mtype="interactive", user="US.G"))
+    assert gw.sends[-1][1] == render.price(price_now(mandi_db, "TOMATO", "LAHORE", datetime.now(UTC)), "ru").text
+    for tap, want in (("ALERT", render.not_yet("ru")), ("TRANSPORT", render.not_yet("ru")),
+                      ("OTHER_MANDI", render.clarify("place", "ru")), ("REF:LAHORE", render.ref_lost("ru"))):
+        handlers.handle_turn(mandi_db, seed_turn(mandi_db, tap, mtype="interactive"))
+        assert gw.sends[-1][1] == want.text, tap

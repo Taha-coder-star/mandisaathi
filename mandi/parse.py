@@ -245,13 +245,17 @@ def _tool(intent, crop_ids, place, quantity, horizon, direction, threshold):
     return calls[0] if len(calls) == 1 else calls
 
 
-def parse(text: str, now: date | None = None) -> dict:
-    """Parse a whole farmer message into the benchmark gold shape (SPEC §2.1/§2.5). Pure; no DB/LLM/network."""
+def parse(text: str, now: date | None = None, default_intent: str | None = None) -> dict:
+    """Parse a whole farmer message into the benchmark gold shape (SPEC §2.1/§2.5). Pure; no DB/LLM/network.
+    default_intent (follow-ups, 14.2, D-064): the stored question's intent, used when the message has no intent word of
+    its own ("aur tamatar?"), so its slots are read as under that intent. None = the stateless parse (benchmark, D9)."""
     if norm(text) in _STOP_NORM:  # whole normalised message is a stop keyword
         return {"intent": "STOP", "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
                 "tool": {"name": "stop", "args": {}}, "outcome": "ANSWER", "clarify_slot": None}
 
     x = _extract(text, now)
+    if x["intent"] == "OTHER" and default_intent:
+        x["intent"] = default_intent
     if x["intent"] in ("HELP", "OTHER"):  # these carry no slots in gold
         outcome = "OUT_OF_SCOPE" if x["intent"] == "OTHER" else "ANSWER"
         return {"intent": x["intent"], "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
@@ -286,16 +290,19 @@ def _extract(text: str, now: date | None) -> dict:
 BURST_SLOTS = ("crop", "place", "quantity", "horizon")
 
 
-def parse_burst(texts: list[str], now: date | None = None) -> tuple[dict, dict]:
+def parse_burst(texts: list[str], now: date | None = None, default_intent: str | None = None) -> tuple[dict, dict]:
     """Parse a turn of several messages (task 14.1, D-063): (parse result, {slot or "intent": index of the text that set
     it}). Each text is extracted alone; the last text with an intent other than OTHER gives the intent, the last text
     that has a slot gives it (so "nahi Lahore" after "pyaz ka rate okara" wins), then one `_finish`. A single text, a STOP
-    text, or a burst with no intent at all is parsed as today (texts joined), all slots from text 0."""
+    text, or a burst with no intent at all is parsed as today (texts joined), all slots from text 0. default_intent: as in
+    `parse`; a burst with no intent word takes it on its last text (14.2, D-064)."""
     whole = {k: 0 for k in ("intent", *BURST_SLOTS)}
     if len(texts) == 1:
-        return parse(texts[0], now), whole
+        return parse(texts[0], now, default_intent), whole
     xs = [_extract(t, now) for t in texts]
     ii = [i for i, x in enumerate(xs) if x["intent"] != "OTHER"]
+    if not ii and default_intent and not any(norm(t) in _STOP_NORM for t in texts):
+        xs[-1]["intent"], ii = default_intent, [len(xs) - 1]
     if not ii or any(norm(t) in _STOP_NORM for t in texts):
         return parse("\n".join(texts), now), whole
     win = {"intent": ii[-1]}

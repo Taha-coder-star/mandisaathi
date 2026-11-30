@@ -113,13 +113,39 @@ def expire_if_idle(state: dict, updated_at: datetime, now: datetime) -> dict:
 # --- answer positions (DB) --------------------------------------------------------------------------------------------
 
 def record_answer(conn, user_key: str, kind: str, run_id: str | None, positions: list[str], reply_wamid: str | None,
-                  now: datetime) -> int:
+                  now: datetime, crop_id: str | None = None) -> int:
     """Store a ranked list we just sent (RFC §3 step 9). positions[n-1] is the mandi id shown at position n."""
     return conn.execute(
-        "INSERT INTO answer_shown (user_key, kind, run_id, positions, reply_wamid, shown_at)"
-        " VALUES (%s, %s, %s, %s, %s, %s) RETURNING answer_id",
-        (user_key, kind, run_id, Jsonb(list(positions)), reply_wamid, now),
+        "INSERT INTO answer_shown (user_key, kind, run_id, positions, reply_wamid, shown_at, crop_id)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING answer_id",
+        (user_key, kind, run_id, Jsonb(list(positions)), reply_wamid, now, crop_id),
     ).fetchone()[0]
+
+
+CROSS_WINDOW = timedelta(minutes=30)  # file 09 R-04: two lists shown in the last 30 min
+
+
+def resolve_ref(conn, user_key: str, n: int, now: datetime, quoted_wamid: str | None = None) -> str | list[str] | None:
+    """A position reference with file 09 R-04's cross-answer check (14.2, D-064): the mandi id, or [latest's, earlier's]
+    when the farmer must be asked which list, or None (no list / expired / out of range).
+    Ask only when the latest list and the one before it were both shown in the last 30 min, are of the same kind and the
+    same crop, and name different mandis at position n. After a crop switch (file 10 scenario 2 → 3a → 3b) the lists differ
+    in crop, so the latest list is meant. A quoted reply names its list: never asked."""
+    if quoted_wamid is not None and conn.execute(
+            "SELECT 1 FROM answer_shown WHERE user_key = %s AND reply_wamid = %s", (user_key, quoted_wamid)).fetchone():
+        return resolve_position(conn, user_key, n, now, quoted_wamid)
+    m = resolve_position(conn, user_key, n, now)
+    if m is None:
+        return None
+    rows = conn.execute(
+        "SELECT positions, kind, crop_id FROM answer_shown WHERE user_key = %s AND shown_at >= %s"
+        " ORDER BY shown_at DESC, answer_id DESC LIMIT 2", (user_key, now - CROSS_WINDOW),
+    ).fetchall()
+    if len(rows) == 2:
+        (_, kind, crop), (old, kind0, crop0) = rows
+        if crop is not None and (kind, crop) == (kind0, crop0) and len(old) >= n and old[n - 1] != m:
+            return [m, old[n - 1]]
+    return m
 
 
 def resolve_position(conn, user_key: str, n: int, now: datetime, quoted_wamid: str | None = None) -> str | None:

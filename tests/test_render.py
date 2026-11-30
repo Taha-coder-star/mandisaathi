@@ -7,6 +7,7 @@ import pytest
 
 from app import render
 from app.render import SYNTH, Reply, compose, per_mann, rs, validate
+from mandi.decide import f2
 from mandi.price import Price
 
 
@@ -23,6 +24,8 @@ F2 = {"crop_id": "ONION", "origin_id": "OKARA", "quantity_mann": 50, "nearest_id
       "rows": [{"mandi_id": "LAHORE", "p10": 7625, "p90": 8125, "net": 147000, "gain_vs_nearest": 2500},
                {"mandi_id": "OKARA", "p10": 7125, "p90": 7500, "net": 144500, "gain_vs_nearest": 0},
                {"mandi_id": "SAHIWAL", "p10": 7250, "p90": 7750, "net": 143800, "gain_vs_nearest": -700}]}
+
+DETAIL = f2.detail("TOMATO", "OKARA", "FAISALABAD", 50, 102.6, (5250, 5875, 6500), "R-20261211")
 
 
 def scripted(*answers):
@@ -99,7 +102,7 @@ def every_template(lang):
     yield render.no_forecast(price(), lang, "ONION", "LAHORE")
     yield render.where_to_sell(F2, lang)
     yield render.where_to_sell({**F2, "rows": [F2["rows"][1], F2["rows"][2]]}, lang)  # nearest on top
-    for slot in ("crop", "place", "quantity", "quantity_unit", "horizon"):
+    for slot in ("crop", "place", "quantity", "quantity_unit", "bag_kg", "horizon"):
         yield render.clarify(slot, lang)
     yield render.clarify("place", lang, ["DGKHAN", "RYKHAN"])
     yield render.clarify("place", lang, unknown_place=True)
@@ -109,6 +112,13 @@ def every_template(lang):
     yield render.retry(lang)
     yield render.help_text(lang)
     yield render.join([render.price(price(), lang), render.price(None, lang, "POTATO", "LAHORE")])
+    yield render.f2_detail(DETAIL, lang)  # 14.2 follow-ups
+    yield render.not_candidate("TOMATO", "OKARA", "MULTAN", lang)
+    yield render.ref_echo(2, "FAISALABAD", render.forecast(F1, lang), lang)
+    yield render.bori_echo(100, 50, 5000, render.where_to_sell(F2, lang), lang)
+    yield render.ref_ask(2, ["KASUR", "FAISALABAD"], lang)
+    yield render.ref_lost(lang)
+    yield render.not_yet(lang)
 
 
 @pytest.mark.parametrize("text, lang", [
@@ -151,3 +161,23 @@ def test_template_contents():
     assert render.no_forecast(None, "ru", "ONION", "LAHORE").text.startswith("Is mandi ka andaza dene ke liye data kaafi nahi")
     assert "لاہور" in render.price(price(), "ur").text and "11 دسمبر" in render.price(price(), "ur").text
     assert SYNTH in render.CONSENT_TEXT and "STOP" in render.CONSENT_TEXT and "pakka" not in render.CONSENT_TEXT
+
+
+def test_follow_up_templates():
+    """14.2 (D-064): mandi echo (R-04), scenario 3c bori echo, the detail card, cross-answer buttons."""
+    d = render.f2_detail(DETAIL, "ru").text.split("\n")
+    assert d[:3] == ["Tamatar · 50 mann · Okara se Faisalabad (103 km)",
+                     "Andaza: Rs 2,100–2,600 fi mann · beech ka Rs 2,350", "Kul maal ≈ Rs 1,17,500"]  # 20 q × 5,875
+    # 6% of 1,17,500; mazda 160/km × 102.6 km; 50/100 kg × 20; tomato 4%/day × 1 day (> 80 km)
+    assert d[3:7] == ["− commission 6%: Rs 7,050", "− transport: Rs 16,416", "− mandi fees: Rs 1,000",
+                      "− raaste mein nuqsan: Rs 4,700"]
+    assert DETAIL["net"] == 117500 - 7050 - 16416 - 1000 - 4700 == round(f2.net("TOMATO", 5875, 102.6, 50))
+    assert d[7] == f"Kharche ke baad ≈ Rs {rs(DETAIL['net'])} · {SYNTH}"
+    e = render.ref_echo(2, "FAISALABAD", render.forecast(F1, "ru"), "ru")
+    assert e.text.startswith("2 number: Faisalabad\nTamatar · Lahore") and e.buttons == render.forecast(F1, "ru").buttons
+    b = render.bori_echo(100, 50, 5000, render.where_to_sell(F2, "ru"), "ru").text
+    assert b.startswith("100 bori × 50 kg = 5,000 kg = 125 mann\nPyaz · 50 mann")
+    assert render.bori_echo(7, 60, 420, render.ref_lost("ru"), "ru").text.startswith("7 bori × 60 kg = 420 kg = 10.5 mann")
+    a = render.ref_ask(2, ["KASUR", "FAISALABAD"], "ru")
+    assert [x["id"] for x in a.buttons] == ["REF:KASUR", "REF:FAISALABAD"]
+    assert [x["title"] for x in a.buttons] == ["Kasur", "Faisalabad"]

@@ -185,6 +185,41 @@ def test_quoted_reply_picks_that_answer_even_when_old(conn):
     assert st.resolve_position(conn, "US.B", 1, NOW, quoted_wamid="wamid.OLD") is None  # not this farmer's answer
 
 
+# --- 14.2 (D-064): R-04 cross-answer question, read so file 10 scenario 3b answers from the 3a list --------------------
+
+def test_ref_after_a_crop_switch_uses_the_latest_list(conn):
+    """Scenario 2 (onion list) then 3a (tomato list) minutes apart: '2 number wali' is the tomato list's, never asked."""
+    st.record_answer(conn, "US.A", "F2", "R", ["OKARA", "SAHIWAL", "LAHORE"], "w.S2", NOW - timedelta(minutes=3), "ONION")
+    st.record_answer(conn, "US.A", "F2", "R", ["OKARA", "FAISALABAD", "KASUR"], "w.S3a", NOW - timedelta(minutes=1), "TOMATO")
+    assert st.resolve_ref(conn, "US.A", 2, NOW) == "FAISALABAD"
+
+
+def test_ref_between_two_recent_lists_of_the_same_crop_asks(conn):
+    st.record_answer(conn, "US.A", "F2", "R", ["OKARA", "FAISALABAD", "KASUR"], "w.1", NOW - timedelta(minutes=20), "TOMATO")
+    st.record_answer(conn, "US.A", "F2", "R", ["OKARA", "KASUR", "FAISALABAD"], "w.2", NOW - timedelta(minutes=1), "TOMATO")
+    assert st.resolve_ref(conn, "US.A", 2, NOW) == ["KASUR", "FAISALABAD"]  # latest list's first
+    assert st.resolve_ref(conn, "US.A", 1, NOW) == "OKARA"  # same mandi at 1: nothing to ask
+    assert st.resolve_ref(conn, "US.A", 2, NOW, quoted_wamid="w.1") == "FAISALABAD"  # a quote names its list
+    assert st.resolve_ref(conn, "US.A", 2, NOW, quoted_wamid="w.unknown") == ["KASUR", "FAISALABAD"]  # unknown quote: none
+
+
+def test_ref_outside_the_30_minute_window_or_old_rows_is_not_asked(conn):
+    st.record_answer(conn, "US.A", "F2", "R", ["OKARA", "FAISALABAD"], "w.1", NOW - timedelta(minutes=31), "TOMATO")
+    st.record_answer(conn, "US.A", "F2", "R", ["OKARA", "KASUR"], "w.2", NOW - timedelta(minutes=1), "TOMATO")
+    assert st.resolve_ref(conn, "US.A", 2, NOW) == "KASUR"
+    st.record_answer(conn, "US.B", "F2", "R", ["OKARA", "FAISALABAD"], "w.3", NOW - timedelta(minutes=5))  # crop NULL
+    st.record_answer(conn, "US.B", "F2", "R", ["OKARA", "KASUR"], "w.4", NOW - timedelta(minutes=1))
+    assert st.resolve_ref(conn, "US.B", 2, NOW) == "KASUR"
+
+
+def test_ref_with_no_list_expired_or_out_of_range_is_none(conn):
+    assert st.resolve_ref(conn, "US.A", 1, NOW) is None
+    st.record_answer(conn, "US.A", "F2", "R", ["OKARA", "KASUR"], "w.1", NOW - timedelta(hours=25), "TOMATO")
+    assert st.resolve_ref(conn, "US.A", 1, NOW) is None
+    st.record_answer(conn, "US.A", "F2", "R", ["OKARA", "KASUR"], "w.2", NOW, "TOMATO")
+    assert st.resolve_ref(conn, "US.A", 3, NOW) is None
+
+
 def test_clarification_is_reasked_once_then_expires_after_2_turns(conn):
     st.open_clarification(conn, "US.A", "place", ["OKARA", "LAHORE"], "wamid.Q", NOW)
     assert st.pending(conn, "US.A", NOW) == {"slot": "place", "candidates": ["OKARA", "LAHORE"], "asked_wamid": "wamid.Q",

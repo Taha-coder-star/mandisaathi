@@ -39,6 +39,26 @@ def net(crop_id: str, price: float, km: float, mann: float, commission: float = 
             - q * price * spoil)
 
 
+def detail(crop_id: str, origin_id: str, mandi_id: str, mann: float, km: float, forecast: tuple, run_id: str | None = None,
+           *, commission: float = COMMISSION, transport_scale: float = 1.0, spoilage_scale: float = 1.0) -> dict | None:
+    """One mandi's take-home breakdown ("2 number wali ki tafseel", D-045; 14.2, D-064): the terms of `net` at P50 in
+    rupees, each rounded; `net` is round(net(...)), the same figure as the F2 list line. forecast = (p10, p50, p90)
+    PKR/100 kg for the arrival day. None beyond RADIUS_KM (not a candidate)."""
+    km = float(km)
+    if km > RADIUS_KM:
+        return None
+    p10, p50, p90 = (float(v) for v in forecast)
+    q = mann * MANN_KG / 100
+    gross = q * p50
+    c = commission * 100
+    return {"crop_id": crop_id, "origin_id": origin_id, "mandi_id": mandi_id, "quantity_mann": mann, "km": round(km),
+            "p10": p10, "p50": p50, "p90": p90, "gross": round(gross), "commission": round(gross * commission),
+            "transport": round(transport(km, mann, transport_scale)), "fees": round(FEES_PKR_PER_100KG * q),
+            "spoilage": round(gross * SPOILAGE_PER_DAY[crop_id] * spoilage_scale * delay_days(km)),
+            "net": round(net(crop_id, p50, km, mann, commission, transport_scale, spoilage_scale)),
+            "commission_pct": int(c) if c == int(c) else c, "run_id": run_id}
+
+
 def where_to_sell(crop_id: str, origin_id: str, mann: float, road_km: dict[str, float],
                   forecasts: dict[tuple[str, int], tuple], run_id: str | None = None, *,
                   commission: float = COMMISSION, transport_scale: float = 1.0, spoilage_scale: float = 1.0) -> dict | None:

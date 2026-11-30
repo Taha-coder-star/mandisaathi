@@ -205,6 +205,78 @@ def no_mandi(crop_id: str, origin_id: str, lang: str) -> Reply:
                    "ur": f"{c} · {o} سے {r} کلومیٹر کے اندر کسی منڈی کا اندازہ ابھی موجود نہیں۔"}[lang])
 
 
+# --- follow-ups (task 14.2, D-064; file 06 §4–5, file 09 R-04 / R-19, file 10 scenario 3) -------------------------------
+
+def _mann(kg) -> str:
+    m = kg / 40
+    return rs(int(m)) if m == int(m) else f"{m:.1f}"
+
+
+def f2_detail(d: dict, lang: str) -> Reply:
+    """'N number wali ki tafseel' / [1 ki tafseel]: one mandi's take-home breakdown at the middle estimate (f2.detail)."""
+    c, o, m = crop_name(d["crop_id"], lang), place_name(d["origin_id"], lang), place_name(d["mandi_id"], lang)
+    q, km, cm = rs(d["quantity_mann"]), rs(d["km"]), d["commission_pct"]
+    mid = rs(per_mann(d["p50"]))
+    r = {"ru": lambda v: f"Rs {rs(v)}", "en": lambda v: f"Rs {rs(v)}", "ur": lambda v: f"{rs(v)} روپے"}[lang]
+    lines = [{"ru": f"{c} · {q} mann · {o} se {m} ({km} km)", "en": f"{c} · {q} mann · from {o} to {m} ({km} km)",
+              "ur": f"{c} · {q} من · {o} سے {m} ({km} کلومیٹر)"}[lang],
+             {"ru": f"Andaza: {_range(d['p10'], d['p90'], lang)} · beech ka Rs {mid}",
+              "en": f"Estimate: {_range(d['p10'], d['p90'], lang)} · middle Rs {mid}",
+              "ur": f"اندازہ: {_range(d['p10'], d['p90'], lang)} · درمیانی {mid} روپے"}[lang],
+             {"ru": "Kul maal ≈ ", "en": "Load value ≈ ", "ur": "کل مال ≈ "}[lang] + r(d["gross"])]
+    names = {"commission": {"ru": f"commission {cm}%", "en": f"commission {cm}%", "ur": f"کمیشن {cm}%"},
+             "transport": {"ru": "transport", "en": "transport", "ur": "ٹرانسپورٹ"},
+             "fees": {"ru": "mandi fees", "en": "market fees", "ur": "منڈی فیس"},
+             "spoilage": {"ru": "raaste mein nuqsan", "en": "spoilage on the way", "ur": "راستے میں نقصان"}}
+    lines += [f"− {names[k][lang]}: {r(d[k])}" for k in names if d[k]]
+    lines.append({"ru": "Kharche ke baad ≈ ", "en": "After costs ≈ ", "ur": "خرچے کے بعد ≈ "}[lang] + r(d["net"]))
+    return _reply("\n".join(lines) + f" · {SYNTH}")
+
+
+def not_candidate(crop_id: str, origin_id: str, mandi_id: str, lang: str) -> Reply:
+    """A detail or 'X ka bhi' for a mandi F2 does not rank (beyond the radius, or no forecast for it)."""
+    c, o, m, r = crop_name(crop_id, lang), place_name(origin_id, lang), place_name(mandi_id, lang), RADIUS_KM
+    return _reply({"ru": f"{c} · {m}: {o} se {r} km ke andar is mandi ka andaza maujood nahi.",
+                   "en": f"{c} · {m}: no forecast for this mandi within {r} km of {o}.",
+                   "ur": f"{c} · {m}: {o} سے {r} کلومیٹر کے اندر اس منڈی کا اندازہ موجود نہیں۔"}[lang])
+
+
+def ref_echo(n: int, mandi_id: str, reply: Reply, lang: str) -> Reply:
+    """R-04: every reference answer first names the mandi the position resolved to ('2 number: Faisalabad')."""
+    head = {"ru": f"{n} number: ", "en": f"Number {n}: ", "ur": f"نمبر {n}: "}[lang] + place_name(mandi_id, lang)
+    return Reply(f"{head}\n{reply.text}", reply.buttons)
+
+
+def bori_echo(count, bag_kg: int, kg, reply: Reply, lang: str) -> Reply:
+    """Scenario 3c: the bag weight the farmer tapped, the total and the mann it makes, before the F2 re-run."""
+    n, b, t, m = rs(int(count)), rs(bag_kg), rs(int(kg)), _mann(kg)
+    head = {"ru": f"{n} bori × {b} kg = {t} kg = {m} mann", "en": f"{n} bags × {b} kg = {t} kg = {m} mann",
+            "ur": f"{n} بوری × {b} کلو = {t} کلو = {m} من"}[lang]
+    return Reply(f"{head}\n{reply.text}", reply.buttons)
+
+
+def ref_ask(n: int, mandi_ids: list[str], lang: str) -> Reply:
+    """R-04: two recent lists of the same crop have different mandis at position n: ask which, 2 buttons."""
+    q = {"ru": f"Dono list mein {n} number par alag mandi hai. Kaunsi?",
+         "en": f"The two lists have a different mandi at number {n}. Which one?",
+         "ur": f"دونوں فہرستوں میں نمبر {n} پر الگ منڈی ہے۔ کون سی؟"}[lang]
+    return _reply(q, [{"id": f"REF:{m}", "title": place_name(m, lang)} for m in mandi_ids[:2]])
+
+
+def ref_lost(lang: str) -> Reply:
+    """A position reference with no list shown in the last 24 h, or past its end."""
+    return _reply({"ru": "Wo list ab maujood nahi. Mandi ka naam likhein.",
+                   "en": "That list is no longer available. Type the mandi's name.",
+                   "ur": "وہ فہرست اب موجود نہیں۔ منڈی کا نام لکھیں۔"}[lang])
+
+
+def not_yet(lang: str) -> Reply:
+    """A button whose answer is not built in FYP-I yet ([Alert lagayein] until 16.1, [Transport badlein])."""
+    return _reply({"ru": "Ye sahulat abhi shuru nahi hui. Rate, andaza ya kahan bechna hai poochein.",
+                   "en": "This is not available yet. Ask for a rate, a forecast or where to sell.",
+                   "ur": "یہ سہولت ابھی شروع نہیں ہوئی۔ ریٹ، اندازہ یا کہاں بیچنا ہے پوچھیں۔"}[lang])
+
+
 def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_place: bool = False) -> Reply:
     """One question for the first missing slot (parser clarify_slot): crop, place (candidates = AMBIGUOUS place ids;
     unknown_place = a place was named but not found, status UNKNOWN), quantity, quantity_unit ('bori' without weight),
@@ -230,6 +302,9 @@ def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_p
                   "ur": "کس شہر یا منڈی کا؟ شہر کا نام لکھیں یا لوکیشن بھیجیں۔"},
         "quantity": {"ru": "Kitna maal hai? Maslan 50 mann.", "en": "How much do you have? For example 50 mann.",
                      "ur": "کتنا مال ہے؟ مثلاً 50 من۔"},
+        "bag_kg": {"ru": "Ek bori kitne kg ki hai? Number likhein, maslan 60 kg.",  # [Doosra] on the bori question (14.2)
+                   "en": "How many kg is one bag? Type a number, for example 60 kg.",
+                   "ur": "ایک بوری کتنے کلو کی ہے؟ نمبر لکھیں، مثلاً 60 کلو۔"},
         "horizon": {"ru": "Kitne din aage ka andaza chahiye? Kal, 3 din ya agle hafte?",
                     "en": "How many days ahead? Tomorrow, 3 days or next week?",
                     "ur": "کتنے دن آگے کا اندازہ چاہیے؟ کل، 3 دن یا اگلے ہفتے؟"},
