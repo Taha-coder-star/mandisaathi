@@ -32,13 +32,13 @@ File 11: **scenario 3 (3a–3c) passes on live data.** Code merged = this PR. St
 | Item | Needed by | What to do |
 |---|---|---|
 | 8.4 lit review: check ≥ 15 rows myself (D-042) | 8.4 DONE; before 18.1 | Open `docs/lit_review.md`; for each row read the abstract (link in `Cite check`), fix the annotation if needed, set `Read` to `abstract`/`full`. Check row 14's "10–16%" figure first. |
-| Sealed-year rule (D-056, agreed by Taha 2026-11-29) | before the first `--demo` load | If the synthetic holdout's witnessed opening scores a model, do it before any `--demo` day is loaded. **Blocks 14.3's S-DEMO load (D-065)**: decide, then record it in D-065 or the opening's own decision. |
+| Synthetic holdout witnessed opening (D-056; settled 2026-11-30 in D-065: procedure only, no model scored; the `--demo` load is allowed) | rehearsal (9.3 procedure) | Run the witnessed opening as a procedure check only (hash, CI read-guard, witnessed opening); the real FYP-II lockbox gets the full scored opening. |
 | AWS credit end date (D-009) | — | Check Billing → Credits; fallback Oracle Always-Free. |
 | D-002 user-agent contact email | FYP-II only | Choose before any AMIS fetching. |
 
 ## 1. Task 14.3 S-DEMO: code merged-ready, load and VM timing open (D-065)
 Code, tests and a laptop proxy run are in D-065 (dev-end dump restored in 10–13 s, coverage OK). Left, in order:
-- [ ] **Gate:** settle the D-056 sealed-year row in §2 (no `--demo` day is loaded until then).
+- [x] **Gate:** settled 2026-11-30, procedure only (D-065).
 - [ ] **S-DEMO load (laptop dry run of 15.1):** scratch Postgres 16 (never the test DB), `python -m app.migrate`, `python -m mandi.gazetteer`,
   `python -m mandi.decide.distance load`, dev reload with `--until 2025-12-18` (D-059), `--requalify-all`, `--day 2025-12-18`, then
   every **calendar** day 2025-12-19 … 2026-12-11 with `--demo` inside the `mandisaathi` image (commands: `docs/plans/14.3_sdemo_prep_plan.md`),
