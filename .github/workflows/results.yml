@@ -1,0 +1,37 @@
+name: results
+# Gate G3 (task 13.4, D-062): make results regenerates every committed results file byte for byte.
+# ~17 min, so PRs run it only when an input of `make results` changes; every push to main runs it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "mandi/**"
+      - "scripts/score_*.py"
+      - "scripts/make_synthetic.py"
+      - "data/synthetic/**"
+      - "params/**"
+      - "results/**"
+      - "constraints/results.txt"
+      - "Makefile"
+      - "pyproject.toml"
+      - ".github/workflows/results.yml"
+
+jobs:
+  results:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[ml]" -c constraints/results.txt
+      - run: make results
+      - run: sha256sum results/*.csv results/*.md
+      - run: git diff --exit-code results/
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-ci
+          path: results/

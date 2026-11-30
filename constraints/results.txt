@@ -1,0 +1,5 @@
+# Gate G3 (13.4, D-062): exact versions behind the committed results/ bytes; pyproject only has floors.
+numpy==2.5.5
+lightgbm==4.7.0
+scipy==1.18.1
+pyyaml==6.0.4
