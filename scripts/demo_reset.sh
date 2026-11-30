@@ -8,13 +8,17 @@ DUMP=${1:?usage: demo_reset.sh <dump> [last-load-day]}
 DAY=${2:-2026-12-11}
 DC=${DC:-docker compose}
 [ -f "$DUMP" ] || { echo "demo_reset: no dump at $DUMP"; exit 1; }
+DUMP="$(cd "$(dirname "$DUMP")" && pwd)/$(basename "$DUMP")"  # absolute: the cd below must not lose it
 cd "$(dirname "$0")/.."
 grep -q '^DEMO_AS_OF=..*' .env || echo "demo_reset: WARNING DEMO_AS_OF is not set in .env; replies will use the real date (D-065)"
 t0=$(date +%s)
 
+$DC up -d --wait postgres
+# read the whole archive before anything is dropped: a truncated or wrong file stops here, the DB untouched
+$DC exec -T postgres pg_restore -f /dev/null < "$DUMP" || { echo "demo_reset: $DUMP is not a whole pg_dump -Fc file"; exit 1; }
+
 echo "== 1. stop web, worker"
 $DC stop web worker
-$DC up -d --wait postgres
 
 echo "== 2. recreate the database, restore $DUMP"
 # a fresh DB, not pg_restore --clean: --clean leaves tables the dump lacks (a newer migration), and migrate then fails

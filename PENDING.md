@@ -37,7 +37,7 @@ File 11: **scenario 3 (3a–3c) passes on live data.** Code merged = this PR. St
 | D-002 user-agent contact email | FYP-II only | Choose before any AMIS fetching. |
 
 ## 1. Task 14.3 S-DEMO: code merged-ready, load and VM timing open (D-065)
-Code, tests and a laptop proxy run are in D-065 (dev-end dump restored in 13 s, coverage OK). Left, in order:
+Code, tests and a laptop proxy run are in D-065 (dev-end dump restored in 10–13 s, coverage OK). Left, in order:
 - [ ] **Gate:** settle the D-056 sealed-year row in §2 (no `--demo` day is loaded until then).
 - [ ] **S-DEMO load (laptop dry run of 15.1):** scratch Postgres 16 (never the test DB), `python -m app.migrate`, `python -m mandi.gazetteer`,
   `python -m mandi.decide.distance load`, dev reload with `--until 2025-12-18` (D-059), `--requalify-all`, `--day 2025-12-18`, then
