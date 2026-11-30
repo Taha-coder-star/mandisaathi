@@ -14,7 +14,9 @@ WHERE_TO_SELL → eligible mandis with road km → F2 engine (11.3) → F2 templ
 (task 13.1, D-060); CLARIFY, out of coverage / scope and HELP → their fixed templates; intents not wired yet (OUTLOOK,
 ALERT: 16.1) → the fixed "maloomat nahi" reply. A CLARIFY or no-intent parse first goes to the AI turn engine (app/turn.py,
 11.2, D-054), which may replace the parse and add a framing sentence. Every reply goes through render.compose and is logged in
-message_log with the parser's intent, tool calls and the validator result. Follow-ups from the stored state are 14.2.
+message_log with the parser's intent, tool calls and the validator result. Follow-ups (14.2, D-064): with a stored question, a
+message that only changes part of it (crop switch, place switch / add, correction, horizon, "2 number wali", the bag weight
+after the bori question) is answered from the state by app/followup.py, never by the LLM; button taps become their words.
 Voice turns (task 13.2, D-061; RFC §4 step 4): each note is transcribed inside the turn by app/speech.py (8.1, D-035; file 09
 R-02), texts and transcripts joined in order go through the same pipeline, answered in Roman Urdu (RFC D11); a spoken STOP
 deletes the farmer like a typed one; no usable transcript → the fixed speech reply. A voice crop / place that was not an exact
@@ -39,7 +41,7 @@ from datetime import UTC, datetime
 
 from psycopg.types.json import Jsonb
 
-from app import crypto, gateway, render, speech, turn
+from app import crypto, followup, gateway, render, speech, turn
 from app import state as qstate
 from app.ingest import CAP_S, QUIET_S
 from app.render import CONSENT_TEXT, STOP_TEXT  # noqa: F401  (tests read them as handlers.*)
@@ -124,6 +126,8 @@ def _turn_text(conn, user_key: str, msgs: list[dict]) -> tuple[list[tuple[str, b
     for m in msgs:
         if m.get("type") == "text":
             parts.append((m["text"]["body"], False))
+        elif m.get("type") == "interactive" and (t := followup.tap_text(_tap_id(m) or "")):
+            parts.append((t, False))  # a button tap as the words it stands for (14.2, D-064)
         elif m.get("type") == "audio":
             text, meta = _voice(conn, user_key, m)
             if text:
@@ -132,6 +136,17 @@ def _turn_text(conn, user_key: str, msgs: list[dict]) -> tuple[list[tuple[str, b
             else:
                 failed = failed or speech.reply(None, meta)
     return parts, failed, cut
+
+
+def _tap_id(msg: dict) -> str | None:
+    """The id of a reply-button or list tap, else None."""
+    i = msg.get("interactive") or {}
+    return (i.get("button_reply") or i.get("list_reply") or {}).get("id")
+
+
+def _quoted(msgs: list[dict]) -> str | None:
+    """WhatsApp's context.id of the newest quoted message in the turn: one of our reply WAMIDs (file 06 §5.2)."""
+    return next(((m.get("context") or {}).get("id") for m in reversed(msgs) if (m.get("context") or {}).get("id")), None)
 
 
 def _echo_body(msg: dict) -> str:
@@ -203,8 +218,9 @@ STATE_INTENTS = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK", "ALERT")  
 
 
 def _patches(parsed: dict) -> list[dict]:
-    """The turn's RESOLVED slots as state patches (op set). An unknown, ambiguous or out-of-coverage place, a crop list, a
-    bori without weight or a bare 'kal' is never stored: the reply asks about it instead."""
+    """The turn's RESOLVED slots as state patches (op set). An unknown, ambiguous or out-of-coverage place, a crop list or
+    a bare 'kal' is never stored: the reply asks about it instead. A bori without weight is stored with value_kg null
+    (14.2, D-064; SPEC §2.4): F2 waits, and the bag-weight answer completes it."""
     s, out = parsed["slots"], []
     if parsed["intent"] in STATE_INTENTS:
         out.append({"slot": "intent", "op": "set", "raw": None, "value": parsed["intent"]})
@@ -217,7 +233,7 @@ def _patches(parsed: dict) -> list[dict]:
         out.append({"slot": "place", "op": "set", "raw": place["raw"], "value": {
             "canonical": place["canonical"], "status": "RESOLVED", "role": place["role"], "mandi_ids": mandis}})
     q = s["quantity"]
-    if q and q.get("value_kg") is not None:
+    if q and (q.get("value_kg") is not None or (q.get("unit") == "BORI" and q.get("value") is not None)):
         out.append({"slot": "quantity", "op": "set", "raw": q.get("raw"),
                     "value": {"value": q["value"], "unit": q["unit"], "value_kg": q["value_kg"]}})
     h = s["horizon"]
@@ -246,6 +262,11 @@ def _answer(conn, intent: str, a: dict, lang: str, now: datetime) -> tuple[rende
     ll = conn.execute("SELECT lat, lon FROM place WHERE place_id = %s", (origin,)).fetchone()
     km = distance.candidates(conn, crop, origin, ll) if ll else {}  # OSRM failure: those mandis are not candidates (logged)
     fcs, run = forecast.f2_forecasts(conn, crop, list(km))
+    if (m := a.get("mandi")) is not None:  # "N number wali ki tafseel" / "X ka bhi": one mandi's breakdown (14.2, D-045)
+        k = km.get(m)
+        fc = fcs.get((m, f2.delay_days(float(k)))) if k is not None else None
+        d = f2.detail(crop, origin, m, a["quantity_kg"] / f2.MANN_KG, k, fc, run) if fc else None
+        return (render.f2_detail(d, lang) if d else render.not_candidate(crop, origin, m, lang)), {origin, m}, None
     w = f2.where_to_sell(crop, origin, a["quantity_kg"] / f2.MANN_KG, km, fcs, run) if km else None
     if w is None:
         log.info("F2 %s from %s: no candidate (%d with road km)", crop, origin, len(km))
@@ -263,6 +284,8 @@ def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, 
         return render.out_of_scope(lang), set(), None
     if outcome == "CLARIFY":
         slot, place = parsed["clarify_slot"], parsed["slots"]["place"]
+        if slot == "quantity_unit" and parsed["slots"]["quantity"] is None:
+            slot = "quantity"  # no quantity at all: "Kitna maal hai?", not the bag-weight question (14.2)
         cands = list(resolve_place(place["raw"]).ids) if slot == "place" and place and place["status"] == "AMBIGUOUS" else None
         unknown = slot == "place" and place is not None and place["status"] == "UNKNOWN"  # named but not found (D-045)
         return render.clarify(slot, lang, cands, unknown_place=unknown), set(cands or ()), None
@@ -323,7 +346,7 @@ def _yes_no(msgs: list[dict], text: str | None) -> bool | None:
 
 def _deliver(conn, job, to: str, msgs: list[dict], intent: str | None, calls: list, reply: render.Reply, validator: dict,
              shown: dict | None, now: datetime, supersede: bool) -> None:
-    """Log the turn's inbound rows (the parse on the last one), send the reply, log it, and keep an F2 ranking for 14.2.
+    """Log the turn's inbound rows (the parse on the last one), send the reply, log it, and keep an F2 ranking (positions).
     A newer message first raises _Superseded (nothing written yet)."""
     _check_newer(conn, job, supersede)
     u, calls = job.user_key, Jsonb(calls)
@@ -349,23 +372,75 @@ def _deliver(conn, job, to: str, msgs: list[dict], intent: str | None, calls: li
         )
         # the ranking 14.2 resolves "2 number wali" against; once per reply (a re-claimed job finds the same wamid)
         if shown and not conn.execute("SELECT 1 FROM answer_shown WHERE reply_wamid = %s", (wamid,)).fetchone():
-            qstate.record_answer(conn, u, "F2", shown["run_id"], [r["mandi_id"] for r in shown["rows"]], wamid, now)
+            qstate.record_answer(conn, u, "F2", shown["run_id"], [r["mandi_id"] for r in shown["rows"]], wamid, now,
+                                 shown["crop_id"])
+
+
+def _plain(conn, job, to: str, msgs: list[dict], reply: render.Reply, now: datetime, supersede: bool) -> None:
+    """A fixed reply with no tool behind it (a question, 'list expired', 'not yet'), logged like any other."""
+    reply, validator = render.compose(reply, None)
+    _deliver(conn, job, to, msgs, None, [], reply, validator, None, now, supersede)
+
+
+# Reply-button taps without a text meaning (14.2, D-064 Q3); the rest become words (followup.tap_text). [Doosra] keeps
+# the bori question open; [Alert lagayein] waits for 16.1; [Transport badlein] is not served in FYP-I.
+TAP_REPLIES = {"BAG_OTHER": lambda lang: render.clarify("bag_kg", lang),
+               "OTHER_MANDI": lambda lang: render.clarify("place", lang),
+               "ALERT": render.not_yet, "TRANSPORT": render.not_yet}
 
 
 def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool]], voice: bool, cut: bool, state: dict,
-               now: datetime, supersede: bool) -> tuple[dict, list[dict]]:
+               now: datetime, supersede: bool, ref_mandi: str | None = None) -> tuple[dict, list[dict]]:
     """Answer a turn from its texts and transcripts (in order, parsed as a burst: parse_burst, 14.1); returns (state after
     the patches, patches) for the caller's save. A voice turn is answered in Roman Urdu, never pick_lang on a transcript
     (RFC D11); a slot set by a voice note gets source 'voice', one set by a text 'text'; an unsure spoken slot gets the
-    echo-confirm instead of the tool answer, its parse kept for the next turn."""
+    echo-confirm instead of the tool answer, its parse kept for the next turn.
+    Follow-ups (14.2, D-064): with a stored question, a message that only changes part of it (app/followup.py) is answered
+    from the state by rules, never by the LLM; a list position ("2 number wali") is resolved first (R-04 cross-answer
+    question, expired list) and echoed with the mandi name; the bori question stays open in pending_clarification.
+    ref_mandi: the [REF:<mandi>] tap answering the cross-answer question for this (kept) text."""
+    u = job.user_key
     text = "\n".join(p for p, _ in parts)
     lang = "ru" if voice else render.pick_lang(text)
     today = now.astimezone(prices.PKT).date()
-    rule, won = parse_burst([p for p, _ in parts], today)
-    t = turn.run(text, rule, lang, today)
+    texts, ref = [p for p, _ in parts], None
+    for i, p in enumerate(texts):  # the reference words are cut out before parsing ("wali" is not a place)
+        if r := followup.find_ref(p):
+            ref, texts[i] = r, r.rest
+    rule, won = parse_burst(texts, today)
+    stored = (state.get("intent") or {}).get("value")
+    ask = qstate.pending(conn, u, now)
+    bori_open = bool(ask and ask["slot"] == "quantity_unit")
+    fu = None
+    if stored and rule["intent"] != "STOP":
+        if ref is not None and ref_mandi is None:
+            got = qstate.resolve_ref(conn, u, ref.position, now, _quoted(msgs))
+            if got is None or isinstance(got, list):  # no list in 24 h / past its end, or two lists to choose from
+                if got:
+                    state["ask_ref"] = {"text": text, "position": ref.position}
+                _plain(conn, job, to, msgs, render.ref_ask(ref.position, got, lang) if got else render.ref_lost(lang),
+                       now, supersede)
+                return state, []
+            ref_mandi = got
+        own = None if rule["intent"] == "OTHER" else rule["intent"]
+        src, src_won = (rule, won) if own else parse_burst(texts, today, default_intent=stored)
+        fu = followup.merge(own, src["slots"], state, text, now, ref=ref, ref_mandi=ref_mandi, bori_open=bori_open)
+        if fu is not None:
+            won = src_won
+        elif not own and src["outcome"] == "OUT_OF_COVERAGE":  # "aur kapas?": say what is covered, no LLM needed
+            rule = src
+    if ref is not None and fu is None:
+        _plain(conn, job, to, msgs, render.ref_lost(lang), now, supersede)
+        return state, []
+    if fu is not None:
+        t, patches = turn.Turn(fu.parsed, None, {"used": "rule"}), fu.patches
+    else:
+        t = turn.run(text, rule, lang, today)
+        patches = _patches(t.parsed or turn.OUT_OF_SCOPE)
     parsed = t.parsed or turn.OUT_OF_SCOPE  # None: no usable answer, logged as OTHER
-    patches = _patches(parsed)
-    if t.parsed is rule:
+    if fu is not None:  # only what this turn changed can have been misheard; the rest is the stored question
+        said = {p["slot"] for p in patches} & {s for s, i in won.items() if parts[i][1]}
+    elif t.parsed is rule:
         said = {s for s, i in won.items() if parts[i][1]}
     else:  # the LLM chose its spans from the joined text: no per-message winner
         said = {"intent", *BURST_SLOTS} if voice else set()
@@ -378,12 +453,23 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
     else:
         facts, allowed, shown = _facts(conn, parsed, lang, now) if t.parsed else (render.retry(lang), set(), None)
         framer = t.framer
+        if fu is not None and parsed["outcome"] == "ANSWER":
+            if ref is not None:  # R-04: the reference answer names the mandi it resolved to
+                facts = render.ref_echo(ref.position, ref_mandi, facts, lang)
+            if fu.bori:  # scenario 3c: "100 bori × 50 kg = 5,000 kg = 125 mann"
+                facts = render.bori_echo(fu.bori["count"], fu.bori["bag_kg"], fu.bori["kg"], facts, lang)
     reply, validator = render.compose(facts, framer(facts) if framer else None, allowed)
     if cut:  # a note over 120 s: the farmer is told only its start was heard
         reply = render.Reply(f"{speech.TRUNCATED_NOTE}\n{reply.text}", reply.buttons)
     if t.trace["used"] != "rule":
         log.info("turn job %s: LLM %s", job.id, t.trace)  # tool names and error only, never text
     _deliver(conn, job, to, msgs, parsed["intent"], calls, reply, validator, shown, now, supersede)
+    q = parsed["slots"]["quantity"]
+    if parsed["clarify_slot"] == "quantity_unit" and q and q.get("unit") == "BORI":  # asked [50 kg][100 kg][Doosra]
+        qstate.open_clarification(conn, u, "quantity_unit", [q["value"]], None, now)
+    elif bori_open and not qstate.answer_clarification(conn, u, patches):
+        # shortcut: an ignored bori question is counted (kept once, dropped on the 2nd turn) but not re-asked in the reply
+        qstate.tick(conn, u, now)
     return state, patches
 
 
@@ -472,9 +558,11 @@ def _turn(conn, job, supersede: bool):
     now = datetime.now(UTC)
     state = qstate.load(conn, u, now)
     confirm = state.pop("confirm", None)  # asked last turn; any answer but yes / no drops it (13.2, D-061)
+    ask_ref = state.pop("ask_ref", None)  # R-04 "which list?" asked last turn; only a [REF:<mandi>] tap answers it (14.2)
     voice = any(m.get("type") == "audio" for m in msgs)
+    tap = _tap_id(msgs[-1])
     text, parts, failed, cut = None, [], None, False
-    if voice or all(m.get("type") == "text" for m in msgs):
+    if voice or all(m.get("type") in ("text", "interactive") for m in msgs):
         # voice notes are transcribed here, after STOP and the consent row (message_log references wa_user), in wa_ts order
         parts, failed, cut = _turn_text(conn, u, msgs)
         text = "\n".join(p for p, _ in parts)
@@ -488,9 +576,17 @@ def _turn(conn, job, supersede: bool):
     elif voice and not text:  # no usable transcript (TOO_SHORT / SILENT / STT failed): the fixed reply, state unchanged
         _check_newer(conn, job, supersede)
         _send(conn, job, REPLY_SEQ, to, failed)
-    elif text is not None:
+    elif tap and tap.startswith("REF:") and ask_ref:  # the cross-answer question's answer: the kept text, that mandi
+        state, patches = _text_turn(conn, job, to, msgs, [(ask_ref["text"], False)], False, False, state, now, supersede,
+                                    ref_mandi=tap.removeprefix("REF:"))
+    elif tap in TAP_REPLIES or (tap or "").startswith("REF:"):  # taps with a fixed reply; a stale REF: tap asks again
+        lang = "ru"  # shortcut: taps carry no language; FYP-I buttons are Roman Urdu first (file 10), per-user lang later
+        _plain(conn, job, to, msgs, TAP_REPLIES.get(tap, render.ref_lost)(lang), now, supersede)
+    elif text:
         state, patches = _text_turn(conn, job, to, msgs, parts, voice, cut, state, now, supersede)
-    else:  # image, location, a button tap other than the confirm's: echo (buttons are 14.2); the state round-trips
+    elif tap:  # a tap we have no meaning for (an old [Haan] after the confirm was dropped): the fixed unknown reply
+        _plain(conn, job, to, msgs, render.unknown("ru"), now, supersede)
+    else:  # image, location, other message types: echo; the state round-trips
         _check_newer(conn, job, supersede)
         _send(conn, job, REPLY_SEQ, to, "\n".join(_echo_body(m) for m in msgs))
     qstate.save(conn, u, state, patches, msgs[-1].get("id"), job.id)  # version + 1 and one query_patch_log row
