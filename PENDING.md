@@ -36,16 +36,13 @@ File 11: **scenario 3 (3a–3c) passes on live data.** Code merged = this PR. St
 | AWS credit end date (D-009) | — | Check Billing → Credits; fallback Oracle Always-Free. |
 | D-002 user-agent contact email | FYP-II only | Choose before any AMIS fetching. |
 
-## 1. Task 14.3 S-DEMO: code merged-ready, load and VM timing open (D-065)
-Code, tests and a laptop proxy run are in D-065 (dev-end dump restored in 10–13 s, coverage OK). Left, in order:
+## 1. Task 14.3 S-DEMO: loaded and restored on the laptop, VM timing open (D-065)
+S-DEMO dump restored on the laptop in 10–11 s, coverage OK (D-065). Left, in order:
 - [x] **Gate:** settled 2026-11-30, procedure only (D-065).
-- [ ] **S-DEMO load (laptop dry run of 15.1):** scratch Postgres 16 (never the test DB), `python -m app.migrate`, `python -m mandi.gazetteer`,
-  `python -m mandi.decide.distance load`, dev reload with `--until 2025-12-18` (D-059), `--requalify-all`, `--day 2025-12-18`, then
-  every **calendar** day 2025-12-19 … 2026-12-11 with `--demo` inside the `mandisaathi` image (commands: `docs/plans/14.3_sdemo_prep_plan.md`),
-  `pg_dump -Fc` to `D:/fyp-dumps/` (never in git), `python -m scripts.check_demo_coverage 2026-12-11`, put the numbers in D-065.
-- [ ] **VM:** the dump must reach `~/mandisaathi` (browser terminal only: choose a route) or be generated on the VM by the same loop;
-  set `DEMO_AS_OF=2026-12-12T10:00+05:00` in the VM `.env`, `sudo sh scripts/demo_reset.sh <dump>`, record the seconds (< 120) in D-065,
-  mark 14.3 DONE. Note: the reset overwrites the VM DB and clears every user (consent shown again on first message).
+- [x] **S-DEMO load:** done 2026-11-30 on the laptop (358 runs, R-20261211, coverage OK; dump sha256 8543841d…, on orphan branch `sdemo-dump`; D-065).
+- [ ] **VM:** paste the command block of `docs/plans/14.3_sdemo_prep_plan.md` ("Getting the dump to the VM") into the EC2 Instance Connect
+  terminal; record the `demo_reset: done in N s` line in D-065 (< 120 s with `coverage check: OK` = 14.3 DONE), then merge #77.
+  The reset overwrites the VM DB and clears every user (consent shown again on the first message); `DEMO_AS_OF` stays set for the demo.
 
 ## 3. Next plan tasks (critical path)
 Day 8 onward per file 11.
