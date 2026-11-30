@@ -2,7 +2,21 @@
 
 WhatsApp-only assistant for Punjab farmers: today's mandi price, short-term price forecast (F1),
 where to sell after costs (F2), harvest-month outlook (F3), price alerts. Text + Urdu voice notes.
-FYP-I evaluation: week of 21–23 Dec 2026 (assumption). FYP-II: Jan–May 2027.
+FYP-I evaluation: **Mon 7 Dec 2026** (moved from the 21–23 Dec assumption; plan3 day numbers are unchanged). FYP-II: Jan–May 2027.
+
+## ⚠ REMINDER EVERY SESSION: demo-date issue (open until fixed)
+The S-DEMO snapshot ends **11 Dec 2026** (run R-20261211, task 14.3 / D-065) and the VM `.env` has
+`DEMO_AS_OF=2026-12-12T10:00+05:00`. The evaluation is on **7 Dec**, so as things stand the bot would show
+rates and forecasts dated *after* the real day. **Fix after Day 20 is complete** (about 1 h, mostly waiting):
+1. Restore `D:/fyp-dumps/proxy-devend-20251218.dump` into the scratch DB `mandi-sdemo-pg` (port 55433), then
+   run `python -m mandi.batch --day $d --demo` for each calendar day 2025-12-19 → **2026-12-06** (last run R-20261206).
+2. Run `scripts/check_demo_coverage.py` with day 2026-12-06, then `pg_dump -Fc` and push the dump to the orphan branch `sdemo-dump`.
+3. On the VM: set `DEMO_AS_OF=2026-12-07T09:00+05:00` in `.env`, then run `sudo sh scripts/demo_reset.sh <dump> 2026-12-06`.
+4. Re-run `scripts/expected_answers.py` (15.1 golden files) and re-date the scenario-4 next-day alert row (16.1).
+5. Record the change as the next D-xxx in DECISIONS.md, then delete this section from CLAUDE.md.
+**Until then:** every task from 15.1 on keeps the S-DEMO day as ONE parameter (env or CLI arg). Never hard-code
+`2026-12-11` / `R-20261211` in scripts, tests or golden-file names.
+At the start of every session, remind the user (and any partner working in this repo) about this issue in one line.
 
 ## Who does the work
 **I (the user) do all the work alone.** The plan documents assign tasks to Taha (T), Ashna (A)
