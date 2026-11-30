@@ -13,21 +13,6 @@ is told to the jury and goes on a slide. Items, gold and tooling stay in `data/b
 `speakers.csv`, `scripts/voice_pull.py`) so recordings can be added in FYP-II. 9.4 is closed by the freeze PR (10.3) under D-051:
 text 40 + multi-turn 30 + voice gold lines (no audio) hashed as D-046.
 
-## 1. Task 14.2 live check (D-064): the DONE condition
-File 11: **scenario 3 (3a–3c) passes on live data.** Code merged = this PR. Steps:
-1. **Pre-flight (VM, before the phone run):** scenario 3b needs at least 2 tomato mandis in the 3a list.
-   `cd ~/mandisaathi && sudo docker compose exec postgres psql -U mandi -d mandi -c "select c.crop_id, d.mandi_id, round(d.road_km) km from series_coverage c join distance d on d.mandi_id = c.mandi_id and d.origin_key = 'OKARA' where c.eligible_f1 and c.crop_id in ('ONION','TOMATO') and d.road_km <= 150 order by 1, 3"`
-   Pass: TOMATO and ONION each have ≥ 2 rows. If not, pick another origin from the eligible list (file 11 risk 9); never edit data.
-2. **Deploy:** `git checkout main && git pull`, `sudo docker compose up -d --build`, `sudo docker compose logs migrate` shows `applied ['007_answer_shown_crop']`, `/health` ok.
-3. **Phone, in this order, one chat:**
-   - "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?" → onion F2 (as before).
-   - **3a** "Aur tamatar?" → starts "Tamatar · 50 mann · Okara se", tomato top 3.
-   - **3b** "2 number wali mandi ka agle hafte ka andaza?" → first line "2 number: <mandi at 2 in the 3a list>", then the tomato F1 range for that mandi ("agle 7 din" or 6) or "data kaafi nahi". No question asked.
-   - **3c** "Nahi, 100 bori hain" → "Ek bori kitne kg ki hai?" [50 kg] [100 kg] [Doosra] → tap **[50 kg]** → "100 bori × 50 kg = 5,000 kg = 125 mann" + tomato F2 "Tamatar · 125 mann · Okara se".
-   - Pass: all four as written, "Demo data (synthetic)" on every reply, no "Echo:".
-4. **DB check:** `select kind, crop_id, positions from answer_shown order by answer_id desc limit 3` → F2 rows for TOMATO, TOMATO, ONION (newest first); `select state->'quantity'->'value'->>'value_kg', state->'intent'->>'value' from query_state` for that user → 5000, WHERE_TO_SELL.
-5. Then D-064 → CONFIRMED with the evidence (docs PR), and this section is removed.
-
 ## 2. Other open items
 | Item | Needed by | What to do |
 |---|---|---|
@@ -36,7 +21,7 @@ File 11: **scenario 3 (3a–3c) passes on live data.** Code merged = this PR. St
 | AWS credit end date (D-009) | — | Check Billing → Credits; fallback Oracle Always-Free. |
 | D-002 user-agent contact email | FYP-II only | Choose before any AMIS fetching. |
 
-## 1a. For 15.1 (from 14.3, D-065)
+## 1. For 15.1 (from 14.3, D-065)
 14.3 DONE 2026-11-30 (VM reset 18 s, coverage OK). The VM runs S-DEMO with `DEMO_AS_OF=2026-12-12T10:00+05:00` in `.env`.
 15.1 freezes it: the dump `sdemo-20261211.dump` (sha256 8543841d…, orphan branch `sdemo-dump`, also `D:/fyp-dumps/`; laptop
 scratch DB `mandi-sdemo-pg` on port 55433 holds the same load), the tag, golden JSON and `expected_answers.py`. Golden first
