@@ -1,0 +1,45 @@
+{
+  "consent_first_contact": true,
+  "crop_id": "ONION",
+  "intent": "PRICE_NOW",
+  "mandi_id": "LAHORE",
+  "message": "Lahore mein pyaz ka aaj ka rate kya hai?",
+  "meta": {
+    "as_of": "2026-12-12T10:00:00+05:00",
+    "decision": "D-066",
+    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_tag": "s-demo",
+    "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
+    "lang": "ru",
+    "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
+    "run_id": "R-20261211",
+    "source_label": "Demo data (synthetic)"
+  },
+  "price": {
+    "age_trading_days": 1,
+    "crop_id": "ONION",
+    "mandi_id": "LAHORE",
+    "market_date": "2026-12-11",
+    "per_mann": {
+      "avg": 3421,
+      "max": 3731,
+      "min": 3112
+    },
+    "pkr100kg": {
+      "avg": "8553.23",
+      "max": "9327.68",
+      "min": "7778.79"
+    },
+    "source": "SYN",
+    "stale": false
+  },
+  "reply": {
+    "buttons": [
+      "F1",
+      "F2",
+      "ALERT"
+    ],
+    "text": "Pyaz · Lahore · Rs 3,112–3,731 fi mann (40 kg) · 11 Dec · Demo data (synthetic)"
+  },
+  "scenario": "s1"
+}

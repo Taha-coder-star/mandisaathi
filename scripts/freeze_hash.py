@@ -23,6 +23,7 @@ GROUPS = {
     "benchmark": ["data/benchmark/SPEC.md", "data/benchmark/text.jsonl", "data/benchmark/voice.jsonl",
                   "data/benchmark/controls.jsonl", "data/benchmark/multiturn.jsonl", "data/benchmark/speakers.csv"],
     "spec": ["data/synthetic/spec.yaml"],
+    "golden": [f"demo/golden/{n}.json" for n in ("s1", "s2", "s3a", "s3b", "s3c", "s4", "s5")],  # S-DEMO freeze, task 15.1, D-066
 }
 RECORD = re.compile(r"^- freeze (\S+) sha256 ([0-9a-f]{64})\b", re.M)
 

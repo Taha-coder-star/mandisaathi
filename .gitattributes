@@ -9,3 +9,4 @@ data/distance_cache.csv text eol=lf
 
 # Frozen F1 model (task 12.1, D-056): its sha256 is registered in model_registry, so the bytes must not change.
 models/*.json -text
+demo/golden/*.json text eol=lf

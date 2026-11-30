@@ -1,0 +1,46 @@
+{
+  "crop_id": "TOMATO",
+  "eligible": true,
+  "forecast": {
+    "crop_id": "TOMATO",
+    "h": 7,
+    "mandi_id": "SAHIWAL",
+    "per_mann": {
+      "p10": 4151,
+      "p50": 4408,
+      "p90": 4706
+    },
+    "pkr100kg": {
+      "p10": "10377.00",
+      "p50": "11019.48",
+      "p90": "11764.39"
+    },
+    "reasons": [],
+    "run_id": "R-20261211"
+  },
+  "h_asked": 7,
+  "intent": "FORECAST",
+  "mandi_id": "SAHIWAL",
+  "message": "2 number wali mandi ka agle hafte ka andaza?",
+  "meta": {
+    "as_of": "2026-12-12T10:00:00+05:00",
+    "decision": "D-066",
+    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_tag": "s-demo",
+    "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
+    "lang": "ru",
+    "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
+    "run_id": "R-20261211",
+    "source_label": "Demo data (synthetic)"
+  },
+  "position": 2,
+  "reply": {
+    "buttons": [
+      "F2",
+      "ALERT",
+      "OTHER_MANDI"
+    ],
+    "text": "2 number: Sahiwal\nTamatar · Sahiwal · agle 7 din ka andaza\nRs 4,151–4,706 fi mann (80% andaza) · beech ka andaza Rs 4,408\nYe andaza hai, waada nahi. · Demo data (synthetic)"
+  },
+  "scenario": "s3b"
+}
