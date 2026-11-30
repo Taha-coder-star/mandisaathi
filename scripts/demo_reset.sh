@@ -1,11 +1,11 @@
 #!/bin/sh
 # Task 14.3 (D-065): restore the S-DEMO dump into the compose DB, ready for the demo, in < 2 min (file 10 §4).
-#   VM:     sudo sh scripts/demo_reset.sh <sdemo.dump> [last-load-day, default 2026-12-11]
-#   laptop: DC="docker compose -p <name>" sh scripts/demo_reset.sh <dump>   (a separate project: never your dev volumes)
+#   VM:     sudo sh scripts/demo_reset.sh <sdemo.dump> <last-load-day YYYY-MM-DD>
+#   laptop: DC="docker compose -p <name>" sh scripts/demo_reset.sh <dump> <last-load-day>   (a separate project: never your dev volumes)
 # Overwrites the whole `mandi` database. Demo phones start fresh: every per-user row is cleared, consent included.
 set -eu
-DUMP=${1:?usage: demo_reset.sh <dump> [last-load-day]}
-DAY=${2:-2026-12-11}
+DUMP=${1:?usage: demo_reset.sh <dump> <last-load-day>}
+DAY=${2:?usage: demo_reset.sh <dump> <last-load-day YYYY-MM-DD> (the S-DEMO day: no default, CLAUDE.md)}
 DC=${DC:-docker compose}
 [ -f "$DUMP" ] || { echo "demo_reset: no dump at $DUMP"; exit 1; }
 DUMP="$(cd "$(dirname "$DUMP")" && pwd)/$(basename "$DUMP")"  # absolute: the cd below must not lose it

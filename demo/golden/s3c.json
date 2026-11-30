@@ -2,7 +2,7 @@
   "message": "Nahi, 100 bori hain",
   "meta": {
     "as_of": "2026-12-12T10:00:00+05:00",
-    "decision": "D-066",
+    "decision": "D-067",
     "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
     "dump_tag": "s-demo",
     "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
@@ -56,20 +56,37 @@
             }
           },
           {
-            "gain_vs_nearest": -10523,
-            "km": 38.6,
-            "mandi_id": "SAHIWAL",
-            "net": 506695,
-            "net_p10": 488374,
+            "gain_vs_nearest": 6029,
+            "km": 130.0,
+            "mandi_id": "LAHORE",
+            "net": 523247,
+            "net_p10": 497635,
             "per_mann": {
-              "p10": 4230,
-              "p50": 4386,
-              "p90": 4506
+              "p10": 4631,
+              "p50": 4858,
+              "p90": 5106
             },
             "pkr100kg": {
-              "p10": "10575.54",
-              "p50": "10965.33",
-              "p90": "11265.20"
+              "p10": "11576.34",
+              "p50": "12145.49",
+              "p90": "12764.94"
+            }
+          },
+          {
+            "gain_vs_nearest": -8427,
+            "km": 118.6,
+            "mandi_id": "KASUR",
+            "net": 508791,
+            "net_p10": 483584,
+            "per_mann": {
+              "p10": 4489,
+              "p50": 4713,
+              "p90": 4957
+            },
+            "pkr100kg": {
+              "p10": "11223.56",
+              "p50": "11783.72",
+              "p90": "12392.60"
             }
           }
         ],
@@ -85,7 +102,7 @@
           "TRANSPORT",
           "ALERT"
         ],
-        "text": "100 bori × 50 kg = 5,000 kg = 125 mann\nTamatar · 125 mann · Okara se\n1. Okara: Rs 4,246–4,601 fi mann · kharche ke baad ≈ Rs 5,17,218\n2. Sahiwal: Rs 4,230–4,506 fi mann · kharche ke baad ≈ Rs 5,06,695\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+        "text": "100 bori × 50 kg = 5,000 kg = 125 mann\nTamatar · 125 mann · Okara se\n1. Okara: Rs 4,246–4,601 fi mann · kharche ke baad ≈ Rs 5,17,218\n2. Lahore: Rs 4,631–5,106 fi mann · kharche ke baad ≈ Rs 5,23,247\n3. Kasur: Rs 4,489–4,957 fi mann · kharche ke baad ≈ Rs 5,08,791\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
       },
       "step": "tap",
       "tap": "BAG_50"
