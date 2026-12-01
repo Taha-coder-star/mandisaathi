@@ -12,7 +12,7 @@ rates and forecasts dated *after* the real day. **Fix after Day 20 is complete**
    run `python -m mandi.batch --day $d --demo` for each calendar day 2025-12-19 → **2026-12-06** (last run R-20261206).
 2. Run `scripts/check_demo_coverage.py` with day 2026-12-06, then `pg_dump -Fc` and push the dump to the orphan branch `sdemo-dump`.
 3. On the VM: set `DEMO_AS_OF=2026-12-07T09:00+05:00` in `.env`, then run `sudo sh scripts/demo_reset.sh <dump> 2026-12-06`.
-4. Re-run `scripts/expected_answers.py` (15.1 golden files) and re-date the scenario-4 next-day alert row (16.1).
+4. Regenerate the 15.1 golden files: `DEMO_AS_OF=2026-12-07T09:00+05:00 python -m scripts.expected_answers --day 2026-12-06 --dump <new dump>` (then the same with `--check`); record the new golden hash in that step's D-xxx (`freeze_hash` group `golden`; supersede the previous "- freeze golden sha256" line, as D-067 did for D-066). Also re-date the scenario-4 next-day alert row (16.1).
 5. Record the change as the next D-xxx in DECISIONS.md, then delete this section from CLAUDE.md.
 **Until then:** every task from 15.1 on keeps the S-DEMO day as ONE parameter (env or CLI arg). Never hard-code
 `2026-12-11` / `R-20261211` in scripts, tests or golden-file names.
