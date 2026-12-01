@@ -51,7 +51,7 @@ from mandi.batch import HORIZONS
 from mandi.decide import distance, f2
 from mandi.gazetteer import norm
 from mandi.gazetteer import read as read_gazetteer
-from mandi.parse import BURST_SLOTS, STOP_WORDS, parse_burst  # STOP_WORDS: the one stop-keyword set (7.1, handoff §3.2)
+from mandi.parse import BURST_SLOTS, STOP_WORDS, parse, parse_burst  # STOP_WORDS: the one stop-keyword set (7.1, handoff §3.2)
 from mandi.resolve import resolve_crop, resolve_place
 
 log = logging.getLogger(__name__)
@@ -376,6 +376,14 @@ def _deliver(conn, job, to: str, msgs: list[dict], intent: str | None, calls: li
                                  shown["crop_id"])
 
 
+def _only_horizon(text: str) -> bool:
+    """A bare time phrase ("agle hafte", "3 din"): a DAYS horizon and no crop or place of its own (a new question is not
+    glued onto the kept position message)."""
+    p = parse(text, prices.clock().date())
+    s = p["slots"]
+    return bool(s["horizon"]) and s["horizon"].get("kind") == "DAYS" and not s["crop"] and not s["place"]
+
+
 def _plain(conn, job, to: str, msgs: list[dict], reply: render.Reply, now: datetime, supersede: bool) -> None:
     """A fixed reply with no tool behind it (a question, 'list expired', 'not yet'), logged like any other."""
     reply, validator = render.compose(reply, None)
@@ -454,6 +462,10 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
     else:
         facts, allowed, shown = _facts(conn, parsed, lang, as_of) if t.parsed else (render.retry(lang), set(), None)
         framer = t.framer
+        if fu is not None and ref is not None and parsed["outcome"] == "CLARIFY" and parsed["clarify_slot"] == "horizon":
+            # "2 number wali mandi ka andaza?" without a time phrase: the question is asked, and the position is kept for one
+            # turn so the answer ("agle hafte") is about that mandi, not the stored origin (D-070)
+            state["ref_hold"] = {"text": text, "mandi": ref_mandi}
         if fu is not None and parsed["outcome"] == "ANSWER":
             if ref is not None:  # R-04: the reference answer names the mandi it resolved to
                 facts = render.ref_echo(ref.position, ref_mandi, facts, lang)
@@ -560,6 +572,7 @@ def _turn(conn, job, supersede: bool):
     state = qstate.load(conn, u, now)
     confirm = state.pop("confirm", None)  # asked last turn; any answer but yes / no drops it (13.2, D-061)
     ask_ref = state.pop("ask_ref", None)  # R-04 "which list?" asked last turn; only a [REF:<mandi>] tap answers it (14.2)
+    ref_hold = state.pop("ref_hold", None)  # "kitne din ka andaza?" asked for a list position last turn (D-070)
     voice = any(m.get("type") == "audio" for m in msgs)
     tap = _tap_id(msgs[-1])
     text, parts, failed, cut = None, [], None, False
@@ -583,6 +596,9 @@ def _turn(conn, job, supersede: bool):
     elif tap in TAP_REPLIES or (tap or "").startswith("REF:"):  # taps with a fixed reply; a stale REF: tap asks again
         lang = "ru"  # shortcut: taps carry no language; FYP-I buttons are Roman Urdu first (file 10), per-user lang later
         _plain(conn, job, to, msgs, TAP_REPLIES.get(tap, render.ref_lost)(lang), now, supersede)
+    elif ref_hold and text and _only_horizon(text):  # its answer: the kept position message + this time phrase, that mandi
+        state, patches = _text_turn(conn, job, to, msgs, [(f"{ref_hold['text']} {text}", any(v for _, v in parts))], voice, cut,
+                                    state, now, supersede, ref_mandi=ref_hold["mandi"])
     elif text:
         state, patches = _text_turn(conn, job, to, msgs, parts, voice, cut, state, now, supersede)
     elif tap:  # a tap we have no meaning for (an old [Haan] after the confirm was dropped): the fixed unknown reply

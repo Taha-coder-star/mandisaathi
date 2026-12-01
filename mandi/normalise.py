@@ -161,7 +161,11 @@ _TODAY = {norm(w) for w in ("aaj", "aj", "today", "آج")}
 _KAL = {norm(w) for w in ("kal", "کل")}
 _PARSON = {norm(w) for w in ("parson", "پرسوں")}
 _DAY_WORDS = {norm(w) for w in ("din", "dino", "dinon", "day", "days", "دن")}
-_NEXT_WEEK = [norm(p) for p in ("agle hafte", "aglay hafte", "agle haftay", "next week", "اگلے ہفتے")]
+# "agle hafte" as farmers type it (D-070): Roman Urdu spellings, and "angle", which an English phone keyboard autocorrects
+# "agle" to (seen live in the 15.4 M4 run); any "next" word with any "week" word
+_NEXT = ("agle", "aglay", "agley", "agly", "angle", "aglé")
+_WEEK = ("hafte", "haftay", "haftey", "hafty", "hafta", "haftah", "hafteh")
+_NEXT_WEEK = [norm(f"{a} {w}") for a in _NEXT for w in _WEEK] + [norm(p) for p in ("next week", "اگلے ہفتے")]
 _MONTHS = {
     1: ("january", "jan", "جنوری"), 2: ("february", "feb", "فروری"), 3: ("march", "mar", "مارچ"),
     4: ("april", "apr", "اپریل"), 5: ("may", "مئی"), 6: ("june", "jun", "جون"), 7: ("july", "jul", "جولائی"),

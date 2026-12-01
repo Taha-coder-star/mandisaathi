@@ -134,8 +134,8 @@ def merge(intent: str | None, slots: dict, state: dict, text: str, now: datetime
     old_q = _value(state, "quantity") or {}
     bori_open = bori_open and old_q.get("unit") == "BORI" and old_q.get("value_kg") is None
     bag = bag_weight(text) if bori_open and intent is None and ref is None else None
-    if not (ref or bag or any(slots.values())):
-        return None  # "theek hai", "shukriya": nothing to follow up
+    if not (ref or bag or any(slots.values()) or intent in TOOL_INTENTS):
+        return None  # "theek hai", "shukriya": nothing to follow up ("aur andaza?", "rate?" are: the stored question, D-070)
     msg_crop = [slots["crop"]["id"]] if slots["crop"] else []
     if intent is not None and not (ref or add) and msg_crop and _clarify(
             intent, msg_crop, slots["place"], slots["quantity"], slots["horizon"]) is None:

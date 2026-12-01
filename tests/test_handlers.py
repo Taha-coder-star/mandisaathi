@@ -990,3 +990,51 @@ def test_place_add_crop_tap_and_fixed_taps(mandi_db, gw):
                       ("OTHER_MANDI", render.clarify("place", "ru")), ("REF:LAHORE", render.ref_lost("ru"))):
         handlers.handle_turn(mandi_db, seed_turn(mandi_db, tap, mtype="interactive"))
         assert gw.sends[-1][1] == want.text, tap
+
+
+def test_scenario_3b_with_an_autocorrected_or_missing_time_phrase(mandi_db, gw, monkeypatch):
+    """D-070 (the 15.4 live run typed "angle hafte"): an autocorrected "agle" still answers the position's forecast; no
+    time phrase at all asks "kitne din?" and the bare answer ("agle hafte") is about the same position, not the origin."""
+    conn, llm = mandi_db, no_llm(monkeypatch)
+    fc = f2_db(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"))
+    handlers.handle_turn(conn, seed_turn(conn, "Aur tamatar?"))
+    tomato, _ = f2_oracle(conn, fc, "TOMATO", 50)
+    m2 = tomato["rows"][1]["mandi_id"]
+    want = render.ref_echo(2, m2, render.forecast(forecast.get_forecast(conn, "TOMATO", m2, 7), "ru"), "ru").text
+
+    handlers.handle_turn(conn, seed_turn(conn, "2 number wali mandi ka angle hafte ka andaza?"))
+    assert gw.sends[-1][1] == want
+
+    # another farmer, no horizon stored yet (the first one's "angle hafte" stored h 7, so it would not be asked)
+    u = "US.G"
+    handlers.handle_turn(conn, seed_turn(conn, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?", user=u))
+    handlers.handle_turn(conn, seed_turn(conn, "Aur tamatar?", user=u))
+    handlers.handle_turn(conn, seed_turn(conn, "2 number wali mandi ka andaza?", user=u))
+    assert gw.sends[-1][1] == render.clarify("horizon", "ru").text
+    handlers.handle_turn(conn, seed_turn(conn, "agle hafte", user=u))
+    assert gw.sends[-1][1] == want                       # Sahiwal (position 2), not the stored origin Okara
+    handlers.handle_turn(conn, seed_turn(conn, "agle hafte", user=u))  # the hold is for one turn only: a plain follow-up
+    assert not gw.sends[-1][1].startswith("2 number:")
+    assert llm == []
+
+
+def test_a_new_question_after_the_horizon_question_is_not_glued_to_the_position(mandi_db, gw, monkeypatch):
+    conn = mandi_db
+    no_llm(monkeypatch)
+    f2_db(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"))
+    handlers.handle_turn(conn, seed_turn(conn, "2 number wali mandi ka andaza?"))
+    handlers.handle_turn(conn, seed_turn(conn, "Lahore mein aloo ka agle hafte ka andaza"))
+    assert not gw.sends[-1][1].startswith("2 number:")
+
+
+def test_a_bare_andaza_after_an_answer_asks_only_the_horizon(mandi_db, gw, monkeypatch):
+    """Review of D-070: "aur andaza?" after a tomato answer is a follow-up of the stored question: it asks "kitne din?",
+    not "kaunsi fasal?"; the answer then forecasts the stored crop and place."""
+    conn = mandi_db
+    no_llm(monkeypatch)
+    f2_db(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"))
+    handlers.handle_turn(conn, seed_turn(conn, "aur andaza?"))
+    assert gw.sends[-1][1] == render.clarify("horizon", "ru").text

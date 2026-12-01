@@ -132,3 +132,26 @@ def test_a_later_place_corrects_the_earlier_one():
 def test_burst_without_an_intent_is_the_joined_parse():
     texts = ["pyaz", "Lahore", "50 mann"]
     assert parse_burst(texts)[0] == parse("\n".join(texts))
+
+
+# --- D-070: "andaza" names a forecast; without a time phrase the horizon is asked -----------------------------------------
+
+def test_andaza_without_a_time_phrase_asks_the_horizon():
+    p = parse("Lahore mein tamatar ka andaza?", date(2026, 1, 13))
+    assert (p["intent"], p["outcome"], p["clarify_slot"]) == ("FORECAST", "CLARIFY", "horizon")
+
+
+def test_andaza_with_an_autocorrected_time_phrase_answers_h7():
+    p = parse("Lahore mein tamatar ka angle hafte ka andaza?", date(2026, 1, 13))
+    assert (p["intent"], p["outcome"], p["slots"]["horizon"]) == ("FORECAST", "ANSWER", {"kind": "DAYS", "h": 7})
+
+
+def test_a_rate_question_is_still_price_now():
+    assert parse("Lahore mein tamatar ka rate?", date(2026, 1, 13))["intent"] == "PRICE_NOW"
+
+
+@pytest.mark.parametrize("text", ["andazan tamatar ka rate Okara kitna hai", "tamatar ka rate Okara andaz se batao",
+                                  "Okara mein tamatar ka andazan rate"])
+def test_andazan_roughly_is_not_a_forecast_word(text):
+    """Review of D-070: "andazan" / "andaz se" = roughly; a price question stays PRICE_NOW (whole-word "andaza" only)."""
+    assert parse(text, date(2026, 1, 13))["intent"] == "PRICE_NOW"

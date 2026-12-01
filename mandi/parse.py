@@ -35,7 +35,11 @@ def _kw(*words: str) -> list[str]:
 
 _STOP_NORM = {norm(w) for w in STOP_WORDS}
 _PRICE = _kw("rate", "bhaao", "bhao", "price", "qeemat", "ریٹ", "بھاؤ")
+# "andaza" (estimate) names a forecast even without a time phrase (D-070): the parser then asks the horizon (_clarify)
+# instead of reading the message as another intent, so a time phrase it does not know never yields a different answer
+# Whole words only: "andazan" / "andaz se" mean "roughly" ("andazan tamatar ka rate" is a price question).
 _FORECAST_KW = _kw("forecast")
+_ANDAZA = {norm(w) for w in ("andaza", "andaaza", "andazah", "andaze", "اندازہ", "اندازا", "اندازے")}
 _OUTLOOK_KW = _kw("outlook")
 _HELP = _kw("help", "madad", "kaise use", "kaise istemal")
 # WHERE_TO_SELL: a sell-verb stem, or a "where to sell" phrase. Adds "kahan milega" (T-MX-03/V24) which the handoff
@@ -178,6 +182,8 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     if (horizon and horizon["kind"] == "MONTH") or any(k in n for k in _OUTLOOK_KW):
         return "OUTLOOK"
     if (horizon and horizon["kind"] == "DAYS") or any(k in n for k in _FORECAST_KW):
+        return "FORECAST"
+    if any(t in _ANDAZA for t in nt) and not any(k in n for k in _PRICE):  # "andaza" alone; a rate word keeps PRICE_NOW
         return "FORECAST"
     if any(k in n for k in _PRICE):
         return "PRICE_NOW"
