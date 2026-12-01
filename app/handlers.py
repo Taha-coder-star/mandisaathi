@@ -11,12 +11,13 @@ Text turns (task 10.1, D-047): the turn's texts, joined in order → rule parser
 the parser's outcome for this turn decides the reply: PRICE_NOW → price service (8.2) → price template (9.1); FORECAST →
 forecast reader behind the coverage gate (mandi/forecast.py) → F1 template, or "andaza nahi" + the latest rate;
 WHERE_TO_SELL → eligible mandis with road km → F2 engine (11.3) → F2 template, its ranking stored in answer_shown for 14.2
-(task 13.1, D-060); CLARIFY, out of coverage / scope and HELP → their fixed templates; intents not wired yet (OUTLOOK,
-ALERT: 16.1) → the fixed "maloomat nahi" reply. A CLARIFY or no-intent parse first goes to the AI turn engine (app/turn.py,
-11.2, D-054), which may replace the parse and add a framing sentence. Every reply goes through render.compose and is logged in
-message_log with the parser's intent, tool calls and the validator result. Follow-ups (14.2, D-064): with a stored question, a
-message that only changes part of it (crop switch, place switch / add, correction, horizon, "2 number wali", the bag weight
-after the bori question) is answered from the state by app/followup.py, never by the LLM; button taps become their words.
+(task 13.1, D-060); CLARIFY, out of coverage / scope and HELP → their fixed templates; ALERT with a number → the opt-in
+question, stored as a subscription on [Haan] (15.2, D-068); OUTLOOK → the fixed "maloomat nahi" reply. A CLARIFY or
+no-intent parse first goes to the AI turn engine (app/turn.py, 11.2, D-054), which may replace the parse and add a framing
+sentence. Every reply goes through render.compose and is logged in message_log with the parser's intent, tool calls and
+the validator result. Follow-ups (14.2, D-064): with a stored question, a message that only changes part of it (crop
+switch, place switch / add, correction, horizon, "2 number wali", the bag weight after the bori question) is answered
+from the state by app/followup.py, never by the LLM; button taps become their words.
 Voice turns (task 13.2, D-061; RFC §4 step 4): each note is transcribed inside the turn by app/speech.py (8.1, D-035; file 09
 R-02), texts and transcripts joined in order go through the same pipeline, answered in Roman Urdu (RFC D11); a spoken STOP
 deletes the farmer like a typed one; no usable transcript → the fixed speech reply. A voice crop / place that was not an exact
@@ -28,6 +29,9 @@ the burst's messages are parsed one by one and merged (mandi.parse.parse_burst: 
 slot keeps the modality of the message that set it); a message that arrives before the reply is sent drops the draft and
 the turn re-runs once with all messages.
 
+`handle_alert` sends one threshold alert written by mandi.alerts.evaluate (15.2, D-068): a text inside the 24 h window,
+the approved price_alert template outside it, within the daily template budget.
+
 `handle_status` advances the matching outbound_message as Meta reports sent → delivered → read (forward-only; never
 regresses, never moves past a terminal 'failed').
 
@@ -37,7 +41,8 @@ ambiguous outcome leaves the row 'pending' and is never resent. Choices: DECISIO
 """
 import logging
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from psycopg.types.json import Jsonb
 
@@ -45,7 +50,7 @@ from app import crypto, followup, gateway, render, speech, turn
 from app import state as qstate
 from app.ingest import CAP_S, QUIET_S
 from app.render import CONSENT_TEXT, STOP_TEXT  # noqa: F401  (tests read them as handlers.*)
-from mandi import forecast
+from mandi import alerts, forecast
 from mandi import price as prices
 from mandi.batch import HORIZONS
 from mandi.decide import distance, f2
@@ -57,6 +62,9 @@ from mandi.resolve import resolve_crop, resolve_place
 log = logging.getLogger(__name__)
 
 CONSENT_SEQ, REPLY_SEQ = 0, 1  # fixed per turn, so a re-claimed job finds what it already sent
+# Meta's customer-service window is 24 h after the farmer's last message; a 15 min margin keeps a free-form alert from
+# racing its end (outside it Meta refuses free-form text). Wall clock, never DEMO_AS_OF (D-068).
+WINDOW = timedelta(hours=23, minutes=45)
 
 # Turn assembly (task 14.1, D-063; file 09 R-01): a text turn waits for QUIET_S without a new text, at most CAP_S after the
 # burst's first message; received_at, not wa_ts (whole seconds). The constants live in app/ingest.py, which delays text jobs.
@@ -166,9 +174,11 @@ def _is_stop(msg: dict) -> bool:
     return msg.get("type") == "text" and _stop(msg["text"]["body"])
 
 
-def _send(conn, job, seq: int, to: str, body: str, buttons: list[dict] | None = None) -> str | None:
-    """Send one text (or text + reply buttons) through the outbox row (job_id, seq). Returns the WAMID once sent (also on a
-    re-claim that finds it sent), else None. Raises SendRetryable (worker retries); other failures are kept."""
+def _send(conn, job, seq: int, to: str, body: str, buttons: list[dict] | None = None,
+          template: tuple[str, str, list[str]] | None = None) -> str | None:
+    """Send one text (or text + reply buttons, or an approved template: (name, language, body values)) through the outbox
+    row (job_id, seq). Returns the WAMID once sent (also on a re-claim that finds it sent), else None. Raises
+    SendRetryable (worker retries); other failures are kept."""
     existing = conn.execute(
         "SELECT status, wamid FROM outbound_message WHERE job_id = %s AND seq = %s", (job.id, seq)
     ).fetchone()
@@ -178,14 +188,24 @@ def _send(conn, job, seq: int, to: str, body: str, buttons: list[dict] | None = 
         if wamid or status != "failed":
             log.info("turn job %s: outbound seq %s already %s; no resend", job.id, seq, status)
         return wamid
-    out = {"type": "buttons", "text": body, "buttons": buttons} if buttons else {"type": "text", "text": body}
+    if template:
+        name, lang, values = template
+        out = {"type": "template", "name": name, "lang": lang, "values": values, "text": body}
+    else:
+        out = {"type": "buttons", "text": body, "buttons": buttons} if buttons else {"type": "text", "text": body}
     # record the intent BEFORE the network call so a re-claim after a crash sees it and will not double-send (RFC §13)
     conn.execute(
         "INSERT INTO outbound_message (job_id, seq, user_key, body, status) VALUES (%s, %s, %s, %s, 'pending')",
         (job.id, seq, job.user_key, Jsonb(out)),
     )
     try:
-        wamid = gateway.send_buttons(to, body, buttons) if buttons else gateway.send_text(to, body)
+        if template:
+            params = [{"type": "text", "text": v} for v in values]
+            wamid = gateway.send_template(to, name, lang, [{"type": "body", "parameters": params}])
+        elif buttons:
+            wamid = gateway.send_buttons(to, body, buttons)
+        else:
+            wamid = gateway.send_text(to, body)
     except gateway.SendRetryable:
         # not accepted; clear the intent so the worker's backoff retry starts clean
         conn.execute("DELETE FROM outbound_message WHERE job_id = %s AND seq = %s", (job.id, seq))
@@ -296,7 +316,7 @@ def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, 
         replies = [r for r, _, _ in res]
         return (replies[0] if len(replies) == 1 else render.join(replies)), set().union(*(a for _, a, _ in res)), next(
             (w for _, _, w in res if w), None)
-    return render.unknown(lang), set(), None  # OUTLOOK / ALERT answers: 16.1
+    return render.unknown(lang), set(), None  # OUTLOOK: FYP-II; an ALERT without a number (opt-in: _text_turn, 15.2)
 
 
 # --- voice echo-confirm (task 13.2, D-061; file 05 §6.4, RFC §4 step 4) ---------------------------------------------------
@@ -333,11 +353,13 @@ def _confirm_facts(parsed: dict) -> render.Reply:
                                 None if kg is None else kg / f2.MANN_KG, "ru")
 
 
-def _yes_no(msgs: list[dict], text: str | None) -> bool | None:
-    """The answer to a pending echo-confirm: a [Haan] / [Badlein] tap, or the whole turn (typed or spoken) yes / no."""
+def _yes_no(msgs: list[dict], text: str | None, kind: str = "confirm") -> bool | None:
+    """The answer to a pending question: its yes / no tap (render.BUTTON_IDS[kind]: the echo-confirm's [Haan] [Badlein],
+    the alert opt-in's [Haan] [Nahi]), or the whole turn (typed or spoken) yes / no."""
     tap = (msgs[-1].get("interactive") or {}).get("button_reply", {}).get("id")
-    if tap in render.BUTTON_IDS["confirm"]:
-        return tap == "VC_YES"
+    ids = render.BUTTON_IDS[kind]
+    if tap in ids:
+        return tap == ids[0]
     said = norm(text or "")
     return True if said in YES else False if said in NO else None
 
@@ -345,10 +367,15 @@ def _yes_no(msgs: list[dict], text: str | None) -> bool | None:
 # --- text and voice turns: parser → state → tool → template (tasks 10.1, 13.2; D-047, D-061) -----------------------------
 
 def _deliver(conn, job, to: str, msgs: list[dict], intent: str | None, calls: list, reply: render.Reply, validator: dict,
-             shown: dict | None, now: datetime, supersede: bool) -> None:
+             shown: dict | None, now: datetime, supersede: bool, before_send=None) -> None:
     """Log the turn's inbound rows (the parse on the last one), send the reply, log it, and keep an F2 ranking (positions).
-    A newer message first raises _Superseded (nothing written yet)."""
+    A newer message first raises _Superseded (nothing written yet). before_send(): a write that belongs with this reply
+    (the alert subscription), run after the last newer-message check, so a newer message can no longer drop the reply it
+    goes with. It is not atomic with the send: a permanent send failure leaves it stored without the reply, and a crash
+    or SendRetryable re-runs the turn (state not saved yet), which repeats the write (idempotent) before sending."""
     _check_newer(conn, job, supersede)
+    if before_send:
+        before_send()
     u, calls = job.user_key, Jsonb(calls)
     logged = [m for m in msgs if m.get("type") in ("text", "audio")]
     for i, m in enumerate(logged):  # the parse belongs to the turn: logged on its last message
@@ -459,6 +486,16 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
     if said and t.parsed and _unsure(parsed, said):
         state["confirm"] = parsed
         facts, framer, allowed, shown, calls = _confirm_facts(parsed), None, set(), None, []  # no tool ran
+    elif (t.parsed and parsed["outcome"] == "ANSWER" and parsed["intent"] == "ALERT"
+          and (a := _alert_args(calls[0]["args"])) is not None):
+        # opt-in (15.2, D-068; file 10 scenario 4): ask first, store only on [Haan]; the question waits one turn.
+        # Logged as "ask_alert": nothing is set until the answer (that turn logs "subscribe").
+        framer, shown, calls = None, None, [{"name": "ask_alert", "args": a}]
+        if prices.price_now(conn, a["crop"], a["mandi"], as_of) is None:  # no rate ever for this pair: it could never fire
+            facts, allowed = render.unknown(lang), set()
+        else:
+            state["alert_ask"] = {**a, "lang": lang}
+            facts, allowed = render.alert_confirm(a["crop"], a["mandi"], a["direction"], a["threshold"], lang), {a["mandi"]}
     else:
         facts, allowed, shown = _facts(conn, parsed, lang, as_of) if t.parsed else (render.retry(lang), set(), None)
         framer = t.framer
@@ -501,6 +538,114 @@ def _confirmed(conn, job, to: str, msgs: list[dict], confirm: dict, yes: bool, s
     return qstate.apply(state, patches, "voice", now), patches
 
 
+def _alert_args(args: dict) -> dict | None:
+    """The parser's ALERT args with the number as whole rupees (half up, so the question shows what is stored); None when
+    there is no usable number (missing, or not above 0): that turn gets the ALERT fallback reply, no question."""
+    t = args.get("threshold")
+    if t is None:
+        return None
+    t = int(Decimal(str(t)).quantize(Decimal(1), ROUND_HALF_UP))
+    return {**args, "threshold": t} if t > 0 else None
+
+
+def _alert_answered(conn, job, to: str, enc: str, msgs: list[dict], ask: dict, yes: bool, now: datetime,
+                    supersede: bool) -> None:
+    """The answer to the alert opt-in question (15.2, D-068): yes → the subscription is stored with the confirming
+    message's WAMID and time (file 06 §3) and confirmed; no → nothing stored. In the question's language."""
+    lang, store = ask["lang"], None
+    if yes:
+        def store():  # inside _deliver, after its last newer-message check: stored only with the "Alert lag gaya" reply
+            alerts.subscribe(conn, job.user_key, ask["crop"], ask["mandi"], ask["direction"], ask["threshold"], lang, enc,
+                             msgs[-1]["id"], now, prices.clock())
+        facts = render.alert_set(ask["crop"], ask["mandi"], ask["direction"], ask["threshold"], lang)
+        calls = [{"name": "subscribe", "args": {k: ask[k] for k in ("crop", "mandi", "direction", "threshold")}}]
+    else:
+        facts, calls = render.alert_declined(lang), []
+    reply, validator = render.compose(facts, None, {ask["mandi"]})
+    _deliver(conn, job, to, msgs, "ALERT" if yes else None, calls, reply, validator, None, now, supersede, before_send=store)
+
+
+def handle_alert(conn, job):
+    """Send one threshold alert (15.2, D-068; RFC C14). The job was written by mandi.alerts.evaluate with its alert_event.
+    The worker holds the farmer's lock, so STOP and this send never interleave; after STOP the rows are gone: nothing
+    to do. Inside the 24 h window (wall clock: Meta's window is real time, never DEMO_AS_OF) the alert is a text with
+    the crossing row's numbers; outside it is the approved price_alert template, if today's template budget allows.
+    A retry that finds the window closed before any text was attempted, or a text Meta refused as outside the window
+    (code 131047), goes the template way instead (own outbox seq, so the two never mix)."""
+    if job.user_key is None:
+        log.info("alert job %s: farmer gone (STOP); nothing to send", job.id)
+        return
+    row = conn.execute(
+        "SELECT e.id, e.subscription_id, e.alert_day, e.obs_id, e.channel, s.direction, s.threshold_per_mann, s.lang, s.to_enc,"
+        " u.last_inbound_at > now() - %s"
+        " FROM alert_event e JOIN subscription s ON s.id = e.subscription_id JOIN wa_user u ON u.user_key = e.user_key"
+        " WHERE e.id = %s AND e.user_key = %s AND s.active AND e.status = 'queued'",
+        (WINDOW, job.payload.get("alert_event_id"), job.user_key)).fetchone()
+    if row is None:
+        log.info("alert job %s: subscription gone, replaced or alert already settled; nothing to send", job.id)
+        return
+    ev, sid, day, obs, channel, direction, threshold, lang, enc, in_window = row
+    # the row's age is counted to noon of its alert day, not to the evaluation's as_of: it only decides the stale line,
+    # and a crossing row is never stale (evaluate skips stale rates); a row dated after the alert day (S-DEMO) gets age 0
+    p = prices.by_id(conn, obs, datetime.combine(day, time(12), prices.PKT))
+    to = crypto.decrypt(os.environ["WA_NUMBER_ENC_KEY"], enc)
+    reply = render.alert_text(p, direction, threshold, lang)
+    text_tried = conn.execute("SELECT 1 FROM outbound_message WHERE job_id = %s AND seq = %s",
+                              (job.id, REPLY_SEQ)).fetchone() is not None
+    wamid, logged = None, reply.text
+    if channel is None or (channel == "text" and not in_window and not text_tried):
+        channel = "text" if in_window else None
+    if channel == "text":
+        conn.execute("UPDATE alert_event SET channel = 'text', channel_at = coalesce(channel_at, now()) WHERE id = %s", (ev,))
+        wamid = _send(conn, job, REPLY_SEQ, to, reply.text)
+        if wamid is None and _refused_outside_window(conn, job):
+            log.info("alert job %s: text refused outside the 24 h window; template instead", job.id)
+            channel = None
+    if channel != "text":
+        if channel is None and not _take_template_budget(conn, job, ev, sid, day):
+            return
+        tlang, values = render.alert_template(p, threshold, lang)
+        wamid = _send(conn, job, ALERT_TEMPLATE_SEQ, to, reply.text, template=("price_alert", tlang, values))
+        channel, logged = "template", render.template_log(tlang, values)
+    conn.execute("UPDATE alert_event SET status = %s, wamid = %s WHERE id = %s", ("sent" if wamid else "not_sent", wamid, ev))
+    if wamid:
+        conn.execute("UPDATE subscription SET last_sent_at = now() WHERE id = %s", (sid,))
+        conn.execute(
+            "INSERT INTO message_log (user_key, wamid, direction, modality, text_or_transcript, intent, tool_calls_json,"
+            " validator_result) VALUES (%s, %s, 'out', 'text', %s, 'ALERT', %s, %s) ON CONFLICT (wamid) DO NOTHING",
+            (job.user_key, wamid, logged, Jsonb([{"name": "alert", "args": {"channel": channel, "obs_id": obs}}]),
+             Jsonb({"used": "template_only", "attempts": []})))
+
+
+ALERT_TEMPLATE_SEQ = 2  # the template send of an alert job (REPLY_SEQ is its text): a fallback never reuses the text's row
+# Meta's re-engagement error (more than 24 h since the farmer's last message), as gateway words it: "HTTP 400 (code=131047 …"
+OUTSIDE_WINDOW = "(code=131047 "
+
+
+def _refused_outside_window(conn, job) -> bool:
+    row = conn.execute("SELECT status, last_error FROM outbound_message WHERE job_id = %s AND seq = %s",
+                       (job.id, REPLY_SEQ)).fetchone()
+    return bool(row and row[0] == "failed" and OUTSIDE_WINDOW in (row[1] or ""))
+
+
+def _take_template_budget(conn, job, ev: int, sid: int, day) -> bool:
+    """Count this alert against today's template budget (real Karachi day, not the batch day: a back-filled or re-run day
+    gets no fresh budget). Over budget → skipped_budget, the subscription re-armed for the next crossing, False."""
+    with conn.transaction():  # one budget count at a time (two worker threads)
+        conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('alert-template-budget', 15))")
+        used = conn.execute(
+            "SELECT count(*) FROM alert_event WHERE channel = 'template'"
+            " AND (channel_at AT TIME ZONE 'Asia/Karachi')::date = (now() AT TIME ZONE 'Asia/Karachi')::date").fetchone()[0]
+        if used >= alerts.config()["daily_template_budget"]:
+            # the alert is dropped, not queued for later; the subscription stays armed for the next crossing
+            conn.execute("UPDATE alert_event SET status = 'skipped_budget' WHERE id = %s", (ev,))
+            conn.execute("UPDATE subscription SET armed = true WHERE id = %s", (sid,))
+            log.warning("alert job %s: daily template budget (%s) reached; alert for %s skipped", job.id, used, day)
+            return False
+        conn.execute("UPDATE alert_event SET channel = 'template', channel_at = now() WHERE id = %s", (ev,))
+    return True
+
+
 def _forget(conn, job) -> None:
     """STOP: delete everything keyed to the farmer, keep an anonymous message count (file 06 §3, file 07 §3)."""
     u = job.user_key
@@ -512,7 +657,11 @@ def _forget(conn, job) -> None:
         conn.execute("UPDATE job SET user_key = NULL, payload = '{}' WHERE id = %s", (job.id,))  # the running job itself
         conn.execute("DELETE FROM inbound_event WHERE user_key = %s", (u,))  # payloads hold from_enc
         conn.execute("DELETE FROM wa_user WHERE user_key = %s", (u,))
-        # ^ cascades to query_state, query_patch_log, answer_shown, pending_clarification, message_log
+        # ^ cascades to query_state, query_patch_log, answer_shown, pending_clarification, message_log, subscription,
+        #   alert_event (15.2). mandi.alerts.evaluate runs outside the farmer lock: an alert job it inserted but had not
+        #   committed when the first job delete ran makes the wa_user delete wait for it; this statement's fresh snapshot
+        #   (READ COMMITTED) then sees and removes that job
+        conn.execute("DELETE FROM job WHERE user_key = %s AND id <> %s", (u, job.id))
     log.info("turn job %s: STOP, farmer data deleted", job.id)
 
 
@@ -572,6 +721,7 @@ def _turn(conn, job, supersede: bool):
     state = qstate.load(conn, u, now)
     confirm = state.pop("confirm", None)  # asked last turn; any answer but yes / no drops it (13.2, D-061)
     ask_ref = state.pop("ask_ref", None)  # R-04 "which list?" asked last turn; only a [REF:<mandi>] tap answers it (14.2)
+    alert_ask = state.pop("alert_ask", None)  # the alert opt-in asked last turn; any answer but yes / no drops it (15.2)
     ref_hold = state.pop("ref_hold", None)  # "kitne din ka andaza?" asked for a list position last turn (D-070)
     voice = any(m.get("type") == "audio" for m in msgs)
     tap = _tap_id(msgs[-1])
@@ -587,6 +737,8 @@ def _turn(conn, job, supersede: bool):
     patches = []
     if confirm and (yes := _yes_no(msgs, text)) is not None:
         state, patches = _confirmed(conn, job, to, msgs, confirm, yes, state, now, supersede)
+    elif alert_ask and (yes := _yes_no(msgs, text, "alert")) is not None:
+        _alert_answered(conn, job, to, enc, msgs, alert_ask, yes, now, supersede)
     elif voice and not text:  # no usable transcript (TOO_SHORT / SILENT / STT failed): the fixed reply, state unchanged
         _check_newer(conn, job, supersede)
         _send(conn, job, REPLY_SEQ, to, failed)
