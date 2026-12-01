@@ -22,10 +22,10 @@ text 40 + multi-turn 30 + voice gold lines (no audio) hashed as D-046.
 | AWS credit end date (D-009) | — | Check Billing → Credits; fallback Oracle Always-Free. |
 | D-002 user-agent contact email | FYP-II only | Choose before any AMIS fetching. |
 
-## 2b. Task 15.4 gate M4: live check open (D-069)
-Sim on the S-DEMO dump PASSED on the laptop (5/5 steps equal golden). Live run #1 failed only 3b ("angle hafte" autocorrect; fixed in D-070). Open: live run #2 on the VM, text copy-pasted. Follow
-`handoffs/2026-12-02_15.4_M4_live_check.md`: one voice note (scenario 2), then the scenario 3 texts and the [50 kg] tap,
-then `m4_check live` in a one-off worker container. Paste the output; on PASS, D-069 → CONFIRMED and 15.4 DONE.
+## 2b. Task 15.4 gate M4: PASSED 2026-12-02 (D-069)
+Sim 5/5 on the laptop and live run #2 on the VM, every check PASS (voice reply 3.2 s). Run #1 failed only 3b ("angle hafte"
+autocorrect), fixed in D-070, which reaches the VM with the 15.4 merge. To re-check before the demo (e.g. after the S-DEMO re-date): follow
+`handoffs/2026-12-02_15.4_M4_live_check.md` (voice note, scenario 3 texts, [50 kg], then `m4_check live`).
 Use a phone with no mandi list in the last 24 h (R-04). 15.3 (benchmark run #1) is Taha's.
 
 ## 3. Next plan tasks (critical path)
