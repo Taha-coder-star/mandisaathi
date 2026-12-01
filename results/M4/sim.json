@@ -1,0 +1,139 @@
+{
+  "mode": "sim",
+  "pass": true,
+  "checks": [
+    {
+      "check": "golden files = recorded freeze hash",
+      "pass": true,
+      "detail": "565d827984a9…, recorded 565d827984a9…"
+    },
+    {
+      "check": "DB newest forecast run = goldens' run",
+      "pass": true,
+      "detail": "DB R-20261211, golden R-20261211"
+    },
+    {
+      "check": "DEMO_AS_OF = goldens' as_of",
+      "pass": true,
+      "detail": "clock 2026-12-12T10:00:00+05:00, golden 2026-12-12T10:00:00+05:00"
+    },
+    {
+      "check": "dump sha256 = goldens' dump_sha256",
+      "pass": true,
+      "detail": "8543841d7975…, golden 8543841d7975…"
+    },
+    {
+      "check": "consent text once, before the first answer (fresh phone, D-065)",
+      "pass": true,
+      "detail": "1 sent"
+    },
+    {
+      "check": "scenario 2 went through the speech step",
+      "pass": true,
+      "detail": "1 STT call(s)"
+    },
+    {
+      "check": "no LLM call (rule-parsed, template-rendered)",
+      "pass": true,
+      "detail": "0 call(s)"
+    },
+    {
+      "check": "no outside HTTP call (OSRM or any other urlopen)",
+      "pass": true,
+      "detail": "0 call(s)"
+    },
+    {
+      "check": "no LLM-written reply (validator_result used = template_only)",
+      "pass": true,
+      "detail": "['template_only', 'template_only', 'template_only', 'template_only', 'template_only']"
+    }
+  ],
+  "steps": [
+    {
+      "step": "s2",
+      "sent": "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "Pyaz · 50 mann · Okara se\n1. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 1,70,498\n2. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,66,488\n3. Pakpattan: Rs 3,588–3,797 fi mann · kharche ke baad ≈ Rs 1,57,422\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)",
+        "buttons": [
+          "DETAIL_1",
+          "TRANSPORT",
+          "ALERT"
+        ]
+      },
+      "extra_replies": 0
+    },
+    {
+      "step": "s3a",
+      "sent": "Aur tamatar?",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "Tamatar · 50 mann · Okara se\n1. Okara: Rs 4,246–4,601 fi mann · kharche ke baad ≈ Rs 2,06,887\n2. Sahiwal: Rs 4,230–4,506 fi mann · kharche ke baad ≈ Rs 1,98,972\n3. Lahore: Rs 4,631–5,106 fi mann · kharche ke baad ≈ Rs 1,96,819\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)",
+        "buttons": [
+          "DETAIL_1",
+          "TRANSPORT",
+          "ALERT"
+        ]
+      },
+      "extra_replies": 0
+    },
+    {
+      "step": "s3b",
+      "sent": "2 number wali mandi ka agle hafte ka andaza?",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "2 number: Sahiwal\nTamatar · Sahiwal · agle 7 din ka andaza\nRs 4,151–4,706 fi mann (80% andaza) · beech ka andaza Rs 4,408\nYe andaza hai, waada nahi. · Demo data (synthetic)",
+        "buttons": [
+          "F2",
+          "ALERT",
+          "OTHER_MANDI"
+        ]
+      },
+      "extra_replies": 0
+    },
+    {
+      "step": "s3c.ask",
+      "sent": "Nahi, 100 bori hain",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "Ek bori kitne kg ki hai?\nDemo data (synthetic)",
+        "buttons": [
+          "BAG_50",
+          "BAG_100",
+          "BAG_OTHER"
+        ]
+      },
+      "extra_replies": 0
+    },
+    {
+      "step": "s3c.tap",
+      "sent": "BAG_50",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "100 bori × 50 kg = 5,000 kg = 125 mann\nTamatar · 125 mann · Okara se\n1. Okara: Rs 4,246–4,601 fi mann · kharche ke baad ≈ Rs 5,17,218\n2. Lahore: Rs 4,631–5,106 fi mann · kharche ke baad ≈ Rs 5,23,247\n3. Kasur: Rs 4,489–4,957 fi mann · kharche ke baad ≈ Rs 5,08,791\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)",
+        "buttons": [
+          "DETAIL_1",
+          "TRANSPORT",
+          "ALERT"
+        ]
+      },
+      "extra_replies": 0
+    }
+  ],
+  "golden_meta": {
+    "as_of": "2026-12-12T10:00:00+05:00",
+    "decision": "D-067",
+    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_tag": "s-demo",
+    "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
+    "lang": "ru",
+    "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
+    "run_id": "R-20261211",
+    "source_label": "Demo data (synthetic)"
+  }
+}
