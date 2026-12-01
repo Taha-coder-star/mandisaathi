@@ -89,6 +89,17 @@ def price_now(conn, crop_id: str, mandi_id: str, as_of: datetime) -> Price | Non
     return Price(*row, age=age, stale=age > STALE_AFTER)
 
 
+def by_id(conn, obs_id: int, as_of: datetime) -> Price | None:
+    """One price_obs row as a Price (an alert shows the row that crossed, not whatever is latest when it is sent)."""
+    row = conn.execute(
+        "SELECT obs_id, crop_id, mandi_id, source, grade, market_date, min_pkr100kg, max_pkr100kg, avg_pkr100kg"
+        " FROM price_obs WHERE obs_id = %s", (obs_id,)).fetchone()
+    if row is None:
+        return None
+    age = trading_age(row[5], as_of.astimezone(PKT).date())
+    return Price(*row, age=age, stale=age > STALE_AFTER)
+
+
 def refresh_coverage(conn, as_of: date) -> int:
     """Coverage gate for issue day as_of: rows known before as_of 00:00 PKT, window [as_of - 365 d, as_of).
     Every series ever in price_obs gets a row, so one that went quiet is switched off. Returns rows written.

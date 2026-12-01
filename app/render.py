@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from mandi.alerts import compared_pkr100kg
 from mandi.decide.f2 import RADIUS_KM
 from mandi.gazetteer import norm, read
 from mandi.normalise import number
@@ -92,9 +93,10 @@ BUTTONS = {
            "ur": ["1 کی تفصیل", "ٹرانسپورٹ بدلیں", "الرٹ لگائیں"]},
     "bori": {"ru": ["50 kg", "100 kg", "Doosra"], "en": ["50 kg", "100 kg", "Other"], "ur": ["50 کلو", "100 کلو", "دوسرا"]},
     "confirm": {"ru": ["Haan", "Badlein"], "en": ["Yes", "Change"], "ur": ["ہاں", "بدلیں"]},
+    "alert": {"ru": ["Haan", "Nahi"], "en": ["Yes", "No"], "ur": ["ہاں", "نہیں"]},
 }
 BUTTON_IDS = {"price": ["F1", "F2", "ALERT"], "f1": ["F2", "ALERT", "OTHER_MANDI"], "f2": ["DETAIL_1", "TRANSPORT", "ALERT"],
-              "bori": ["BAG_50", "BAG_100", "BAG_OTHER"], "confirm": ["VC_YES", "VC_NO"]}
+              "bori": ["BAG_50", "BAG_100", "BAG_OTHER"], "confirm": ["VC_YES", "VC_NO"], "alert": ["AL_YES", "AL_NO"]}
 
 
 def _buttons(kind: str, lang: str) -> list[dict]:
@@ -275,6 +277,69 @@ def not_yet(lang: str) -> Reply:
     return _reply({"ru": "Ye sahulat abhi shuru nahi hui. Rate, andaza ya kahan bechna hai poochein.",
                    "en": "This is not available yet. Ask for a rate, a forecast or where to sell.",
                    "ur": "یہ سہولت ابھی شروع نہیں ہوئی۔ ریٹ، اندازہ یا کہاں بیچنا ہے پوچھیں۔"}[lang])
+
+
+# --- threshold alerts (task 15.2, D-068; file 10 scenario 4, file 06 §3) ------------------------------------------------
+
+_SIDE = {"ABOVE": {"ru": "se upar", "en": "above", "ur": "سے اوپر"}, "BELOW": {"ru": "se neeche", "en": "below", "ur": "سے نیچے"}}
+
+
+def _limit(threshold_per_mann: int, direction: str, lang: str) -> str:
+    """'Rs 2,500 fi mann se upar' / 'above Rs 2,500 per mann' / '2,500 روپے فی من سے اوپر'."""
+    t, side = rs(threshold_per_mann), _SIDE[direction][lang]
+    return {"ru": f"Rs {t} fi mann {side}", "en": f"{side} Rs {t} per mann", "ur": f"{t} روپے فی من {side}"}[lang]
+
+
+def alert_confirm(crop_id: str, mandi_id: str, direction: str, threshold_per_mann: int, lang: str) -> Reply:
+    """Opt-in question (file 10 scenario 4): 'Tamatar · Lahore · Rs 2,500 fi mann se upar: alert lagayein?' [Haan] [Nahi].
+    The farmer's own number, not a rate; the demo-data line is added like on every reply."""
+    head = f"{crop_name(crop_id, lang)} · {place_name(mandi_id, lang)} · {_limit(threshold_per_mann, direction, lang)}"
+    q = {"ru": f"{head}: alert lagayein?", "en": f"{head}: set an alert?", "ur": f"{head}: الرٹ لگائیں؟"}[lang]
+    return _reply(q, _buttons("alert", lang))
+
+
+def alert_set(crop_id: str, mandi_id: str, direction: str, threshold_per_mann: int, lang: str) -> Reply:
+    """[Haan]: the subscription is stored. STOP is the only way off in FYP-I (it also deletes the farmer's data)."""
+    head = f"{crop_name(crop_id, lang)} · {place_name(mandi_id, lang)} · {_limit(threshold_per_mann, direction, lang)}"
+    return _reply({"ru": f"Alert lag gaya: {head}. Rate is had ko paar kare to paigham aaye ga. Band karne ke liye STOP likhein.",
+                  "en": f"Alert set: {head}. You will get a message when the rate crosses it. Send STOP to stop.",
+                  "ur": f"الرٹ لگ گیا: {head}۔ ریٹ اس حد کو پار کرے تو پیغام آئے گا۔ بند کرنے کے لیے STOP لکھیں۔"}[lang])
+
+
+def alert_declined(lang: str) -> Reply:
+    return _reply({"ru": "Theek hai, alert nahi lagaya.", "en": "All right, no alert was set.",
+                  "ur": "ٹھیک ہے، الرٹ نہیں لگایا۔"}[lang])
+
+
+def alert_text(p, direction: str, threshold_per_mann: int, lang: str) -> Reply:
+    """The alert inside the 24 h window: the scenario 1 rate line of the row that crossed (its own numbers, date and
+    source) under one line naming the farmer's limit. p: mandi.price.Price."""
+    head = {"ru": "Alert", "en": "Alert", "ur": "الرٹ"}[lang]
+    limit = {"ru": f"Rate aap ki had {_limit(threshold_per_mann, direction, lang)} chala gaya.",
+             "en": f"The rate has gone {_limit(threshold_per_mann, direction, lang)}, your limit.",
+             "ur": f"ریٹ آپ کی حد {_limit(threshold_per_mann, direction, lang)} چلا گیا۔"}[lang]
+    return _reply(f"{head}: {_price_block(p, lang)}\n{limit}")
+
+
+TEMPLATE_LANG = {"ru": "ur", "ur": "ur", "en": "en"}  # the approved 'ur' price_alert body is Roman Urdu (scripts/submit_templates.py)
+
+
+def alert_template(p, threshold_per_mann: int, lang: str) -> tuple[str, list[str]]:
+    """Outside the window: (template language, the 6 body values of the approved price_alert template, {{1}}..{{6}} in
+    number order: crop, mandi, rate, limit, date, source). Its body says 'per 100 kg', so the rate and the limit are given
+    per 100 kg: the value the alert compared (mandi.alerts.compared_pkr100kg: average, else mean of min / max, else the
+    one known value) and the farmer's limit × 2.5, whole rupees, half up."""
+    whole = int(compared_pkr100kg(p).quantize(Decimal(1), ROUND_HALF_UP))
+    limit = int((Decimal(threshold_per_mann) / Decimal("0.4")).quantize(Decimal(1), ROUND_HALF_UP))
+    t = TEMPLATE_LANG[lang]
+    crop = crop_name(p.crop_id, "en" if t == "en" else "ru")
+    return t, [crop, place_name(p.mandi_id, "en"), rs(whole), rs(limit), p.market_date.strftime("%d %b %Y").lstrip("0"),
+               SOURCE.get(p.source, p.source)]
+
+
+def template_log(lang: str, values: list[str]) -> str:
+    """What message_log keeps for a template send: the template, its language and the values sent (not the text body)."""
+    return f"[price_alert template, {lang}] " + " | ".join(values)
 
 
 def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_place: bool = False) -> Reply:

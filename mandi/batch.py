@@ -15,6 +15,9 @@ A run for market day D, after that day's 18:00 PKT publish time:
               training code path) from SYN rows known then; the frozen model (models/f1_v0.json) predicts h = 1..7 for
               every ELIGIBLE series; target_date = issue day + h - 1, trading days only; p10 <= p50 <= p90.
   6. write    forecast rows under run_id R-<D> in the same transaction as steps 1-4; model_registry row first.
+  7. alerts   after the run (also an "already done" one), mandi.alerts.evaluate(day D, as_of = the data clock): one alert job
+              per subscription that crossed (task 15.2, D-068). A FAILED run skips it (RFC §14); a day more than
+              alerts.MAX_LAG_DAYS before the data clock (a back-fill) sends no alerts.
 The newest run_id in `forecast` is the current run (current_run), so a FAILED run leaves yesterday's run current.
 A run_id that already has forecast rows is not redone (exit 0, "already done").
 
@@ -220,6 +223,17 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as e:
             record_failure(conn, a.day)
             print(f"batch: FAILED for {a.day}: {type(e).__name__}: {e}; the previous run stays current", file=sys.stderr)
+            return 1  # RFC §14: a failed run skips that day's alerts
+        # 7. alerts (C14, task 15.2, D-068): after a successful (or already done) run, on the rates published by the data
+        # clock (DEMO_AS_OF for S-DEMO, D-065); a re-run of the same day adds no second alert (alert_event UNIQUE per day)
+        from mandi import alerts, price
+        try:
+            out = alerts.evaluate(conn, a.day, price.clock(), log=lambda s: print(f"batch: {s}", flush=True))
+        except Exception as e:
+            print(f"batch: alerts FAILED for {a.day}: {type(e).__name__}: {e}; the run itself is kept", file=sys.stderr)
+            return 1
+        if out.get("errors"):  # the other subscriptions were evaluated; exit 1 so the failure is seen
+            print(f"batch: alerts for {a.day}: {out['errors']} subscription(s) failed; the run itself is kept", file=sys.stderr)
             return 1
     return 0
 

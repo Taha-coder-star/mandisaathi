@@ -44,8 +44,9 @@ class Job(NamedTuple):
 
 
 # kind -> handler(conn, job). A handler raises to fail the attempt (worker retries, then dead-letters). Added in task 5.1;
-# `turn` is the conversation orchestrator (task 6.2), `status` is the forward-only delivery-receipt updater.
-HANDLERS = {"turn": handlers.handle_turn, "status": handlers.handle_status}
+# `turn` is the conversation orchestrator (task 6.2), `status` is the forward-only delivery-receipt updater, `alert` sends
+# one threshold alert (task 15.2).
+HANDLERS = {"turn": handlers.handle_turn, "status": handlers.handle_status, "alert": handlers.handle_alert}
 
 
 def backoff(attempt: int) -> timedelta:
