@@ -177,3 +177,11 @@ def test_live_scenario2_urdu_transcript_parses():
     p = parse("میرے پاس پچاس من پیاز ہے، اوکاڑا میں کہاں بیچوں؟", NOW)
     assert (p["outcome"], p["intent"], p["slots"]["crop"]["id"], p["slots"]["place"]["canonical"],
             p["slots"]["quantity"]["value_kg"]) == ("ANSWER", "WHERE_TO_SELL", "ONION", "OKARA", 2000)
+
+
+# --- D-070: "agle hafte" as farmers type it (15.4 live run: "angle hafte", phone autocorrect) -------------------------------
+
+@pytest.mark.parametrize("text", ["agle hafte", "angle hafte", "aglay haftay", "agle hafty", "agly hafta", "agley haftey",
+                                  "Agle Hafte", "next week", "اگلے ہفتے"])
+def test_next_week_spellings_are_h7(text):
+    assert nz.horizon(f"tamatar ka {text} ka andaza") == {"kind": "DAYS", "h": 7}
