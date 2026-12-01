@@ -43,6 +43,23 @@
           "p50": "9237.47",
           "p90": "9412.55"
         }
+      },
+      {
+        "gain_vs_nearest": -13076,
+        "km": 80.3,
+        "mandi_id": "PAKPATTAN",
+        "net": 157422,
+        "net_p10": 152985,
+        "per_mann": {
+          "p10": 3588,
+          "p50": 3683,
+          "p90": 3797
+        },
+        "pkr100kg": {
+          "p10": "8969.51",
+          "p50": "9208.06",
+          "p90": "9493.56"
+        }
       }
     ],
     "run_id": "R-20261211",
@@ -53,7 +70,7 @@
   "message": "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?",
   "meta": {
     "as_of": "2026-12-12T10:00:00+05:00",
-    "decision": "D-066",
+    "decision": "D-067",
     "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
     "dump_tag": "s-demo",
     "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
@@ -68,7 +85,7 @@
       "TRANSPORT",
       "ALERT"
     ],
-    "text": "Pyaz · 50 mann · Okara se\n1. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 1,70,498\n2. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,66,488\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+    "text": "Pyaz · 50 mann · Okara se\n1. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 1,70,498\n2. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,66,488\n3. Pakpattan: Rs 3,588–3,797 fi mann · kharche ke baad ≈ Rs 1,57,422\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
   },
   "scenario": "s2"
 }

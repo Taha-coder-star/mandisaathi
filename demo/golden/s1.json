@@ -6,7 +6,7 @@
   "message": "Lahore mein pyaz ka aaj ka rate kya hai?",
   "meta": {
     "as_of": "2026-12-12T10:00:00+05:00",
-    "decision": "D-066",
+    "decision": "D-067",
     "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
     "dump_tag": "s-demo",
     "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",

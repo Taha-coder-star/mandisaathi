@@ -17,7 +17,8 @@ _GATED = ("SELECT f.mandi_id, f.issue_date, f.target_date, f.p10, f.p50, f.p90, 
 def get_forecast(conn, crop: str, mandi: str, h: int) -> dict | None:
     """The render.forecast dict for horizon h, or None if the gate is closed. A non-trading target (Sunday, holiday) takes
     the latest earlier row of the run, else the first later one (a Saturday run's issue day is a Sunday); h in the result
-    is the row's own horizon, so the reply names the day it really shows."""
+    is the row's own horizon, so the reply names the day it really shows. Rolls BACKWARD on purpose (D-060); F2's
+    arrival day rolls FORWARD (f2_forecasts, D-067): do not harmonise them."""
     run = current_run(conn)
     rows = conn.execute(_GATED + " ORDER BY f.target_date", {"win": WINDOW_DAYS, "run": run, "crop": crop, "mandis": [mandi]}
                         ).fetchall() if run else []
@@ -31,12 +32,16 @@ def get_forecast(conn, crop: str, mandi: str, h: int) -> dict | None:
 
 
 def f2_forecasts(conn, crop: str, mandis: list[str]) -> tuple[dict[tuple[str, int], tuple], str | None]:
-    """f2.where_to_sell's forecasts: (mandi, d) -> (p10, p50, p90) of the row on sell day t0 + d, d in {0, 1}; E5's
-    convention (sell day h = 1, arrival h = 1 + d; no row = not a candidate). t0 = the run's first target date, i.e. the
-    issue day, or the next trading day when the issue day is closed."""
+    """f2.where_to_sell's forecasts: (mandi, d) -> (p10, p50, p90), d in {0, 1}: d = 0 is the sell day t0 (the run's first
+    target date, i.e. the issue day, or the next trading day when the issue day is closed); d = 1 is the arrival day of a
+    delayed load = the run's NEXT target date after t0, the next trading day (a load reaching a closed mandi sells when it
+    opens; D-067, rolls FORWARD, unlike get_forecast's backward roll). A mandi with no row on that day is not a candidate.
+    E5's backtest keeps its pre-registered "closed arrival day = skip" (D-057), a documented live/backtest divergence."""
     run = current_run(conn)
     if not run or not mandis:
         return {}, run
-    t0 = conn.execute("SELECT min(target_date) FROM forecast WHERE run_id = %s", (run,)).fetchone()[0]
+    days = [d for (d,) in conn.execute("SELECT DISTINCT target_date FROM forecast WHERE run_id = %s ORDER BY 1 LIMIT 2",
+                                       (run,))]
+    d_of = {day: d for d, day in enumerate(days)}  # once per run: every mandi shares the same sell and arrival days
     rows = conn.execute(_GATED, {"win": WINDOW_DAYS, "run": run, "crop": crop, "mandis": list(mandis)}).fetchall()
-    return {(m, (day - t0).days): (p10, p50, p90) for m, _, day, p10, p50, p90, _ in rows if (day - t0).days in (0, 1)}, run
+    return {(m, d_of[day]): (p10, p50, p90) for m, _, day, p10, p50, p90, _ in rows if day in d_of}, run

@@ -1,7 +1,11 @@
-"""Task 15.1 (D-066): golden answers for the FYP-I demo scenarios 1-5 (file 03 §7, file 10 §4-5).
+"""Task 15.1 (D-066, D-067): golden answers for the FYP-I demo scenarios 1-5 (file 03 §7, file 10 §4-5).
 
-  python -m scripts.expected_answers           write demo/golden/*.json from the restored S-DEMO database
-  python -m scripts.expected_answers --check   recompute and compare with the committed files byte for byte (exit 1 on a diff)
+  DEMO_AS_OF=<iso> python -m scripts.expected_answers --day <last-load-day> --dump <sdemo.dump> [--check]
+      write demo/golden/*.json from the restored S-DEMO database; --check recomputes and compares with the committed
+      files byte for byte (exit 1 on a diff)
+
+The S-DEMO day is ONE parameter (CLAUDE.md demo-date rule): --day gives the frozen run R-<day> and the S1 rate date;
+as_of is DEMO_AS_OF read by mandi.price.clock(), the bot's own clock (unset = exit); the dump's sha256 goes into meta.
 
 DATABASE_URL = the S-DEMO dump restored the scripts/demo_reset.sh way (fresh DB, migrate, per-user tables truncated,
 distance cache loaded). Facts come from DIRECT engine calls with the inputs resolved here by hand (crop, mandi, origin,
@@ -9,10 +13,12 @@ mann, h, as_of), never from app.handlers: M4 (15.4) compares the bot's reply fac
 the bot's own output. The rendered text is kept as a secondary field. Distances come from the cache only: a miss raises.
 The golden files are hash-guarded as the freeze group "golden" (scripts/freeze_hash.py, D-066).
 """
+import argparse
+import hashlib
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -22,18 +28,14 @@ from app import render
 from app.speech import SILENT_TEXT
 from mandi import forecast
 from mandi.decide import distance, f2
-from mandi.price import PKT, price_now
+from mandi.price import clock, price_now
 from scripts.freeze_hash import file_sha
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "demo" / "golden"
-AS_OF = datetime(2026, 12, 12, 10, 0, tzinfo=PKT)  # DEMO_AS_OF, frozen by D-066
-RUN_ID = "R-20261211"
-LAST_DAY = "2026-12-11"
-DUMP_SHA256 = "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa"  # sdemo-20261211.dump, tag s-demo
 NAMES = ("s1", "s2", "s3a", "s3b", "s3c", "s4", "s5")
 BAG_KG, BORI, ALERT_PER_MANN = 50, 100, 2500  # file 10 sc. 3c (100 bori, [50 kg] tap) and sc. 4 (2500 se upar)
-GATED_5E = ("ONION", "JHANG")  # 5e's series: a plain name ("khan" in D.G. Khan is an ambiguous alias), rate of 11 Dec
+GATED_5E = ("ONION", "JHANG")  # 5e's series: a plain name ("khan" in D.G. Khan is an ambiguous alias), fresh rate on the S-DEMO day
 
 
 def no_fetch(origin, dests):
@@ -87,7 +89,7 @@ def _reply(r: render.Reply) -> dict:
     return {"text": r.text, "buttons": [b["id"] for b in r.buttons or []]}
 
 
-def compute(conn, as_of: datetime = AS_OF) -> dict[str, dict]:
+def compute(conn, as_of: datetime) -> dict[str, dict]:
     """{name: golden dict without meta}. Pure engine calls; raises on a cache miss or a missing answer."""
     out = {}
     p = price_now(conn, "ONION", "LAHORE", as_of)
@@ -147,36 +149,55 @@ def compute(conn, as_of: datetime = AS_OF) -> dict[str, dict]:
     return out
 
 
-def meta() -> dict:
-    return {"as_of": AS_OF.isoformat(), "run_id": RUN_ID, "dump_sha256": DUMP_SHA256, "dump_tag": "s-demo",
+def run_id(day: date) -> str:
+    return f"R-{day:%Y%m%d}"  # mandi.batch's name for the run loaded on `day`
+
+
+def demo_as_of() -> datetime:
+    """DEMO_AS_OF through the bot's clock, so the goldens use the instant the bot answers at; unset = exit, never now."""
+    if not os.environ.get("DEMO_AS_OF", "").strip():
+        sys.exit("expected_answers: set DEMO_AS_OF (the same value as the VM .env)")
+    return clock()
+
+
+def dump_sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()  # raw bytes: a binary pg_dump, no CRLF folding
+
+
+def meta(as_of: datetime, day: date, dump_sha: str) -> dict:
+    return {"as_of": as_of.isoformat(), "run_id": run_id(day), "dump_sha256": dump_sha, "dump_tag": "s-demo",
             "ps_v1_sha256": file_sha(ROOT / "params" / "ps_v1.yaml"), "source_label": render.SYNTH, "lang": "ru",
-            "f3_outlook": "not_available (F3 offline in FYP-I, D-058)", "decision": "D-066"}
+            "f3_outlook": "not_available (F3 offline in FYP-I, D-058)", "decision": "D-067"}
 
 
-def check_db(conn, golden: dict) -> None:
-    """Refuse a database that is not the frozen S-DEMO load (a wrong dump or as_of would freeze wrong answers)."""
+def check_db(conn, golden: dict, day: date) -> None:
+    """Refuse a database that is not the S-DEMO load of `day` (a wrong dump or as_of would freeze wrong answers)."""
     run = conn.execute("SELECT max(run_id) FROM forecast").fetchone()[0]
     s1 = golden["s1"]["price"]
-    problems = [f"newest run {run}, want {RUN_ID}"] * (run != RUN_ID)
-    problems += [f"S1 rate {s1 and s1['market_date']}, want {LAST_DAY} and not stale"] * (
-        not s1 or s1["market_date"] != LAST_DAY or s1["stale"])
+    problems = [f"newest run {run}, want {run_id(day)}"] * (run != run_id(day))
+    problems += [f"S1 rate {s1 and s1['market_date']}, want {day} and not stale"] * (
+        not s1 or s1["market_date"] != day.isoformat() or s1["stale"])
     if problems:
         sys.exit("expected_answers: not the S-DEMO state: " + "; ".join(problems))
 
 
-def files(golden: dict) -> dict[str, bytes]:
-    m = meta()
+def files(golden: dict, m: dict) -> dict[str, bytes]:
     return {f"{n}.json": (json.dumps({"scenario": n, "meta": m, **golden[n]}, ensure_ascii=False, indent=2, sort_keys=True)
                           + "\n").encode("utf-8") for n in NAMES}
 
 
 def main(argv=None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
+    ap = argparse.ArgumentParser(prog="python -m scripts.expected_answers")
+    ap.add_argument("--day", required=True, type=date.fromisoformat, help="S-DEMO last load day, YYYY-MM-DD (run R-<day>)")
+    ap.add_argument("--dump", required=True, type=Path, help="the S-DEMO pg_dump -Fc file restored into DATABASE_URL")
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args(argv)
+    as_of = demo_as_of()
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-        golden = compute(conn)
-        check_db(conn, golden)
-    want = files(golden)
-    if argv[:1] == ["--check"]:
+        golden = compute(conn, as_of)
+        check_db(conn, golden, a.day)
+    want = files(golden, meta(as_of, a.day, dump_sha256(a.dump)))
+    if a.check:
         bad = [n for n, b in want.items() if not (OUT / n).exists() or (OUT / n).read_bytes().replace(b"\r\n", b"\n") != b]
         for n in want:
             print(f"{'DIFF' if n in bad else 'same'}  demo/golden/{n}")
@@ -185,7 +206,7 @@ def main(argv=None) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     for n, b in want.items():
         (OUT / n).write_bytes(b)
-    print(f"expected_answers: wrote {len(want)} files to demo/golden (run {RUN_ID}, as_of {AS_OF.isoformat()})")
+    print(f"expected_answers: wrote {len(want)} files to demo/golden (run {run_id(a.day)}, as_of {as_of.isoformat()})")
     return 0
 
 

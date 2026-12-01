@@ -3,9 +3,10 @@
 The bytes are guarded by the freeze group "golden" (tests/test_freeze_hash.py); `python -m scripts.expected_answers --check`
 against a restored S-DEMO database proves they regenerate. Here: their shape and the D-066 values (no DB), then the
 generator's inputs and the cache-only rule on a tiny seeded database."""
+import hashlib
 import json
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import psycopg
 import pytest
@@ -22,6 +23,7 @@ from tests.test_forecast import put_run
 from tests.test_handlers import put_price
 
 G = {n: json.loads((ea.OUT / f"{n}.json").read_text(encoding="utf-8")) for n in ea.NAMES}
+DAY = date.fromisoformat(G["s1"]["price"]["market_date"])  # the S-DEMO day, read from the files (never hard-coded)
 
 
 def replies(g):
@@ -32,13 +34,14 @@ def replies(g):
         yield v["reply"]
 
 
-def test_every_file_carries_the_d066_metadata_and_names_itself():
+def test_every_file_carries_the_same_metadata_and_names_itself():
+    m = G["s1"]["meta"]
+    assert datetime.fromisoformat(m["as_of"]).date() > DAY and re.fullmatch(r"[0-9a-f]{64}", m["dump_sha256"])
     for n, g in G.items():
         assert g["scenario"] == n
-        assert g["meta"] == {"as_of": "2026-12-12T10:00:00+05:00", "run_id": "R-20261211", "dump_tag": "s-demo",
-                             "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+        assert g["meta"] == {"as_of": m["as_of"], "run_id": ea.run_id(DAY), "dump_tag": "s-demo", "dump_sha256": m["dump_sha256"],
                              "ps_v1_sha256": file_sha(ea.ROOT / "params/ps_v1.yaml"), "source_label": "Demo data (synthetic)",
-                             "lang": "ru", "f3_outlook": "not_available (F3 offline in FYP-I, D-058)", "decision": "D-066"}
+                             "lang": "ru", "f3_outlook": "not_available (F3 offline in FYP-I, D-058)", "decision": "D-067"}
 
 
 def test_every_reply_says_demo_data_except_the_silent_voice_note():
@@ -47,12 +50,14 @@ def test_every_reply_says_demo_data_except_the_silent_voice_note():
             assert (render.SYNTH in r["text"]) != (r["text"] == G["s5"]["5c"]["reply"]["text"]), n
 
 
-def test_s1_is_the_11_dec_lahore_onion_rate_with_buttons_after_consent():
+def test_s1_is_the_s_demo_day_lahore_onion_rate_with_buttons_after_consent():
     s1 = G["s1"]
     assert s1["consent_first_contact"] is True and s1["reply"]["buttons"] == ["F1", "F2", "ALERT"]
     p = s1["price"]
-    assert (p["crop_id"], p["mandi_id"], p["market_date"], p["stale"], p["source"]) == ("ONION", "LAHORE", "2026-12-11", False, "SYN")
-    assert f"Rs {render.rs(p['per_mann']['min'])}–{render.rs(p['per_mann']['max'])} fi mann (40 kg) · 11 Dec" in s1["reply"]["text"]
+    assert (p["crop_id"], p["mandi_id"], p["market_date"], p["stale"], p["source"]) == (
+        "ONION", "LAHORE", DAY.isoformat(), False, "SYN")
+    lo, hi = render.rs(p["per_mann"]["min"]), render.rs(p["per_mann"]["max"])
+    assert f"Rs {lo}–{hi} fi mann (40 kg) · {DAY.day} {DAY:%b}" in s1["reply"]["text"]
 
 
 def f2_lists():
@@ -67,7 +72,7 @@ def test_f2_lists_follow_the_p10_risk_rule_and_rank_the_rest_by_net():
         assert (w["outcome"] == "NEAREST_OK") == (rows[0]["mandi_id"] == w["nearest_id"]), n
         if w["outcome"] == "FARTHER_BETTER":  # only a mandi whose P10 net beats the nearest's P50 net goes on top (±1 rounding)
             assert rows[0]["net_p10"] >= rows[0]["net"] - rows[0]["gain_vs_nearest"] - 1, n
-        assert w["run_id"] == "R-20261211" and w["origin_id"] == "OKARA", n
+        assert w["run_id"] == ea.run_id(DAY) and w["origin_id"] == "OKARA", n
     assert [(w["crop_id"], w["quantity_kg"]) for w in f2_lists().values()] == [("ONION", 2000), ("TOMATO", 2000), ("TOMATO", 5000)]
 
 
@@ -96,20 +101,21 @@ def test_s4_pins_the_confirmation_facts_and_s5_the_no_number_templates():
 
 # --- the generator on a tiny seeded database ----------------------------------------------------------------------------
 
-ISSUE = date(2025, 12, 19)  # Fri: the delay-1 arrival day (Sat) trades, so mandis > 80 km are candidates too
 P50 = {"ONION": {"OKARA": 7000, "SAHIWAL": 7100, "KASUR": 7050}, "TOMATO": {"OKARA": 5000, "SAHIWAL": 5600, "FAISALABAD": 6400}}
 
 
-@pytest.fixture
-def seeded(db):
+# Fri: the delay-1 arrival day (Sat) trades. Sat (S-DEMO's shape): it is Sunday, so the load sells Monday (D-067). Either
+# way KASUR and FAISALABAD (> 80 km from Okara) are candidates and every list has 3 rows.
+@pytest.fixture(params=[date(2025, 12, 19), date(2025, 12, 20)], ids=["fri_issue", "sat_issue"])
+def seeded(db, request):
     migrate(db)
     with psycopg.connect(db, autocommit=True) as c:
         load_gazetteer(c)
         distance.load(c)
         for crop, ms in P50.items():
             for m, p in ms.items():
-                put_run(c, crop, m, ISSUE, p)
-        put_run(c, "ONION", "JHANG", ISSUE, eligible=False)
+                put_run(c, crop, m, request.param, p)
+        put_run(c, "ONION", "JHANG", request.param, eligible=False)
         for crop, m in (("ONION", "LAHORE"), ("TOMATO", "LAHORE"), ("ONION", "JHANG")):
             put_price(c, crop, m, 8000)
         yield c
@@ -134,6 +140,7 @@ def test_generator_facts_equal_direct_engine_calls_on_the_hand_resolved_inputs(s
         assert [(r["mandi_id"], r["net"], r["net_p10"]) for r in got["rows"]] == [
             (r["mandi_id"], r["net"], r["net_p10"]) for r in w["rows"]], name
         assert len(got["rows"]) == 3 and got["nearest_id"] == w["nearest_id"] == "OKARA", name
+        assert max(r["km"] for r in got["rows"]) > f2.DELAY_OVER_KM, name  # a delayed (next trading day) mandi is listed
     m2 = engine_f2(seeded, "TOMATO", 50)["rows"][1]["mandi_id"]
     f = forecast.get_forecast(seeded, "TOMATO", m2, 7)
     assert (g["s3b"]["mandi_id"], g["s3b"]["forecast"]["h"], g["s3b"]["forecast"]["per_mann"]["p50"]) == (
@@ -145,3 +152,19 @@ def test_a_distance_cache_miss_fails_loudly_instead_of_calling_osrm(seeded):
     seeded.execute("DELETE FROM distance WHERE origin_key = 'OKARA' AND mandi_id = 'SAHIWAL'")
     with pytest.raises(RuntimeError, match="distance cache miss"):
         ea.compute(seeded, datetime.now(UTC))
+
+
+def test_cli_needs_demo_as_of_and_refuses_a_db_that_is_not_the_given_day(seeded, monkeypatch, tmp_path):
+    monkeypatch.delenv("DEMO_AS_OF", raising=False)
+    with pytest.raises(SystemExit, match="set DEMO_AS_OF"):
+        ea.demo_as_of()
+    monkeypatch.setenv("DEMO_AS_OF", "2025-12-20T10:00")
+    assert ea.demo_as_of().isoformat() == "2025-12-20T10:00:00+05:00"  # PKT, mandi.price.clock()'s parse
+    g, run = ea.compute(seeded, datetime.now(UTC)), seeded.execute("SELECT max(run_id) FROM forecast").fetchone()[0]
+    day = datetime.strptime(run, "R-%Y%m%d").date()
+    with pytest.raises(SystemExit, match=f"newest run {run}, want {ea.run_id(day + timedelta(1))}"):
+        ea.check_db(seeded, g, day + timedelta(1))
+    with pytest.raises(SystemExit, match="S1 rate"):  # right run, but put_price's rate is today's, not `day`'s
+        ea.check_db(seeded, g, day)
+    (tmp_path / "d.dump").write_bytes(b"x\r\n")
+    assert ea.dump_sha256(tmp_path / "d.dump") == hashlib.sha256(b"x\r\n").hexdigest()  # raw bytes, no CRLF folding

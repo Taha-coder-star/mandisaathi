@@ -7,7 +7,7 @@ import pytest
 from app.migrate import migrate
 from mandi import forecast
 from mandi.gazetteer import load_gazetteer
-from mandi.price import is_trading_day
+from mandi.price import _holidays, is_trading_day
 
 
 @pytest.fixture
@@ -59,9 +59,25 @@ def test_sunday_issue_day_answers_from_the_first_trading_day(conn):
     assert run == "R-20251220" and fcs == {("LAHORE", 0): rows[date(2025, 12, 22)], ("LAHORE", 1): rows[date(2025, 12, 23)]}
 
 
-def test_f2_closed_arrival_day_has_no_row(conn):
-    rows = put_run(conn, "ONION", "LAHORE", date(2025, 12, 20))  # Sat sell day; a delay-1 arrival is Sunday
-    assert forecast.f2_forecasts(conn, "ONION", ["LAHORE"])[0] == {("LAHORE", 0): rows[date(2025, 12, 20)]}
+def test_f2_closed_arrival_day_sells_on_the_next_trading_day(conn):
+    rows = put_run(conn, "ONION", "LAHORE", date(2025, 12, 20))  # Sat sell day; a delay-1 load waits for Monday (D-067)
+    assert forecast.f2_forecasts(conn, "ONION", ["LAHORE"])[0] == {("LAHORE", 0): rows[date(2025, 12, 20)],
+                                                                    ("LAHORE", 1): rows[date(2025, 12, 22)]}
+
+
+def test_f2_holiday_arrival_day_sells_the_day_after(conn):
+    assert date(2025, 12, 25) in _holidays(2025) and not is_trading_day(date(2025, 12, 25))  # Thu, spec holiday
+    rows = put_run(conn, "ONION", "LAHORE", date(2025, 12, 24))
+    assert forecast.f2_forecasts(conn, "ONION", ["LAHORE"])[0] == {("LAHORE", 0): rows[date(2025, 12, 24)],
+                                                                    ("LAHORE", 1): rows[date(2025, 12, 26)]}
+
+
+def test_f2_arrival_day_is_shared_by_the_run_and_a_mandi_without_that_row_is_not_a_candidate(conn):
+    rows = put_run(conn, "ONION", "LAHORE", date(2025, 12, 20))
+    put_run(conn, "ONION", "OKARA", date(2025, 12, 20))
+    conn.execute("DELETE FROM forecast WHERE mandi_id = 'OKARA' AND target_date = '2025-12-22'")  # no Monday row
+    fcs, _ = forecast.f2_forecasts(conn, "ONION", ["LAHORE", "OKARA"])
+    assert fcs[("LAHORE", 1)] == rows[date(2025, 12, 22)] and ("OKARA", 0) in fcs and ("OKARA", 1) not in fcs  # not Tue
 
 
 def test_gate_closed_no_coverage_or_no_run_is_none(conn):
