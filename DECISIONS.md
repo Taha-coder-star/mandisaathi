@@ -1077,8 +1077,44 @@ File 11 §9 gate M5: "Alerts + guardrails | 17 | Scenarios 4 and 5 pass; benchma
 
 File 11 Day 18, task 18.2 (dep 17.5 = D-080; CRIT): "Demo environment freeze: release tag on S-DEMO; supervisor + jury spare phones OTP-registered; template status confirmed; reset tested". DONE = "Tag deployed; 5 phones verified; reset < 2 min". Steps: `handoffs/2026-12-02_18.2_demo_freeze.md`.
 - **Template status: confirmed 2026-12-02** (read-only Graph query `{WABA}/message_templates` from the laptop `.env`; `check_token.py`: SYSTEM_USER token, expires never; test number quality GREEN): `price_alert` en + ur **APPROVED, UTILITY** (the only template the demo uses: scenario 4 outside the 24 h window, D-068; the alert path sends language codes `ur`/`en`, both approved). `daily_rates` en + ur APPROVED but **re-categorised MARKETING** by Meta (submitted as UTILITY, D-005). It isn't used in FYP-I (digests are FYP-II), so the only effect is FYP-II's template cost and opt-in rules. This closes D-005's follow-up (final status/category).
-- **Release tag:** new annotated tag `fyp1-demo` on the main commit after this PR. The code is the same as the M5-tested 39ec583, and the handoff checks that with `git diff --stat` over the code paths. The tag message carries the S-DEMO dump sha256 8543841d7975…, run R-20261211, `DEMO_AS_OF`, and the golden freeze hash d20e23607caa… (`freeze_hash verify` OK on 2026-12-02). `s-demo` (346bafc, before D-067/D-072 regenerated the goldens) stays the dump's tag and is never moved. The tag name carries no date: after the demo-date rebuild or a 19.2 code fix, the release becomes `fyp1-demo-2`, … and is redeployed the same way. **The tag is cut only after the M5 live re-run (D-080, PENDING §2d) passes.** "Tag deployed" = the VM on a detached HEAD at the tag, with `git rev-parse HEAD` equal to the tag commit, `/health` ok and migrate "0 pending".
+- **Release tag:** new annotated tag `fyp1-demo` on the main commit after this PR. The code is the same as the regression-tested 74abc27 (D-082; first written as 39ec583, before the D-082 fix), and the handoff checks that with `git diff --stat` over the code paths. The tag message carries the S-DEMO dump sha256 8543841d7975…, run R-20261211, `DEMO_AS_OF`, and the golden freeze hash d20e23607caa… (`freeze_hash verify` OK on 2026-12-02). `s-demo` (346bafc, before D-067/D-072 regenerated the goldens) stays the dump's tag and is never moved. The tag name carries no date: after the demo-date rebuild or a 19.2 code fix, the release becomes `fyp1-demo-2`, … and is redeployed the same way. **The tag is cut only after the M5 live re-run (D-080, PENDING §2d) passes.** "Tag deployed" = the VM on a detached HEAD at the tag, with `git rev-parse HEAD` equal to the tag commit, `/health` ok and migrate "0 pending".
 - **Phones (PARTIAL):** only 2 phones are available on 2 Dec (owner). The Meta allowlist can't be read through the API, so "verified" = delivery: after a reset, each phone sends one text, then `count(DISTINCT user_key)` over `outbound_message` with status delivered/read must equal the number of phones (hashes only, no numbers printed). Today's target is 2. The supervisor, the jury spare and one more are added by OTP by **Sun 6 Dec**, then the count is re-run and must be 5. File 02 D2 already registers the jury phone the day before the evaluation, so this only moves the other 2 slots later. If the jury or the supervisor can't message the bot on the day: the 18.4 screen recordings (R-20).
 - **Reset < 2 min:** `demo_reset.sh` times itself and exits 1 above 120 s. It runs twice in the sitting, before and after the phone check, so the VM ends in demo state (14.3 measured 18 s).
 - **`.env` checks in the same sitting** (names and counts only, no values): `DEMO_AS_OF` (never verified on the VM since 15.1), `TEAM_ALERT_NUMBERS` set, `REAL_USER_MODE` blank, `GEMINI_API_KEY` and `ELEVENLABS_API_KEY` set.
 - **Becomes CONFIRMED** when the owner pastes: the tag commit, the VM `rev-parse` + /health, the `.env` counts, both `done in N s` lines, and a phones_delivered count of 5. 18.2 is DONE only then.
+
+## D-082 · 2026-12-03 · Taha · CONFIRMED (parser: rate / where-to-sell phrasings without a rate word; found by the 17.2 live probe)
+
+**Found:** the owed 17.2 live LLM-latency session (D-079) ran on the VM on 2 Dec. 11 of its 12 replies were wrong:
+- Messages 1–7 got 7-day forecasts for rate questions.
+- Messages 8–12 got "Kitne din aage ka andaza chahiye?", including both where-to-sell questions.
+
+**Cause** (reproduced on the laptop S-DEMO copy, same replies and numbers, no LLM involved):
+- The phone's stored question was a FORECAST. Each probe message had no intent word the rules know ("kitne ka chal raha", "kya scene", "bhaav", "kis daam bika", "going for", "kidhar milega", "kidhar le ke jaun", "mandi kaisi hai"), so `handlers._turn` read it as a 14.2 follow-up and inherited FORECAST (`has_intent_word` false → `parse(default_intent=stored)`).
+- "aaj" (horizon TODAY) under an inherited FORECAST then asked the horizon, and every later inherited turn asked it again.
+- The laptop run #2 (`results/B2/e2e_probe_items.csv`) got the same 12 right only because each item started from a fresh state, so the LLM routed it.
+- **The 2 Dec rows are therefore no LLM-latency measurement.** No turn reached the LLM: no framing sentence, `template_only`, ~2.5 s. D-079's owed item stays open.
+
+**Fix (`mandi/parse.py`, rules only, no handler change):**
+- `_PRICE` gains phrases, never single words: "kitne"/"bik" alone would catch "kitne din"/"kitne mann", the answers to the bot's own questions, and "kya haal"/"kaisa hai" are greetings or other topics. The phrases: bhaav, bhav, daam, kitne ka/ki/ke, kitne mein, chal raha/rahi/rahe, kya scene, ka haal, ka kya haal, mandi kaisi, bik raha/rahe/rahi, bika, going for.
+- `_WHERE_PHRASES` gains kidhar milega, kidhar le jaun, kidhar le ke jaun, kahan le ke jaun.
+- In `_extract`: "aaj"/today with a crop or a place named and no other intent → PRICE_NOW. "aaj kya haal hai" stays OTHER.
+- Priority is unchanged: a future horizon still wins ("agle hafte … kitne ka hoga" = FORECAST), and "aaj ka andaza" still asks the horizon (D-070).
+- **Kept by design (14.2):** a bare "crop + place" with no intent word ("lahore tamatar") stays a follow-up of the stored question. After a forecast it gives a forecast.
+
+**Checks on 74abc27:**
+- Replay of the 2 Dec sequence as one phone after a forecast, LLM stubbed to raise: 1–9 and 12 PRICE_NOW, 10–11 WHERE_TO_SELL, 13 FORECAST h1, 14 PRICE_NOW onion, 0 LLM calls; numbers equal run #2's LLM answers.
+- Benchmark rules (70) and multiturn (30) at day 2026-12-11: byte-identical to `results/B2` (only line endings differ; not re-committed).
+- `expected_answers --check` OK. `m4_check sim` PASS. `s5_check sim` PASS.
+- Full suite 1110 passed / 0 skipped; ruff clean.
+- Tests: `test_parser.py::test_rate_phrasings_have_an_intent_of_their_own` and `::test_answers_greetings_and_bare_follow_ups_have_no_intent_word`. `test_turn.py` / `test_handlers.py` LLM-path inputs changed from "lahore pyaz kitne ka" (now rule-answered) to "lahore pyaz".
+
+**17.2 probe:** `data/bench2_probe.jsonl` stays as run #2 used it. The rules now answer 11 of its 12 items, and the test is replaced by `test_probe_items_are_rule_answered_since_d082_and_the_live_probe_is_left_other`. The live session (`handoffs/2026-12-02_17.2_live_llm_latency.md`, rewritten) changes three things:
+- It uses 12 bare crop + place messages (`LIVE_LLM_PROBE`).
+- It empties `query_state.state` before each one (sim check: 12 of 12 then call the LLM, 0 of 12 without).
+- Its export has a `used` column, and only `llm` rows count.
+
+**Consequences:**
+- The release tag guard in the 18.2 handoff (D-081) moves to 74abc27.
+- M5's live re-run (D-080) runs on the new main.
+- Gemini returned HTTP 503 from the laptop on 3 Dec. If live LLM turns stay unreliable, the rule-only demo (cut 8, D-079) is the owner's call.

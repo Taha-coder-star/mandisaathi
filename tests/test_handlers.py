@@ -577,7 +577,7 @@ def test_llm_turn_answers_a_message_the_rules_missed(mandi_db, gw, monkeypatch):
     put_price(mandi_db, "ONION", "LAHORE", 7000)
     FakeGemini(monkeypatch, fc("update_query", intent="PRICE_NOW", crop="pyaz", place="lahore"),
                said("Main AI madadgaar hoon, ye raha aaj ka rate."))
-    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "lahore pyaz kitne ka"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "lahore pyaz"))
     facts = render.price(price_now(mandi_db, "ONION", "LAHORE", datetime.now(UTC)), "ru")
     assert gw.sends == [(NUMBER, f"Main AI madadgaar hoon, ye raha aaj ka rate.\n{facts.text}")]  # facts from the template
     (_, i_in, t_in, _), (_, _, _, v_out) = log_rows(mandi_db)
@@ -590,7 +590,7 @@ def test_llm_timeout_sends_the_rule_reply(mandi_db, gw, monkeypatch):
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "pyaz ka rate"))
     assert gw.sends == [(NUMBER, render.clarify("place", "ru").text)]
     FakeGemini(monkeypatch, TimeoutError())
-    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "lahore pyaz kitne ka", user="US.G"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "lahore pyaz", user="US.G"))
     assert gw.sends[1] == (NUMBER, render.retry("ru").text)
 
 

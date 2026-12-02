@@ -109,11 +109,18 @@ def test_live_latency_from_vm_rows():
 
 
 # --- 17.2: run #2 additions (D-079) -------------------------------------------------------------------------------------
-def test_probe_items_are_left_other_by_the_rules():
-    """The grounding probe only works if the rules cannot answer it, so the LLM completes and frames the reply."""
+# Run #2's probe was rule-OTHER when it ran (results/B2); since D-082 the rules answer 11 of its 12 items. The live
+# LLM-latency session (handoffs/2026-12-02_17.2_live_llm_latency.md) uses these instead: bare crop + place, no intent word.
+LIVE_LLM_PROBE = ["lahore tamatar", "Okara aloo?", "pyaz Sahiwal", "tamatar Lahore mandi", "Kasur aloo batao",
+                  "Sahiwal mein pyaz?", "onion Lahore", "Lahore ki mandi mein tamatar", "Sargodha pyaz ka pata karo",
+                  "Faisalabad aloo?", "potato Okara", "Kasur mein tamatar"]
+
+
+def test_probe_items_are_rule_answered_since_d082_and_the_live_probe_is_left_other():
     from mandi.parse import parse
     items = [json.loads(x) for x in (bench_b1.ROOT / "data/bench2_probe.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert len(items) >= 10 and all(parse(it["input"])["intent"] == "OTHER" for it in items)
+    assert [it["id"] for it in items if parse(it["input"])["intent"] == "OTHER"] == ["PROBE-05"]
+    assert all(parse(t)["intent"] == "OTHER" for t in LIVE_LLM_PROBE)  # each one is an LLM turn on a fresh phone
 
 
 def test_rubric_sheet_puts_framed_replies_first_and_is_seeded():

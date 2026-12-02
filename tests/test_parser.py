@@ -197,3 +197,31 @@ def test_llm_place_span_with_mandi_still_resolves(span):  # 17.2 grounding probe
 def test_an_unknown_place_with_mandi_stays_unknown():
     from mandi.parse import from_spans
     assert from_spans("PRICE_NOW", crop="aloo", place="Block mandi")["slots"]["place"]["status"] == "UNKNOWN"
+
+
+# --- D-082: rate / where-to-sell phrasings without a rate word (17.2 live probe sent after a forecast) -----------------
+# Without an intent word of its own, a message inherited the stored FORECAST (14.2 follow-ups), so after one forecast
+# these got 7-day ranges, and "aaj" then left every later turn on "Kitne din?".
+@pytest.mark.parametrize("text, intent", [
+    ("Lahore mein tamatar kitne ka chal raha hai", "PRICE_NOW"), ("okara mandi aloo ka kya scene hai", "PRICE_NOW"),
+    ("Sahiwal tomato kya chal raha", "PRICE_NOW"), ("bhai Kasur ki mandi mein aaloo kitne mein bik rahe hain", "PRICE_NOW"),
+    ("what is tomato going for in Faisalabad", "PRICE_NOW"), ("Sargodha pyaz bhaav", "PRICE_NOW"),
+    ("Lahore ki mandi mein aaj tamatar kis daam bika", "PRICE_NOW"), ("Faisalabad pyaz kitne ka hai", "PRICE_NOW"),
+    ("Sahiwal mein piyaz ki mandi kaisi hai aaj", "PRICE_NOW"), ("Faisalabad mein tamatar ka kya haal hai", "PRICE_NOW"),
+    ("Sahiwal mein pyaz aaj?", "PRICE_NOW"),
+    ("Okara se 50 mann pyaz hai, sab se zyada paisa kidhar milega", "WHERE_TO_SELL"),
+    ("mere paas 40 mann tamatar Okara mein, kidhar le ke jaun", "WHERE_TO_SELL"),
+    # unchanged: a future horizon still wins over a rate phrase; "andaza" still asks the horizon
+    ("agle hafte Lahore mein tamatar kitne ka hoga", "FORECAST"), ("aaj ka andaza Lahore pyaz", "FORECAST"),
+])
+def test_rate_phrasings_have_an_intent_of_their_own(text, intent):
+    from mandi.parse import has_intent_word
+    assert parse(text, NOW)["intent"] == intent
+    assert has_intent_word([text])  # so a stored FORECAST is not inherited (handlers._turn)
+
+
+@pytest.mark.parametrize("text", ["kitne din", "kitne mann", "salam kya haal hai", "kaise hain aap", "aaj kya haal hai",
+                                  "aaj?", "Sahiwal mein?", "lahore tamatar"])
+def test_answers_greetings_and_bare_follow_ups_have_no_intent_word(text):
+    from mandi.parse import has_intent_word
+    assert not has_intent_word([text])  # bot-question answers, greetings, and 14.2 follow-ups keep their old path

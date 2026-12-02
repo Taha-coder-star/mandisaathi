@@ -34,7 +34,12 @@ def _kw(*words: str) -> list[str]:
 
 
 _STOP_NORM = {norm(w) for w in STOP_WORDS}
-_PRICE = _kw("rate", "bhaao", "bhao", "price", "qeemat", "ریٹ", "بھاؤ")
+_PRICE = _kw("rate", "bhaao", "bhao", "price", "qeemat", "ریٹ", "بھاؤ",
+              # how farmers ask a rate without a rate word (17.2 live probe after a forecast, D-082); phrases, not "kitne"
+              # or "bik" alone ("kitne din" / "kitne mann" answer the bot's own questions), not "kya haal" (a greeting)
+              "bhaav", "bhav", "daam", "kitne ka", "kitne ki", "kitne ke", "kitne mein", "chal raha", "chal rahi",
+              "chal rahe", "kya scene", "ka haal", "ka kya haal", "mandi kaisi", "bik raha", "bik rahe",
+              "bik rahi", "bika", "going for")
 # "andaza" (estimate) names a forecast even without a time phrase (D-070): the parser then asks the horizon (_clarify)
 # instead of reading the message as another intent, so a time phrase it does not know never yields a different answer
 # Whole words only: "andazan" / "andaz se" mean "roughly" ("andazan tamatar ka rate" is a price question).
@@ -45,7 +50,8 @@ _HELP = _kw("help", "madad", "kaise use", "kaise istemal")
 # WHERE_TO_SELL: a sell-verb stem, or a "where to sell" phrase. Adds "kahan milega" (T-MX-03/V24) which the handoff
 # keyword list misses (D-031 §2); the بیچ stem covers the Urdu-script T-UR-03.
 _SELL_STEMS = ("bech", "sell", "bhej", norm("بیچ"))
-_WHERE_PHRASES = _kw("best mandi", "kis mandi", "kaun si mandi", "kaunsi mandi", "kahan le jaun", "kahan milega", "kithay")
+_WHERE_PHRASES = _kw("best mandi", "kis mandi", "kaun si mandi", "kaunsi mandi", "kahan le jaun", "kahan milega", "kithay",
+                    "kidhar milega", "kidhar le jaun", "kidhar le ke jaun", "kahan le ke jaun")
 _FUTURE = {*_kw("hoga", "hogi", "hoge", "rahega", "rahegi", "will", "ہوگا", "ہوگی")}  # tense hint for "kal"/"parson"
 _ABOVE = {*_kw("upar", "above", "اوپر")}
 _BELOW = {*_kw("neeche", "niche", "below", "نیچے")}
@@ -307,6 +313,8 @@ def _extract(text: str, now: date | None) -> dict:
     horizon = _horizon(text, now, future=future)
 
     intent = _intent(n, nt, horizon, direction, has_number)
+    if intent == "OTHER" and horizon and horizon["kind"] == "TODAY" and (crop_hits or place_hit):
+        intent = "PRICE_NOW"  # "Sahiwal mein pyaz aaj?" asks today's rate (D-082); "aaj kya haal hai" stays a greeting
     threshold = _threshold(words, _ABOVE | _BELOW) if intent == "ALERT" else None
     return {"intent": intent, "crop_hits": crop_hits, "place_hit": place_hit, "marker": marker, "quantity": quantity,
             "horizon": horizon, "direction": direction, "threshold": threshold}
