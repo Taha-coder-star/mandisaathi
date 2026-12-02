@@ -592,3 +592,31 @@ def test_a_replaced_numbers_queued_alert_is_superseded_and_not_counted(conn, gw)
         sub(conn, mandi=m)
         put(conn, ABOVE_100KG, mandi=m)
     assert evaluate(conn)["alerts"] == 3
+
+
+# --- alert follow-ups by chat (D-073) -----------------------------------------------------------------------------------
+
+def test_a_new_number_by_chat_asks_again_and_replaces_the_subscription(conn, gw):
+    _ask(conn, gw)
+    handlers.handle_turn(conn, seed_turn(conn, "AL_YES", mtype="interactive"))
+    # crop and mandi come from the stored question
+    handlers.handle_turn(conn, seed_turn(conn, "agar 2700 se upar chala jaye to message karna"))
+    expected = render.alert_confirm(CROP, MANDI, "ABOVE", 2700, "ru")
+    assert gw.sends[-1] == (NUMBER, expected.text) and gw.buttons[-1] == expected.buttons
+    handlers.handle_turn(conn, seed_turn(conn, "AL_YES", mtype="interactive"))
+    assert conn.execute("SELECT threshold_per_mann FROM subscription WHERE active").fetchall() == [(2700,)]
+    assert conn.execute("SELECT count(*) FROM subscription WHERE NOT active").fetchone()[0] == 1
+
+
+def test_an_alert_after_a_price_answer_asks_for_that_crop_and_mandi(conn, gw):
+    put(conn, BELOW_100KG)
+    handlers.handle_turn(conn, seed_turn(conn, "Lahore mein tamatar ka rate"))
+    handlers.handle_turn(conn, seed_turn(conn, "2700 se upar jaye to batana"))
+    assert gw.sends[-1] == (NUMBER, render.alert_confirm(CROP, MANDI, "ABOVE", 2700, "ru").text)
+    log = conn.execute("SELECT intent, tool_calls_json FROM message_log WHERE direction = 'out' ORDER BY id DESC LIMIT 1").fetchone()
+    assert log == ("ALERT", [{"name": "ask_alert", "args": {"crop": CROP, "mandi": MANDI, "direction": "ABOVE", "threshold": 2700}}])
+
+
+def test_an_alert_number_with_no_stored_question_still_asks_the_crop(conn, gw):
+    handlers.handle_turn(conn, seed_turn(conn, "2700 se upar jaye to batana"))
+    assert gw.sends[-1][1] == render.clarify("crop", "ru").text
