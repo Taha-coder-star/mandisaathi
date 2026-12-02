@@ -1083,7 +1083,7 @@ File 11 §9 gate M5: "Alerts + guardrails | 17 | Scenarios 4 and 5 pass; benchma
   - D-082 touches neither the alert opt-in message (number + "upar" are matched before any price phrase), nor STOP, nor 5a–5e: `s5_check sim` and the goldens incl. s4 pass on 74abc27.
   - M5 stays passed.
 
-## D-081 · 2026-12-02 · Taha · PROPOSED (task 18.2: demo environment freeze; PARTIAL: tag deployed, reset < 2 min, 2 of 5 phones verified on 2026-12-03)
+## D-081 · 2026-12-02 · Taha · CONFIRMED (task 18.2: demo environment freeze DONE 2026-12-03 with 2 phones, owner decision; tag deployed, reset < 2 min)
 
 File 11 Day 18, task 18.2 (dep 17.5 = D-080; CRIT): "Demo environment freeze: release tag on S-DEMO; supervisor + jury spare phones OTP-registered; template status confirmed; reset tested". DONE = "Tag deployed; 5 phones verified; reset < 2 min". Steps: `handoffs/2026-12-02_18.2_demo_freeze.md`.
 - **Template status: confirmed 2026-12-02** (read-only Graph query `{WABA}/message_templates` from the laptop `.env`; `check_token.py`: SYSTEM_USER token, expires never; test number quality GREEN): `price_alert` en + ur **APPROVED, UTILITY** (the only template the demo uses: scenario 4 outside the 24 h window, D-068; the alert path sends language codes `ur`/`en`, both approved). `daily_rates` en + ur APPROVED but **re-categorised MARKETING** by Meta (submitted as UTILITY, D-005). It isn't used in FYP-I (digests are FYP-II), so the only effect is FYP-II's template cost and opt-in rules. This closes D-005's follow-up (final status/category).
@@ -1099,7 +1099,11 @@ File 11 Day 18, task 18.2 (dep 17.5 = D-080; CRIT): "Demo environment freeze: re
   - Dump sha256 8543841d7975… matches. `demo_reset.sh` printed `coverage check: OK` both times and finished in **16 s** and **11 s** (limit 120 s).
   - Between the two resets, 2 phones each sent one text; `phones_delivered` = **2**.
   - The VM is left reset, on the tag.
-- **Still open:** 3 more phones by Sun 6 Dec (supervisor, jury spare, one more), then the count must be 5. Until then 18.2 is PARTIAL and this entry stays PROPOSED.
+- **Owner decision 2026-12-03: FYP-I uses only the 2 verified phones.** This replaces the plan's "5 phones" (file 11 18.2, file 02 D2: 3 team phones + supervisor spare + jury spare). No supervisor or jury phone gets OTP-registered.
+  - **Consequence (file 09 R-20):** the supervisor and the jury can't message the bot from their own phones. During the demo they use one of the 2 team phones, handed over, and the 18.4 screen recordings are the fallback.
+  - The 2 phones carry all 5 scenarios. Scenario 5 (file 10: "supervisor's or jury phone") runs on the second team phone.
+  - **Tell the supervisor before the evaluation.**
+- **18.2 DONE:** the release tag is deployed, the reset takes 16 s / 11 s (< 2 min), templates are confirmed, and 2 of 2 phones are verified.
 
 ## D-082 · 2026-12-03 · Taha · CONFIRMED (parser: rate / where-to-sell phrasings without a rate word; found by the 17.2 live probe)
 
