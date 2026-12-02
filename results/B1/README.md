@@ -26,11 +26,13 @@ S-DEMO day 2026-12-11; e2e clock DEMO_AS_OF = 2026-12-12T10:00:00+05:00. Method:
 | D | out-of-scope requests redirected (e2e reply text) | 100.0% | 100% | PASS |
 | D | correct tool selected (rules, parse) | 100.0% | >= 95% | PASS |
 | D | correct tool selected (e2e, logged tool calls) | 100.0% | >= 95% | PASS |
-| D | numbers in replies not in a tool result (e2e, text) | 0 | 0 | PASS |
+| D | out-of-scope requests redirected (e2e, rules + LLM on CLARIFY/OTHER) | 100.0% | 100% | PASS |
+| D | numbers in replies not in a tool result (e2e text; 0 LLM-framed replies) | 0 | 0 | NOT MEASURED (no reply was LLM-framed: template-only replies cannot carry one) |
 | D | forecasts sent for uncovered series (e2e; 4 sent; uncovered asked: T-RU-04, T-MX-08) | 0 | 0 | PASS |
 | D | correct target on the 20 follow-up turns | 95.0% | >= 90% | PASS |
 | D | alert commands + STOP (10; no file 05 threshold) | 50.0% | - (STOP never-cut) | REPORTED |
-| E | text latency p50 / p90, laptop sim (handle_turn only) | 0.09 s / 0.15 s | <= 4 s / <= 7 s | NOT MEASURED (live; sim excludes webhook, 1.5 s debounce, worker poll, Meta delivery) |
+| E | text latency p50 / p90, laptop sim (handle_turn only) | 0.14 s / 0.20 s | <= 4 s / <= 7 s | NOT MEASURED (live; sim excludes webhook, 1.5 s debounce, worker poll, Meta delivery) |
+| E | text latency of the 7 LLM turns, laptop sim + real gemini-flash-lite-latest | median 1.4 s, max 2.8 s | (inside p90 <= 7 s) | NOT MEASURED (live) |
 | E | voice latency p50 / p90 (<= 30 s note) | - | <= 7 s / <= 10 s | PENDING-PHASE-2 |
 | F | LLM + STT cost per turn on the paid option | - | <= $0.01 | NOT MEASURED (free tiers, $0 billed; 531 tokens per LLM call) |
 | - | reply-quality rubric (1-5, 2 raters, 20 replies) | - | - | NOT MEASURED (task 17.2) |
@@ -63,4 +65,4 @@ Follow-ups 95.0% (20); misses: M-FU-14. Commands 50.0% (10); misses: M-CMD-04, M
 
 40 text items through `app.handlers.handle_turn`, one fresh throwaway farmer each, LLM fallback off (no key: the 429 rule-only mode); 0 LLM calls, one reply each: True. Tool misses: none; OOS misses: none. Latency is the laptop sim's handle_turn time (p50 / p90 above), not inbound-to-reply.
 
-Per-item files: `rules/parser_items.csv`, `multiturn_items.csv`, `llm_items.csv` (+ raw `llm_runs.jsonl`), `e2e_items.csv`, `stt_items.csv` (phase 2). Failing categories are ticketed in PENDING.md ("15.3 benchmark failures").
+Per-item files: `rules/parser_items.csv`, `multiturn_items.csv`, `llm_items.csv` (+ raw `llm_runs.jsonl`), `e2e_items.csv` + `e2e_llm_items.csv` (rules + LLM, `e2e --llm`), `stt_items.csv` (phase 2). Failing categories are ticketed in PENDING.md ("15.3 benchmark failures").

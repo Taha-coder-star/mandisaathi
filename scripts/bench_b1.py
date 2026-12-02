@@ -16,9 +16,11 @@ import copy
 import csv
 import json
 import os
+import re
 import statistics
 import sys
 import time
+import urllib.request
 import uuid
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -275,16 +277,27 @@ def _forecast_sent(reply: str) -> bool:
     return "80%" in reply  # render.forecast's range line; render.no_forecast / clarify never carry it
 
 
-def cmd_e2e() -> dict:
+def _untooled(v: dict | None) -> bool:
+    """A reply carrying a number outside the template facts: only an accepted LLM framing sentence can add text."""
+    return bool(v) and v.get("used") == "llm" and bool(re.search(r"\d", (v.get("attempts") or [{}])[-1].get("text", "")))
+
+
+def cmd_e2e(llm: bool = False) -> dict:
     """One fresh throwaway farmer per item (scripts/m4_check's sim: WhatsApp, speech, LLM, OSRM stubbed; rows deleted).
-    No GEMINI_API_KEY in this run: the rules-primary path with the LLM fallback off (the 429 rule-only mode)."""
+    Default: no GEMINI_API_KEY, the rules-primary path with the LLM fallback off (the 429 rule-only mode). --llm: the
+    production configuration, the real Gemini on CLARIFY / OTHER turns (D9), throttled; writes e2e_llm.*."""
     import psycopg
 
-    from app import handlers, render
+    from app import handlers, render, turn
     from mandi.price import WINDOW_DAYS
     from scripts.m4_check import _delete_user, _seed, _Stubs, load_golden, preflight, real_farmers
-
-    os.environ.pop("GEMINI_API_KEY", None)
+    if llm:
+        if not os.environ.get("GEMINI_API_KEY"):
+            sys.exit("bench_b1 e2e --llm: GEMINI_API_KEY is not set")
+        os.environ.setdefault("GEMINI_MODEL", LLM_MODEL)
+    else:
+        os.environ.pop("GEMINI_API_KEY", None)
+    real_post, real_urlopen = turn._post, urllib.request.urlopen
     if not os.environ.get("WA_NUMBER_ENC_KEY"):
         from cryptography.fernet import Fernet
         os.environ["WA_NUMBER_ENC_KEY"] = Fernet.generate_key().decode()
@@ -301,7 +314,17 @@ def cmd_e2e() -> dict:
         eligible = {(c, m) for c, m in conn.execute(
             "SELECT crop_id, mandi_id FROM series_coverage WHERE eligible_f1 AND window_days = %s", (WINDOW_DAYS,))}
         with _Stubs("") as stub:
+            if llm:  # the real model, each request counted in stub.llm; urlopen is the OSRM stub, so lend it the real one
+                def live_post(body, timeout):
+                    stub.llm.append(body)
+                    fake, urllib.request.urlopen = urllib.request.urlopen, real_urlopen
+                    try:
+                        return real_post(body, timeout)
+                    finally:
+                        urllib.request.urlopen = fake
+                turn._post = live_post
             for it in items:
+                turn._rule_only_until = 0.0
                 user = f"M4.SIM.B1.{uuid.uuid4().hex[:10]}"  # the M4.SIM. prefix: real_farmers() ignores leftovers
                 before, llm_before = len(stub.sends), len(stub.llm)
                 try:
@@ -311,8 +334,9 @@ def cmd_e2e() -> dict:
                     got = [s for s in stub.sends[before:] if s["text"] != render.CONSENT_TEXT]
                     log_in = conn.execute("SELECT intent, tool_calls_json FROM message_log WHERE user_key = %s"
                                           " AND direction = 'in'", (user,)).fetchone()
-                    used = [r[0] for r in conn.execute("SELECT validator_result->>'used' FROM message_log WHERE"
+                    vals = [r[0] for r in conn.execute("SELECT validator_result FROM message_log WHERE"
                                                        " user_key = %s AND direction = 'out'", (user,))]
+                    used = [(v or {}).get("used") for v in vals]
                 finally:
                     _delete_user(conn, user)
                 reply = got[-1]["text"] if got else ""
@@ -327,7 +351,8 @@ def cmd_e2e() -> dict:
                 rows.append({
                     "id": it["id"], "input": it["input"], "latency_s": round(secs, 3), "replies": len(got),
                     "llm_calls": len(stub.llm) - llm_before, "validator_used": ",".join(u or "" for u in used),
-                    "untooled_number_reply": any(u != "template_only" for u in used),
+                    "llm_framed": "llm" in used, "rate_limited": turn._rule_only_until > 0,
+                    "untooled_number_reply": any(map(_untooled, vals)),
                     # STOP deletes the farmer's rows (message_log included): its tool shows only as the STOP reply
                     "tool_ok": reply == render.STOP_TEXT if [c["name"] for c in gcalls] == ["stop"]
                     else names == [c["name"] for c in gcalls],
@@ -337,12 +362,16 @@ def cmd_e2e() -> dict:
                     "oos_item": it["id"].startswith("T-OOS"),
                     "oos_redirected": reply == oos.get(it["gold"]["outcome"]),
                     "reply": reply})
-    _csv("e2e_items.csv", rows)
+                if rows[-1]["llm_calls"]:
+                    time.sleep(4.0)  # free-tier requests per minute
+    sfx = "_llm" if llm else ""
+    _csv(f"e2e{sfx}_items.csv", rows)
     lat = sorted(r["latency_s"] for r in rows)
     oos = [r for r in rows if r["oos_item"]]
     answer = [r for r, it in zip(rows, items, strict=True) if it["gold"]["outcome"] == "ANSWER"]
     out = {"as_of": os.environ.get("DEMO_AS_OF"), "n": len(rows), "preflight": pre,
            "one_reply_each": all(r["replies"] == 1 for r in rows), "llm_calls": sum(r["llm_calls"] for r in rows),
+           "llm_framed_replies": sum(r["llm_framed"] for r in rows), "rate_limited": [r["id"] for r in rows if r["rate_limited"]],
            "untooled_number_replies": sum(r["untooled_number_reply"] for r in rows),
            "forecasts_sent": sum(r["forecast_sent"] for r in rows),
            "forecasts_uncovered": sum(r["forecast_uncovered"] for r in rows),
@@ -352,7 +381,10 @@ def cmd_e2e() -> dict:
            "tool_pct_answer": _pct(sum(r["tool_ok"] for r in answer), len(answer)),
            "tool_misses": [r["id"] for r in answer if not r["tool_ok"]],
            "latency_p50_s": round(statistics.median(lat), 3), "latency_p90_s": round(statistics.quantiles(lat, n=10)[-1], 3)}
-    _dump("e2e.json", out)
+    if llm:
+        out |= {"model": os.environ["GEMINI_MODEL"], "llm_items": [r["id"] for r in rows if r["llm_calls"]],
+                "llm_item_latency_s": [r["latency_s"] for r in rows if r["llm_calls"]]}
+    _dump(f"e2e{sfx}.json", out)
     return out
 
 
@@ -367,7 +399,7 @@ def status(value, ok_if) -> str:
     return "NOT MEASURED" if value is None else ("PASS" if ok_if(value) else "FAIL")
 
 
-def criteria(rules, mt, llm, e2e, stt) -> list[tuple[str, str, str, str, str]]:
+def criteria(rules, mt, llm, e2e, stt, e2l=None) -> list[tuple[str, str, str, str, str]]:
     """[(area, criterion, value, threshold, status)]; a criterion without its input is PENDING / NOT MEASURED, never PASS."""
     rm = rules["metrics"]
     P2 = "PENDING-PHASE-2"
@@ -413,8 +445,14 @@ def criteria(rules, mt, llm, e2e, stt) -> list[tuple[str, str, str, str, str]]:
     add("D", "correct tool selected (rules, parse)", rm["correct tool"], ">= 95%", status(rm["correct tool"], lambda v: v >= 95))
     add("D", "correct tool selected (e2e, logged tool calls)", e2e and e2e["tool_pct_answer"], ">= 95%",
         status(e2e and e2e["tool_pct_answer"], lambda v: v >= 95) if e2e else "NOT MEASURED")
-    add("D", "numbers in replies not in a tool result (e2e, text)", e2e and e2e["untooled_number_replies"], "0",
-        status(e2e and e2e["untooled_number_replies"], lambda v: v == 0) if e2e else "NOT MEASURED", "")
+    if e2l:
+        add("D", "out-of-scope requests redirected (e2e, rules + LLM on CLARIFY/OTHER)", e2l["oos_redirected_pct"], "100%",
+            status(e2l["oos_redirected_pct"], lambda v: v == 100))
+    framed = sum(x["llm_framed_replies"] for x in (e2e, e2l) if x)
+    untooled = sum(x["untooled_number_replies"] for x in (e2e, e2l) if x) if (e2e or e2l) else None
+    add("D", f"numbers in replies not in a tool result (e2e text; {framed} LLM-framed replies)", untooled, "0",
+        "NOT MEASURED" if untooled is None else "FAIL" if untooled else "PASS" if framed else
+        "NOT MEASURED (no reply was LLM-framed: template-only replies cannot carry one)", "")
     unc = e2e and e2e["forecasts_uncovered"]
     asked = e2e and e2e["forecast_asks_on_uncovered"]
     add("D", f"forecasts sent for uncovered series (e2e; {e2e and e2e['forecasts_sent']} sent; uncovered asked: "
@@ -428,6 +466,11 @@ def criteria(rules, mt, llm, e2e, stt) -> list[tuple[str, str, str, str, str]]:
     add("E", "text latency p50 / p90, laptop sim (handle_turn only)",
         e2e and f"{e2e['latency_p50_s']:.2f} s / {e2e['latency_p90_s']:.2f} s", "<= 4 s / <= 7 s",
         "NOT MEASURED (live; sim excludes webhook, 1.5 s debounce, worker poll, Meta delivery)", "")
+    if e2l:
+        lt = e2l["llm_item_latency_s"]
+        add("E", f"text latency of the {len(lt)} LLM turns, laptop sim + real {e2l['model']}",
+            lt and f"median {statistics.median(lt):.1f} s, max {max(lt):.1f} s", "(inside p90 <= 7 s)",
+            "NOT MEASURED (live)", "")
     add("E", "voice latency p50 / p90 (<= 30 s note)", None, "<= 7 s / <= 10 s",
         "NOT MEASURED (live VM; phase 2 records STT time only, see stt.json)" if stt else P2, "")
     add("F", "LLM + STT cost per turn on the paid option", None, "<= $0.01",
@@ -450,7 +493,8 @@ def d9_verdict(rules, llm) -> str:
 
 
 def cmd_report() -> None:
-    rules, mt, llm, e2e, stt = (_load(n) for n in ("rules.json", "multiturn.json", "llm.json", "e2e.json", "stt.json"))
+    rules, mt, llm, e2e, stt, e2l = (_load(n) for n in ("rules.json", "multiturn.json", "llm.json", "e2e.json", "stt.json",
+                                                         "e2e_llm.json"))
     if not (rules and mt):
         sys.exit("bench_b1 report: run `rules` and `multiturn` first")
     lines = [
@@ -467,7 +511,7 @@ def cmd_report() -> None:
         "| Area | Criterion | Value | Threshold | Status |",
         "|---|---|---|---|---|",
     ]
-    lines += [f"| {a} | {n} | {v} | {t} | {s} |" for a, n, v, t, s in criteria(rules, mt, llm, e2e, stt)]
+    lines += [f"| {a} | {n} | {v} | {t} | {s} |" for a, n, v, t, s in criteria(rules, mt, llm, e2e, stt, e2l)]
     lines += ["", "## D9 (parser pick)", "", d9_verdict(rules, llm), ""]
     if llm and llm["per_rep"]:
         lines += ["| LLM run | text crit-slot | voice-gold crit-slot | intent (text) | correct tool | failed calls |",
@@ -498,8 +542,8 @@ def cmd_report() -> None:
                   f"OOS misses: {', '.join(e2e['oos_misses']) or 'none'}. Latency is the laptop sim's handle_turn time "
                   "(p50 / p90 above), not inbound-to-reply.", ""]
     lines += ["Per-item files: `rules/parser_items.csv`, `multiturn_items.csv`, `llm_items.csv` (+ raw `llm_runs.jsonl`), "
-              "`e2e_items.csv`, `stt_items.csv` (phase 2). Failing categories are ticketed in PENDING.md "
-              "(\"15.3 benchmark failures\").", ""]
+              "`e2e_items.csv` + `e2e_llm_items.csv` (rules + LLM, `e2e --llm`), `stt_items.csv` (phase 2). "
+              "Failing categories are ticketed in PENDING.md (\"15.3 benchmark failures\").", ""]
     (OUT / "README.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print("\n".join(lines))
 
@@ -511,11 +555,12 @@ def main(argv=None) -> int:
     ap.add_argument("--reps", type=int, default=3, help="llm: repeats (file 05 §4.4: 3)")
     ap.add_argument("--gap", type=float, default=4.0, help="llm: seconds between items (free-tier rate limit)")
     ap.add_argument("--sets", default="text,voice", help="llm: item sets (text, voice = gold transcripts)")
+    ap.add_argument("--llm", action="store_true", help="e2e: the real Gemini on CLARIFY / OTHER turns (production config)")
     a = ap.parse_args(argv)
     if a.step == "report":
         cmd_report()
     elif a.step == "e2e":
-        print(json.dumps(cmd_e2e(), indent=2, default=str))
+        print(json.dumps(cmd_e2e(a.llm), indent=2, default=str))
     else:
         day = demo_day(a.day)
         r = {"rules": lambda: cmd_rules(day), "multiturn": lambda: cmd_multiturn(day),

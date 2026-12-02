@@ -20,6 +20,8 @@
   ],
   "one_reply_each": true,
   "llm_calls": 0,
+  "llm_framed_replies": 0,
+  "rate_limited": [],
   "untooled_number_replies": 0,
   "forecasts_sent": 4,
   "forecasts_uncovered": 0,
@@ -31,6 +33,6 @@
   "oos_misses": [],
   "tool_pct_answer": 100.0,
   "tool_misses": [],
-  "latency_p50_s": 0.092,
-  "latency_p90_s": 0.152
+  "latency_p50_s": 0.138,
+  "latency_p90_s": 0.196
 }
