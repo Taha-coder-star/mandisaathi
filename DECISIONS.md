@@ -1001,7 +1001,12 @@ File 11 Day 17, task 17.1: "Channel failure paths: both STT fail → 'likh kar';
 - **Out of scope: `SendPermanent`.** A permanent 4xx (bad number, blocked, template / window refusal) is marked `failed` and not retried, and the job finishes normally (not dead): a fallback text to the same number would fail the same way. Its stale "task 17.1" comment now points here. Validator path and docs unchanged.
 - **Result:** `tests/test_failure_paths.py` 9 passed; full suite 1036 passed, 0 skipped (`TEST_DATABASE_URL` on mandi-test-pg); ruff clean.
 
-## D-077 · 2026-12-02 · Taha · PROPOSED (task 17.4: security/privacy checklist; CONFIRMED when the VM checks below pass)
+## D-077 · 2026-12-02 · Taha · CONFIRMED (CI speed: parallel tests, pip cache, cancel superseded PR runs)
+The `test` job took 5.4-7.2 min (pytest about 89% of it); the suite ran 8.6 min single-process locally. Change, smallest possible: `pytest-xdist>=3` in the dev extra; CI runs `pytest -q -n auto`; `cache: pip` on setup-python in `ci.yml` and `results.yml`; a `concurrency` group per workflow and ref that cancels superseded **pull_request** runs only (a push to main is never cancelled). `-n auto` is NOT in `addopts`, so a single test file still runs without worker start-up cost; for the full suite locally use `-n auto`.
+- **Why it is safe:** the `db` fixture makes a uniquely named database per test (`mig_test_<uuid>`), and an audit of tests/ found no write outside `tmp_path` (every `write_text` / `write_bytes` target is under `tmp_path`; no fixed database or schema name). Full suite after the change: no file in the worktree modified by a run.
+- **Local timings (laptop, 8 cores, mandi-test-pg):** before, single process, about 8.6 min (966 tests then). After, on 1036 tests: `-n auto` 4:54 and 4:32, `-n 4` 5:14; every run all passed, 0 skipped, 0 failed. The suite is DB-bound, so the gain is about 1.7-1.9x, not the core count.
+- **Nothing skipped or removed:** same tests run in CI, including the leakage tests L1-L6 and the lockbox / rerun tests.
+## D-078 · 2026-12-02 · Taha · PROPOSED (task 17.4: security/privacy checklist; CONFIRMED when the VM checks below pass)
 File 11 Day 17, task 17.4: "Security/privacy checklist: signature rejection, gitleaks, hashing/masking in logs and prompts, consent/STOP, real-user flag off in the demo env, injection test set"; DONE = "Every item has a passing test or a recorded manual check". Sources: RFC file 08 §12, file 07 §3 / D16, file 09 R-23, R-30, R-31, R-32, file 10 P4. This entry is the checklist (no separate document: doc tasks are skipped, 2026-12-02).
 
 | Item | Test (all pass; full suite 0 skipped) | Manual check (VM, after 17.2's live run) |

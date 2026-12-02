@@ -1,5 +1,5 @@
-"""Task 17.4 security/privacy checklist (file 11 Day 17, D-077): the tests for the rows older tests did not cover.
-D-077 lists every row with its test or manual check: signature rejection, gitleaks, hashing/masking in logs and prompts,
+"""Task 17.4 security/privacy checklist (file 11 Day 17, D-078): the tests for the rows older tests did not cover.
+D-078 lists every row with its test or manual check: signature rejection, gitleaks, hashing/masking in logs and prompts,
 consent/STOP, real-user flag, injection test set."""
 import json
 import logging
