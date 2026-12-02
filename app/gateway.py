@@ -14,12 +14,15 @@ Meta's numeric error code are surfaced (a Meta error message can echo the recipi
 """
 import hashlib
 import json
+import logging
 import mimetypes
 import os
 import socket
 import tempfile
 import urllib.error
 import urllib.request
+
+log = logging.getLogger(__name__)
 
 GRAPH_HOST = "https://graph.facebook.com"
 DEFAULT_VERSION = "v21.0"
@@ -187,6 +190,24 @@ def send_template(to: str, name: str, lang: str, components: list[dict] | None =
     if components:
         template["components"] = components
     return _wamid(_post({"messaging_product": "whatsapp", "to": to, "type": "template", "template": template}))
+
+
+def team_numbers() -> list[str]:
+    """TEAM_ALERT_NUMBERS (.env): comma-separated E.164 team phones for ops alerts (D-075, D-076)."""
+    return [n.strip() for n in os.environ.get("TEAM_ALERT_NUMBERS", "").split(",") if n.strip()]
+
+
+def notify_team(text: str) -> int:
+    """Best-effort ops text to every team number; returns how many accepted it, never raises. Meta delivers it only
+    inside that phone's 24 h window. Plain facts only: never a farmer's number, user_key, text or last_error."""
+    sent = 0
+    for n in team_numbers():
+        try:
+            send_text(n, text)
+            sent += 1
+        except Exception as e:  # 131047 outside the window, a bad body, …: logged (type only, no number), never raised
+            log.warning("team alert: a team number was not reached (%s)", type(e).__name__)
+    return sent
 
 
 def mark_read(message_id: str, typing: bool = True) -> dict:

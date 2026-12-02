@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 import psycopg
 
-from app import handlers
+from app import gateway, handlers
 
 log = logging.getLogger(__name__)
 
@@ -71,9 +71,11 @@ def claim(conn, lease: timedelta = LEASE) -> Job | None:
     return None
 
 
-def run_one(conn, handlers=HANDLERS, max_attempts: int = MAX_ATTEMPTS, backoff=backoff, lease: timedelta = LEASE) -> Job | None:
+def run_one(conn, handlers=HANDLERS, max_attempts: int = MAX_ATTEMPTS, backoff=backoff, lease: timedelta = LEASE,
+            on_dead=None) -> Job | None:
     """Claim and run one job, record the outcome, release the farmer lock. Returns the job, or None if none was runnable.
-    conn must be autocommit; handlers get the same connection."""
+    conn must be autocommit; handlers get the same connection. A dead-lettered job alerts the team, then on_dead(conn, job)
+    runs (the worker passes handlers.on_dead_turn: the farmer's fallback reply, task 17.1)."""
     job = claim(conn, lease)
     if job is None:
         return None
@@ -101,8 +103,15 @@ def run_one(conn, handlers=HANDLERS, max_attempts: int = MAX_ATTEMPTS, backoff=b
             log.warning("job %s (%s): attempt %s failed; retry in %s", job.id, job.kind, job.attempts, delay)
         else:
             conn.execute("UPDATE job SET status = 'dead', locked_until = NULL, last_error = %s WHERE id = %s", (error, job.id))
-            # no error text in logs (it can carry row data); alert + farmer fallback reply are task 17.1
+            # no error text in logs or the team alert (it can carry row data); 'dead' is committed (autocommit) before
+            # the hooks, which still run under the farmer lock (D-076)
             log.error("job %s (%s): dead-lettered after %s attempts", job.id, job.kind, job.attempts)
+            gateway.notify_team(f"MandiSaathi: job {job.id} ({job.kind}) dead-lettered")  # never raises
+            if on_dead is not None:
+                try:  # the farmer fallback reply; a failure here never re-queues the job or stops the worker
+                    on_dead(conn, job)
+                except Exception as e:
+                    log.error("job %s (%s): dead-letter hook failed (%s)", job.id, job.kind, type(e).__name__)
     finally:
         if job.user_key is not None:
             conn.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (job.user_key,))
@@ -116,7 +125,7 @@ def loop(stop: threading.Event):
         try:
             with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True, connect_timeout=5) as conn:
                 while not stop.is_set():
-                    if run_one(conn) is None:
+                    if run_one(conn, on_dead=handlers.on_dead_turn) is None:
                         stop.wait(POLL_S)
         except Exception as e:  # keep the thread alive; type only, messages can carry row data
             log.error("worker: %s; reconnecting in %s s", type(e).__name__, RECONNECT_S)
