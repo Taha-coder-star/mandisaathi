@@ -8,7 +8,7 @@
                                                  DB (DATABASE_URL, DEMO_AS_OF = the goldens' as_of), nothing sent
   python -m scripts.bench_b1 report              results/B1/README.md: every file 05 §5 criterion -> value, threshold, status
 
-Run #2 (task 17.2, D-077) reuses every step with `--out B2` (results/B2/), plus:
+Run #2 (task 17.2, D-079) reuses every step with `--out B2` (results/B2/), plus:
   e2e --llm --items data/bench2_probe.jsonl --tag probe   messages the rules leave OTHER, so the LLM completes them and
                                                  frames the answer: the grounding check (numbers outside a tool result)
   live --rows F --name live_llm.json             LLM-turn rows of the 17.2 phone session
@@ -625,7 +625,7 @@ def cmd_report() -> None:
         "# Benchmark run #2 (task 17.2)" if OUT.name == "B2" else "# Benchmark run #1 (task 15.3)",
         "",
         f"S-DEMO day {rules['day']}; e2e clock DEMO_AS_OF = {e2e and e2e['as_of']}. "
-        f"Method: {'D-071 + D-077' if OUT.name == 'B2' else 'D-071'}. Scripts: "
+        f"Method: {'D-071 + D-079' if OUT.name == 'B2' else 'D-071'}. Scripts: "
         "`scripts/bench_b1.py` (rules, multiturn, llm, e2e, report), `scripts/stt_bench.py` (voice, phase 2), "
         "`scripts/score_parser.py`. Thresholds: file 05 §5 = file 10 §6. Synthetic benchmark, demo data (synthetic).",
         "",

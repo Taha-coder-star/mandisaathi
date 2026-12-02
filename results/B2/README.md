@@ -1,6 +1,6 @@
 # Benchmark run #2 (task 17.2)
 
-S-DEMO day 2026-12-11; e2e clock DEMO_AS_OF = 2026-12-12T10:00+05:00. Method: D-071 + D-077. Scripts: `scripts/bench_b1.py` (rules, multiturn, llm, e2e, report), `scripts/stt_bench.py` (voice, phase 2), `scripts/score_parser.py`. Thresholds: file 05 §5 = file 10 §6. Synthetic benchmark, demo data (synthetic).
+S-DEMO day 2026-12-11; e2e clock DEMO_AS_OF = 2026-12-12T10:00+05:00. Method: D-071 + D-079. Scripts: `scripts/bench_b1.py` (rules, multiturn, llm, e2e, report), `scripts/stt_bench.py` (voice, phase 2), `scripts/score_parser.py`. Thresholds: file 05 §5 = file 10 §6. Synthetic benchmark, demo data (synthetic).
 
 **In-sample caveat.** The rule parser and the follow-up engine were developed against these very items (7.1, 9.4, 14.2, D-070), so the rule numbers are in-sample, not an estimate of accuracy on new farmer messages. The LLM arm is not tuned on them.
 

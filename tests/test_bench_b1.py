@@ -108,7 +108,7 @@ def test_live_latency_from_vm_rows():
     assert out["text"]["n"] == 2 and out["text"]["max_s"] == 4.0
 
 
-# --- 17.2: run #2 additions (D-077) -------------------------------------------------------------------------------------
+# --- 17.2: run #2 additions (D-079) -------------------------------------------------------------------------------------
 def test_probe_items_are_left_other_by_the_rules():
     """The grounding probe only works if the rules cannot answer it, so the LLM completes and frames the reply."""
     from mandi.parse import parse
