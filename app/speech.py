@@ -28,6 +28,7 @@ import numpy as np
 import soundfile as sf
 
 from app import gateway
+from app.privacy import real_user_mode
 from mandi import gazetteer
 
 log = logging.getLogger(__name__)
@@ -198,12 +199,13 @@ def transcribe(path: str) -> tuple[str | None, dict]:
     model = os.environ.get("GEMINI_MODEL") or GEMINI_DEFAULT
     chain = [("scribe", SCRIBE_MODEL, "ELEVENLABS_API_KEY", lambda k: scribe(send, k)),
              ("gemini", model, "GEMINI_API_KEY", lambda k: gemini(send, k, model))]
+    real = real_user_mode()  # R-23: no free-tier STT for real farmers; the note gets "likh kar bhej dein"
     try:
         for provider, model_id, env, call in chain:
             attempt = {"provider": provider, "model": model_id}
             meta["attempts"].append(attempt)
-            if not (key := os.environ.get(env)):
-                attempt["outcome"] = "no_key"
+            if real or not (key := os.environ.get(env)):
+                attempt["outcome"] = "real_user_mode" if real else "no_key"
                 continue
             t0 = time.monotonic()
             try:

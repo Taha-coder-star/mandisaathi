@@ -5,6 +5,7 @@ import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
+from app import ingest
 from app.web import app
 
 SECRET = "test-app-secret"
@@ -59,7 +60,8 @@ def test_signed_post_accepted(client):
     {"X-Hub-Signature-256": sign(BODY)[7:]},               # missing sha256= prefix
     {"X-Hub-Signature-256": "sha256=zz"},
 ])
-def test_bad_post_rejected(client, headers):
+def test_bad_post_rejected(client, headers, monkeypatch):
+    monkeypatch.setattr(ingest, "events", lambda *a: pytest.fail("an unsigned body was parsed"))  # 401, never processed
     assert post(client, headers).status_code == 401
 
 

@@ -1,4 +1,6 @@
 """Privacy policy page (Meta requires a public URL before the app can go Live). Source: plan3 file 07 §3, D16."""
+import os
+
 PRIVACY_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MandiSaathi - Privacy Policy</title>
@@ -33,3 +35,9 @@ counts of question types remain. Visible to the project team.</li>
 <p>Reach the team through the supervisor of the MandiSaathi project at FAST-NUCES.</p>
 </body></html>
 """
+
+
+def real_user_mode() -> bool:
+    """File 09 R-23 / file 07 §3: real farmers' messages never reach a free-tier vendor. On = no LLM turn and no STT
+    (rule path; voice notes get "likh kar bhej dein"). Off in FYP-I: the demo number serves team phones only (17.4)."""
+    return os.environ.get("REAL_USER_MODE", "").strip().lower() in ("1", "true", "on", "yes")

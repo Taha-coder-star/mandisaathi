@@ -14,6 +14,8 @@ from app import ingest
 from app.privacy import PRIVACY_HTML
 
 log = logging.getLogger(__name__)
+# uvicorn's access log prints the query string, and Meta's subscribe handshake carries WA_VERIFY_TOKEN (17.4)
+logging.getLogger("uvicorn.access").addFilter(lambda r: "verify_token" not in r.getMessage())
 app = FastAPI(title="MandiSaathi")
 
 

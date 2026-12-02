@@ -18,6 +18,10 @@ on:
       - "pyproject.toml"
       - ".github/workflows/results.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   results:
     runs-on: ubuntu-latest
@@ -26,6 +30,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints/results.txt
       - run: pip install -e ".[ml]" -c constraints/results.txt
       - run: make results
       - run: sha256sum results/*.csv results/*.md
