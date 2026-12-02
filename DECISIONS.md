@@ -1118,3 +1118,23 @@ File 11 Day 18, task 18.2 (dep 17.5 = D-080; CRIT): "Demo environment freeze: re
 - The release tag guard in the 18.2 handoff (D-081) moves to 74abc27.
 - M5's live re-run (D-080) runs on the new main.
 - Gemini returned HTTP 503 from the laptop on 3 Dec. If live LLM turns stay unreliable, the rule-only demo (cut 8, D-079) is the owner's call.
+
+## D-083 · 2026-12-03 · Taha · CONFIRMED (owner decision: live LLM-turn latency deferred to after the 7 Dec evaluation / FYP-II)
+
+D-079 (17.2) left the live latency of LLM turns owed: file 10 §6 asks for text p50 ≤ 4 s and p90 ≤ 7 s, and the laptop sim gave p90 9.0 s.
+
+**Two live attempts on the VM, 2–3 Dec, measured only the rule path:**
+- Attempt 1 hit the bug D-082 fixed.
+- Attempt 2 replied correctly to all 12 bare probe messages, but `template_only`, p50 about 2.6 s. The stored question was not emptied in time, so each message was a 14.2 follow-up.
+- `message_log` on the VM has 0 LLM-framed replies.
+
+**Decision (owner, 3 Dec):** the owner checked every reply by hand and they were right. The live LLM-latency measurement is not repeated before the evaluation. It is done after 7 Dec or at the start of FYP-II with `handoffs/2026-12-02_17.2_live_llm_latency.md`: the stored question is emptied before each message (a 1 s `UPDATE query_state SET state = '{}'` loop on the VM), and the session counts only rows whose `used` column is `llm`.
+
+**Why it doesn't block the demo:**
+- Since D-082, every scripted scenario message and the common rate and where-to-sell phrasings take the rule path, about 2.4–3.0 s live (rows on 2 Dec 20:02–20:06 UTC).
+- Scenario 5d is the only LLM turn in the script, and it passed live (D-074).
+- If the LLM is slow or down on the day, cut 8 (rule-only) stays available (D-079).
+
+**Rubric scores** (D-079's other owed item) move to the same time.
+
+**Stays open for FYP-II:** the live LLM-turn p50/p90 against file 10 §6, and a check that the VM can reach Gemini (the worker has never logged an LLM-framed reply).
