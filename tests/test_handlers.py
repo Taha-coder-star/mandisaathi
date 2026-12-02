@@ -1046,3 +1046,22 @@ def test_a_bare_andaza_after_an_answer_asks_only_the_horizon(mandi_db, gw, monke
     handlers.handle_turn(conn, seed_turn(conn, "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?"))
     handlers.handle_turn(conn, seed_turn(conn, "aur andaza?"))
     assert gw.sends[-1][1] == render.clarify("horizon", "ru").text
+
+
+# --- 16.2 (D-074): scenario 5b without an intent word, LLM configured ----------------------------------------------------
+
+def test_scenario_5b_uncovered_place_gets_the_coverage_reply_and_no_llm_turn(conn, gw, monkeypatch):
+    llm = FakeGemini(monkeypatch)  # an empty script: any LLM call would fail the test
+    handlers.handle_turn(conn, seed_turn(conn, "Hyderabad mein pyaz?"))
+    assert gw.sends == [(NUMBER, render.out_of_coverage("ru").text)] and llm.reqs == []
+    assert not re.search(r"\d", gw.sends[0][1])
+
+
+def test_an_uncovered_follow_up_keeps_the_stored_question(mandi_db, gw):
+    """D-074 review: "aur kapas?" after an F2 list gets the coverage reply and must not turn the stored WHERE_TO_SELL into
+    PRICE_NOW (the promotion is the parse's, not a word the farmer said), so "aur tamatar?" is still a list."""
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Mere paas 50 mann pyaz hai Okara mein, kahan bechoon?"))
+    handlers.handle_turn(mandi_db, seed_turn(mandi_db, "aur kapas?"))
+    assert gw.sends[-1] == (NUMBER, render.out_of_coverage("ru").text)
+    state = mandi_db.execute("SELECT state FROM query_state WHERE user_key = 'US.F'").fetchone()[0]
+    assert state["intent"]["value"] == "WHERE_TO_SELL" and state["crop"]["value"] == "ONION"

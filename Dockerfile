@@ -20,6 +20,8 @@ COPY models ./models
 COPY params/ps_v1.yaml ./params/ps_v1.yaml
 COPY scripts/make_synthetic.py ./scripts/make_synthetic.py
 COPY scripts/check_demo_coverage.py ./scripts/check_demo_coverage.py
+# scenario 4 trigger (16.1, D-072): sh scripts/demo_trigger_alert.sh runs it in the batch container
+COPY scripts/demo_trigger_alert.py ./scripts/demo_trigger_alert.py
 RUN pip install ".[ml]" && useradd --system --no-create-home mandi
 
 USER mandi

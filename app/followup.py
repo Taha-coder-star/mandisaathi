@@ -16,7 +16,13 @@ Rules (file 06 §4.1, SPEC §2.4):
 - "nahi" / "no" first → op correct; "bhi" / "also" with a place → op add: PRICE_NOW / FORECAST answer one block per mandi,
   WHERE_TO_SELL the added mandi's detail card (D-064 Q6);
 - a bori without weight is stored with value_kg null (F2 waits, the caller asks [50 kg][100 kg][Doosra]); while that
-  question is open (`bori_open`), a bare weight ("50 kg", "60") is the bag weight.
+  question is open (`bori_open`), a bare weight ("50 kg", "60") is the bag weight;
+- an alert with its own number but no crop or mandi ("agar 2400 se upar chala jaye to message karna",
+  "isay 1500 se neeche kar do") takes them from the stored question (D-073): alert_action SET_THRESHOLD after an alert
+  question when both come from it, SUBSCRIBE otherwise (after another question, or with a crop / mandi switch). The
+  caller asks the usual opt-in question, and alerts.subscribe replaces the old number. An alert needs its own number: a
+  message without one ("aur aloo?" after an alert) is not an alert follow-up, and neither is one with a position; "bhi"
+  with a mandi is that mandi only (no place add for alerts).
 """
 from datetime import datetime
 from typing import NamedTuple
@@ -44,7 +50,7 @@ _WALI = _n("wali", "wala", "wale", "vali", "vala", "one", "والی", "والا"
 _MANDI = _n("mandi", "منڈی")
 _NO = _n("nahi", "nahin", "nhi", "nai", "no", "نہیں")
 _ALSO = _n("bhi", "also", "too", "بھی")
-TOOL_INTENTS = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK")  # ALERT follow-ups come with 16.1
+TOOL_INTENTS = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK")  # ALERT follow-ups: only with their own number
 BAG_KG = (1, 200)  # a plausible bag weight in kg; anything else is not read as the answer to the bori question
 
 
@@ -120,13 +126,17 @@ def _value(state: dict, slot: str):
 
 
 def merge(intent: str | None, slots: dict, state: dict, text: str, now: datetime, *, ref: Ref | None = None,
-          ref_mandi: str | None = None, bori_open: bool = False) -> Followup | None:
+          ref_mandi: str | None = None, bori_open: bool = False, direction: str | None = None,
+          threshold: int | None = None) -> Followup | None:
     """The turn as a follow-up of the stored question, or None (not one: the caller answers the parse as it is).
     intent: the message's own intent word (None when the parser found none); slots: its parse slots (parse shape);
-    text: the whole message (for "nahi" / "bhi" / a bag weight); ref + ref_mandi: a position the caller resolved."""
+    text: the whole message (for "nahi" / "bhi" / a bag weight); ref + ref_mandi: a position the caller resolved;
+    direction + threshold: an ALERT message's own (the parse's set_alert args, else None)."""
     stored = _value(state, "intent")
-    if stored is None or isinstance(slots["crop"], list) or intent in ("HELP", "STOP", "ALERT"):
+    if stored is None or isinstance(slots["crop"], list) or intent in ("HELP", "STOP"):
         return None
+    if intent == "ALERT" and (ref is not None or threshold is None or direction is None):
+        return None  # an alert follow-up carries its own number and direction; a position is not read for alerts
     crops = read_gazetteer()["crops"]
     if (slots["crop"] and slots["crop"]["id"] not in crops) or (slots["place"] or {}).get("status") == "OUT_OF_COVERAGE":
         return None  # out of coverage / unknown crop: the normal reply says so
@@ -134,7 +144,7 @@ def merge(intent: str | None, slots: dict, state: dict, text: str, now: datetime
     old_q = _value(state, "quantity") or {}
     bori_open = bori_open and old_q.get("unit") == "BORI" and old_q.get("value_kg") is None
     bag = bag_weight(text) if bori_open and intent is None and ref is None else None
-    if not (ref or bag or any(slots.values()) or intent in TOOL_INTENTS):
+    if not (ref or bag or any(slots.values()) or intent in (*TOOL_INTENTS, "ALERT")):
         return None  # "theek hai", "shukriya": nothing to follow up ("aur andaza?", "rate?" are: the stored question, D-070)
     msg_crop = [slots["crop"]["id"]] if slots["crop"] else []
     if intent is not None and not (ref or add) and msg_crop and _clarify(
@@ -148,16 +158,18 @@ def merge(intent: str | None, slots: dict, state: dict, text: str, now: datetime
     else:
         tool_intent = intent or stored
     ti = "WHERE_TO_SELL" if tool_intent == "DETAIL" else tool_intent
-    if ti not in TOOL_INTENTS:
+    if ti not in TOOL_INTENTS and not (ti == "ALERT" and intent == "ALERT"):
         return None
 
     patches, op = [], "correct" if correct else "set"
-    if intent is not None and ref is None:
+    if intent is not None and ref is None and not (intent == "ALERT" and stored == "ALERT"):  # a new number: no patch
         patches.append({"slot": "intent", "op": "set", "raw": None, "value": intent})
     if slots["crop"]:
         patches.append({"slot": "crop", "op": op, "raw": slots["crop"]["raw"], "value": slots["crop"]["id"]})
     place = slots["place"]
     added = None
+    if ti == "ALERT":
+        add = False  # "Lahore mein bhi … batana": an alert is on the mandi named, never on the stored one too (D-073)
     if ref is None and place and place["status"] == "RESOLVED":
         mandis = list(resolve_place(place["raw"]).mandi_ids) or [place["canonical"]]
         role = "ORIGIN" if ti == "WHERE_TO_SELL" else "MANDI"
@@ -183,8 +195,9 @@ def merge(intent: str | None, slots: dict, state: dict, text: str, now: datetime
         p_slot = {"raw": ref.raw, "canonical": ref_mandi, "status": "RESOLVED", "role": "MANDI"}
     elif ref is None and place and place["status"] != "RESOLVED":
         p_slot = place  # an ambiguous / unknown place in this message: the parser's question asks about it
-    elif pl:
-        p_slot = {"raw": after["place"]["raw"], "canonical": pl["canonical"], "status": "RESOLVED", "role": pl["role"]}
+    elif pl:  # an alert watches the stored place as a mandi, whatever its role was (an F2 origin is a mandi too)
+        role = "MANDI" if ti == "ALERT" else pl["role"]
+        p_slot = {"raw": after["place"]["raw"], "canonical": pl["canonical"], "status": "RESOLVED", "role": role}
     else:
         p_slot = None
     s = {"crop": {"raw": after["crop"]["raw"], "id": crop_id} if crop_id else None, "place": p_slot,
@@ -192,7 +205,7 @@ def merge(intent: str | None, slots: dict, state: dict, text: str, now: datetime
          "horizon": h if h and h["kind"] == "AMBIGUOUS" else _value(after, "horizon")}
     crop_ids = [crop_id] if crop_id else []
     clarify = _clarify(ti, crop_ids, s["place"], s["quantity"], s["horizon"])
-    tool = None if clarify else _tool(ti, crop_ids, s["place"], s["quantity"], s["horizon"], None, None)
+    tool = None if clarify else _tool(ti, crop_ids, s["place"], s["quantity"], s["horizon"], direction, threshold)
     if tool is not None:
         if tool_intent == "DETAIL" or (added and ti == "WHERE_TO_SELL"):
             tool = {**tool, "args": {**tool["args"], "mandi": ref_mandi if ref else added}}
@@ -200,4 +213,7 @@ def merge(intent: str | None, slots: dict, state: dict, text: str, now: datetime
             tool = [{**tool, "args": {**tool["args"], "mandi": m}} for m in pl["mandi_ids"]]
     parsed = {"intent": ti, "slots": s, "tool": tool, "outcome": "CLARIFY" if clarify else "ANSWER",
               "clarify_slot": clarify}
+    if ti == "ALERT":
+        # a new number for the same alert; a switched crop or mandi is a new subscription (alerts.subscribe keys on them)
+        parsed["alert_action"] = "SET_THRESHOLD" if stored == "ALERT" and not (slots["crop"] or slots["place"]) else "SUBSCRIBE"
     return Followup(parsed, patches, bori)

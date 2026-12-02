@@ -262,11 +262,28 @@ def parse(text: str, now: date | None = None, default_intent: str | None = None)
     x = _extract(text, now)
     if x["intent"] == "OTHER" and default_intent:
         x["intent"] = default_intent
+    elif x["intent"] == "OTHER" and _names_uncovered(x):
+        # "Hyderabad mein pyaz?" (file 10 sc. 5b, D-074): no intent word, but an out-of-coverage place or crop. Read as a
+        # price question (as the benchmark labels T-OOS-01/02), so it ends OUT_OF_COVERAGE: the fixed "Abhi sirf Punjab…"
+        # reply, no LLM turn. A covered bare question ("Lahore mein pyaz?") stays OTHER (the LLM may route it).
+        x["intent"] = "PRICE_NOW"
     if x["intent"] in ("HELP", "OTHER"):  # these carry no slots in gold
         outcome = "OUT_OF_SCOPE" if x["intent"] == "OTHER" else "ANSWER"
         return {"intent": x["intent"], "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
                 "tool": None, "outcome": outcome, "clarify_slot": None}
     return _finish(**x)
+
+
+def has_intent_word(texts: list[str]) -> bool:
+    """Whether any text has an intent word of its own. Follow-ups (14.2) need this, not the parse's intent: a bare
+    out-of-coverage message is promoted to PRICE_NOW (D-074), which must not replace a stored question's intent."""
+    return any(_extract(t, None)["intent"] != "OTHER" for t in texts)
+
+
+def _names_uncovered(x: dict) -> bool:
+    """The message names a place or a crop the bot does not cover (resolver status OUT_OF_COVERAGE)."""
+    return (x["place_hit"] is not None and x["place_hit"][1].status == "OUT_OF_COVERAGE") or any(
+        r.status == "OUT_OF_COVERAGE" for _raw, r, _i in x["crop_hits"])
 
 
 def _extract(text: str, now: date | None) -> dict:
@@ -291,6 +308,17 @@ def _extract(text: str, now: date | None) -> dict:
     threshold = _threshold(words, _ABOVE | _BELOW) if intent == "ALERT" else None
     return {"intent": intent, "crop_hits": crop_hits, "place_hit": place_hit, "marker": marker, "quantity": quantity,
             "horizon": horizon, "direction": direction, "threshold": threshold}
+
+
+def alert_terms(texts: list[str]) -> tuple[str | None, int | None]:
+    """(direction, threshold) of the last text that reads as an alert (a direction word and a number), else (None, None).
+    For alert follow-ups (D-073: "agar 2400 se upar chala jaye to message karna" takes crop and mandi from the stored question), whose
+    parse asks the crop and so carries no set_alert args. The parse shape itself is unchanged (frozen benchmark, D-046)."""
+    for t in reversed(texts):
+        x = _extract(t, None)
+        if x["intent"] == "ALERT" and x["threshold"] is not None:
+            return x["direction"], x["threshold"]
+    return None, None
 
 
 BURST_SLOTS = ("crop", "place", "quantity", "horizon")
