@@ -267,17 +267,19 @@ def _calls(parsed: dict) -> list[dict]:
     return [] if t is None else t if isinstance(t, list) else [t]
 
 
-def _answer(conn, intent: str, a: dict, lang: str, now: datetime) -> tuple[render.Reply, set[str], dict | None]:
-    """One tool call -> (reply, place ids it names, the F2 payload or None)."""
+def _answer(conn, intent: str, a: dict, lang: str, now: datetime) -> tuple[render.Reply, set[str], dict | None, str | None]:
+    """One tool call -> (reply, place ids it names, the F2 payload or None, the run its forecast numbers came from or None)."""
     if intent == "PRICE_NOW":
-        return render.price(prices.price_now(conn, a["crop"], a["mandi"], now), lang, a["crop"], a["mandi"]), {a["mandi"]}, None
+        return (render.price(prices.price_now(conn, a["crop"], a["mandi"], now), lang, a["crop"], a["mandi"]), {a["mandi"]},
+                None, None)
     if intent == "FORECAST":
         if a["h"] not in HORIZONS:  # "agle 30 din": the run has h = 1..7 only, so ask rather than answer another horizon
-            return render.clarify("horizon", lang), set(), None
+            return render.clarify("horizon", lang), set(), None, None
         f = forecast.get_forecast(conn, a["crop"], a["mandi"], a["h"])
-        reply = render.forecast(f, lang) if f else render.no_forecast(
-            prices.price_now(conn, a["crop"], a["mandi"], now), lang, a["crop"], a["mandi"])
-        return reply, {a["mandi"]}, None
+        if f is None:
+            return render.no_forecast(prices.price_now(conn, a["crop"], a["mandi"], now), lang, a["crop"], a["mandi"]), {
+                a["mandi"]}, None, None
+        return render.forecast(f, lang), {a["mandi"]}, None, f["run_id"]
     crop, origin = a["crop"], a["origin"]  # WHERE_TO_SELL
     ll = conn.execute("SELECT lat, lon FROM place WHERE place_id = %s", (origin,)).fetchone()
     km = distance.candidates(conn, crop, origin, ll) if ll else {}  # OSRM failure: those mandis are not candidates (logged)
@@ -286,12 +288,14 @@ def _answer(conn, intent: str, a: dict, lang: str, now: datetime) -> tuple[rende
         k = km.get(m)
         fc = fcs.get((m, f2.delay_days(float(k)))) if k is not None else None
         d = f2.detail(crop, origin, m, a["quantity_kg"] / f2.MANN_KG, k, fc, run) if fc else None
-        return (render.f2_detail(d, lang) if d else render.not_candidate(crop, origin, m, lang)), {origin, m}, None
+        if d is None:
+            return render.not_candidate(crop, origin, m, lang), {origin, m}, None, None
+        return render.f2_detail(d, lang), {origin, m}, None, run
     w = f2.where_to_sell(crop, origin, a["quantity_kg"] / f2.MANN_KG, km, fcs, run) if km else None
     if w is None:
         log.info("F2 %s from %s: no candidate (%d with road km)", crop, origin, len(km))
-        return render.no_mandi(crop, origin, lang), {origin}, None
-    return render.where_to_sell(w, lang), {origin, w["nearest_id"], *(r["mandi_id"] for r in w["rows"])}, w
+        return render.no_mandi(crop, origin, lang), {origin}, None, None
+    return render.where_to_sell(w, lang), {origin, w["nearest_id"], *(r["mandi_id"] for r in w["rows"])}, w, run
 
 
 def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, set[str], dict | None]:
@@ -313,9 +317,12 @@ def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, 
         return render.help_text(lang), set(), None
     if intent in ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL"):
         res = [_answer(conn, intent, c["args"], lang, now) for c in _calls(parsed)]
-        replies = [r for r, _, _ in res]
-        return (replies[0] if len(replies) == 1 else render.join(replies)), set().union(*(a for _, a, _ in res)), next(
-            (w for _, _, w in res if w), None)
+        replies = [r for r, _, _, _ in res]
+        reply = replies[0] if len(replies) == 1 else render.join(replies)
+        run = next((r for _, _, _, r in res if r), None)  # one current run for every block of the turn
+        if forecast.run_stale(run, now):  # 16.3 (D-075): a failed / skipped batch day; the line once, under all blocks
+            reply = render.stale_run(reply, forecast.run_day(run), lang)
+        return reply, set().union(*(a for _, a, _, _ in res)), next((w for _, _, w, _ in res if w), None)
     return render.unknown(lang), set(), None  # OUTLOOK: FYP-II; an ALERT without a number (opt-in: _text_turn, 15.2)
 
 
