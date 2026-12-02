@@ -4,10 +4,28 @@ Only series with an eligible_f1 series_coverage row (WINDOW_DAYS) AND rows in th
 are answered; otherwise the caller says "andaza nahi" with the latest rate. A run's rows: target_date = issue_date + h - 1,
 trading days only. Shared by app.handlers and, later, the golden answers (scripts/expected_answers.py).
 """
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 from mandi.batch import current_run
-from mandi.price import WINDOW_DAYS
+from mandi.price import PKT, WINDOW_DAYS
+
+RUN_BY = timedelta(hours=10)  # NFR-4 (file 01): the daily run finishes before 10:00 PKT; earlier, yesterday's run is due
+STALE_RUN_DAYS = 2  # the batch runs every calendar day (D-065): a newest run 2+ days behind means a day failed / was skipped
+
+
+def run_day(run_id: str) -> date:
+    """The market day a run loaded: R-YYYYMMDD (mandi.batch.run_id)."""
+    return datetime.strptime(run_id, "R-%Y%m%d").date()
+
+
+def run_stale(run_id: str | None, as_of: datetime) -> bool:
+    """The current run is older than the batch schedule allows (16.3, D-075; file 09 R-28: "batch failure keeps the last
+    run current and marks it stale in replies"). Normal: run R-D answers from D+1 (cut-off 10:00 PKT, NFR-4) until the
+    run of D+1 is due at 10:00 on D+2. No run at all is not 'stale': the reply is already "andaza nahi"."""
+    if run_id is None:
+        return False
+    due = (as_of.astimezone(PKT) - RUN_BY).date()  # the latest calendar day whose next-day run must be done by now
+    return (due - run_day(run_id)).days >= STALE_RUN_DAYS
 
 _GATED = ("SELECT f.mandi_id, f.issue_date, f.target_date, f.p10, f.p50, f.p90, f.reasons FROM forecast f"
           " JOIN series_coverage s ON s.crop_id = f.crop_id AND s.mandi_id = f.mandi_id AND s.eligible_f1"

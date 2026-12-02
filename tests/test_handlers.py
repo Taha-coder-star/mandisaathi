@@ -63,6 +63,14 @@ def gw(monkeypatch):
     return StubGateway(monkeypatch)
 
 
+@pytest.fixture(autouse=True)
+def runs_are_current(monkeypatch):
+    """These tests seed forecast runs with fixed past dates and answer at the wall clock, so by the 16.3 rule every run
+    would be stale; they test other things. The stale-run line itself is tested in tests/test_freshness.py (D-075)."""
+    from mandi import forecast
+    monkeypatch.setattr(forecast, "run_stale", lambda run, as_of: False)
+
+
 _n = iter(range(1, 10_000))
 
 

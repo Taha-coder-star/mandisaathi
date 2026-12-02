@@ -19,6 +19,7 @@ TABLES = {
     "query_patch_log", "answer_shown", "pending_clarification",
     "message_log",
     "subscription", "alert_event",  # 008 (task 15.2, D-068)
+    "ops_alarm",  # 009 (task 16.3, D-075)
 }
 ALL = sorted(p.stem for p in MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql"))
 

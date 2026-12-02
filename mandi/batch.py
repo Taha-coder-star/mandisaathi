@@ -176,6 +176,23 @@ def run(conn, day: date, spec: dict, model, log=print) -> dict:
     return out
 
 
+def _freshness(conn, day: date) -> None:
+    """After every run (16.3, D-075): the freshness check, and the team alarm when STALE / FAILED. Never fails the run.
+    Skipped for a back-fill (a batch day more than alerts.MAX_LAG_DAYS before the data clock, like the alerts step): a
+    bulk reload of old days (the S-DEMO re-date) would otherwise alarm on every early day."""
+    from mandi import alerts, freshness, price
+    as_of = price.clock()
+    if not 0 <= (as_of.date() - day).days <= alerts.MAX_LAG_DAYS:
+        print(f"batch: freshness check skipped, {day} is a back-fill day for the data clock {as_of.date()}", flush=True)
+        return
+    try:
+        res = freshness.check(conn, as_of)
+        freshness.report(res, log=lambda s: print(f"batch: {s}", flush=True))
+        freshness.alarm(conn, res, log=lambda s: print(f"batch: {s}", flush=True))
+    except Exception as e:  # the alarm is a side channel: the run's own result and exit code stand
+        print(f"batch: freshness check failed: {type(e).__name__}", file=sys.stderr)
+
+
 def record_failure(conn, day: date) -> None:
     conn.execute("INSERT INTO data_health (run_date, source, rows_loaded, rows_rejected, latest_market_date, status)"
                  " VALUES (%s, %s, 0, 0, (SELECT max(market_date) FROM price_obs WHERE source = %s), %s)",
@@ -223,6 +240,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as e:
             record_failure(conn, a.day)
             print(f"batch: FAILED for {a.day}: {type(e).__name__}: {e}; the previous run stays current", file=sys.stderr)
+            _freshness(conn, a.day)
             return 1  # RFC §14: a failed run skips that day's alerts
         # 7. alerts (C14, task 15.2, D-068): after a successful (or already done) run, on the rates published by the data
         # clock (DEMO_AS_OF for S-DEMO, D-065); a re-run of the same day adds no second alert (alert_event UNIQUE per day)
@@ -232,6 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as e:
             print(f"batch: alerts FAILED for {a.day}: {type(e).__name__}: {e}; the run itself is kept", file=sys.stderr)
             return 1
+        _freshness(conn, a.day)  # after the alerts: slow team sends never delay the farmers' alerts
         if out.get("errors"):  # the other subscriptions were evaluated; exit 1 so the failure is seen
             print(f"batch: alerts for {a.day}: {out['errors']} subscription(s) failed; the run itself is kept", file=sys.stderr)
             return 1

@@ -163,6 +163,16 @@ def forecast(f: dict, lang: str) -> Reply:
     return _reply(f"{text} · {SYNTH}", _buttons("f1", lang))
 
 
+def stale_run(r: Reply, run_day: date, lang: str) -> Reply:
+    """16.3 (D-075, file 09 R-28): a forecast / F2 reply from a run older than the schedule (a failed or skipped batch day)
+    says so, with the last day of data it uses. The reply itself is unchanged above this line."""
+    d = day(run_day, lang)
+    line = {"ru": f"Naya data nahi aaya; ye andaza {d} tak ke data par hai.",
+            "en": f"No new data; this estimate uses data up to {d}.",
+            "ur": f"نیا ڈیٹا نہیں آیا؛ یہ اندازہ {d} تک کے ڈیٹا پر ہے۔"}[lang]
+    return Reply(f"{r.text}\n{line}", r.buttons)
+
+
 def no_forecast(p, lang: str, crop_id: str, mandi_id: str) -> Reply:
     """Coverage gate closed (scenario 5e): 'data kaafi nahi' + the latest rate with its date (or the no-rate line)."""
     head = {"ru": "Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:",
