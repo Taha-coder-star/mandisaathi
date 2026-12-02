@@ -49,7 +49,7 @@ def test_turn_calls_a_stub_tool_then_answers_from_code(monkeypatch):
     stub = {"resolve_place": lambda raw: seen.append(raw) or {"status": "RESOLVED", "candidates": ["LAHORE"]}}
     http = FakeGemini(monkeypatch, fc("resolve_place", raw="lahore"),
                       fc("update_query", intent="PRICE_NOW", crop="pyaz", place="lahore"))
-    t = run("lahore pyaz kitne ka", tools=stub)
+    t = run("lahore pyaz", tools=stub)
     assert seen == ["lahore"]
     assert t.parsed["tool"] == {"name": "price_now", "args": {"crop": "ONION", "mandi": "LAHORE"}}
     assert t.trace == {"used": "llm", "calls": ["resolve_place", "update_query"]}
@@ -90,7 +90,7 @@ def test_forced_timeout_falls_back_to_the_rule_parse(monkeypatch):
 
 def test_timeout_without_a_rule_intent_gives_the_retry_reply(monkeypatch):
     FakeGemini(monkeypatch, urllib.error.URLError(TimeoutError()))
-    t = run("lahore pyaz kitne ka")
+    t = run("lahore pyaz")
     assert t.parsed is None and t.trace["error"] == "timeout"
 
 
@@ -144,7 +144,7 @@ def test_clean_parse_and_no_key_never_call_the_model(monkeypatch):
 def test_framing_goes_through_compose_and_its_validator(monkeypatch):
     http = FakeGemini(monkeypatch, fc("update_query", intent="PRICE_NOW", crop="pyaz", place="lahore"),
                       text("Main do minute mein bataata hoon."), text("Main AI madadgaar hoon, ye raha rate."))
-    t = run("lahore pyaz kitne ka")
+    t = run("lahore pyaz")
     facts = render.unknown("ru")
     reply, v = render.compose(facts, t.framer(facts), set())
     assert reply.text == f"Main AI madadgaar hoon, ye raha rate.\n{facts.text}"
