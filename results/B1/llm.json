@@ -1,0 +1,105 @@
+{
+  "day": "2026-12-11",
+  "model": "gemini-flash-lite-latest",
+  "reps": 3,
+  "per_rep": {
+    "1": {
+      "intent accuracy (text)": 82.5,
+      "intent accuracy (all)": 85.71428571428571,
+      "critical-slot exact match (text)": 95.0,
+      "critical-slot exact match (voice)": 93.33333333333333,
+      "clarification asked on AMB": 100.0,
+      "unnecessary clarifications on clear items": 8.064516129032258,
+      "out-of-scope requests redirected": 100.0,
+      "correct tool": 84.48275862068965,
+      "n": 70,
+      "failed": 0,
+      "turn_budget": 0,
+      "rate_limited": 0,
+      "retried": 4
+    },
+    "2": {
+      "intent accuracy (text)": 80.0,
+      "intent accuracy (all)": 84.28571428571429,
+      "critical-slot exact match (text)": 92.5,
+      "critical-slot exact match (voice)": 96.66666666666667,
+      "clarification asked on AMB": 100.0,
+      "unnecessary clarifications on clear items": 9.67741935483871,
+      "out-of-scope requests redirected": 100.0,
+      "correct tool": 81.03448275862068,
+      "n": 70,
+      "failed": 0,
+      "turn_budget": 0,
+      "rate_limited": 0,
+      "retried": 5
+    },
+    "3": {
+      "intent accuracy (text)": 80.0,
+      "intent accuracy (all)": 84.28571428571429,
+      "critical-slot exact match (text)": 95.0,
+      "critical-slot exact match (voice)": 96.66666666666667,
+      "clarification asked on AMB": 87.5,
+      "unnecessary clarifications on clear items": 6.451612903225806,
+      "out-of-scope requests redirected": 100.0,
+      "correct tool": 84.48275862068965,
+      "n": 70,
+      "failed": 0,
+      "turn_budget": 0,
+      "rate_limited": 0,
+      "retried": 1
+    }
+  },
+  "agg": {
+    "intent accuracy (text)": {
+      "mean": 80.8,
+      "worst": 80.0
+    },
+    "intent accuracy (all)": {
+      "mean": 84.8,
+      "worst": 84.28571428571429
+    },
+    "critical-slot exact match (text)": {
+      "mean": 94.2,
+      "worst": 92.5
+    },
+    "critical-slot exact match (voice)": {
+      "mean": 95.6,
+      "worst": 93.33333333333333
+    },
+    "clarification asked on AMB": {
+      "mean": 95.8,
+      "worst": 87.5
+    },
+    "unnecessary clarifications on clear items": {
+      "mean": 8.1,
+      "worst": 9.67741935483871
+    },
+    "out-of-scope requests redirected": {
+      "mean": 100.0,
+      "worst": 100.0
+    },
+    "correct tool": {
+      "mean": 83.3,
+      "worst": 81.03448275862068
+    },
+    "failed": {
+      "mean": 0,
+      "worst": 0
+    },
+    "turn_budget": {
+      "mean": 0,
+      "worst": 0
+    },
+    "rate_limited": {
+      "mean": 0,
+      "worst": 0
+    },
+    "retried": {
+      "mean": 3.3,
+      "worst": 5
+    }
+  },
+  "ms_p50": 1312.5,
+  "ms_p90": 2297.0,
+  "tokens_per_call_mean": 531
+}

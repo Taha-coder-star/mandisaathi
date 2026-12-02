@@ -1,0 +1,38 @@
+{
+  "as_of": "2026-12-12T10:00:00+05:00",
+  "n": 40,
+  "preflight": [
+    [
+      "golden files = recorded freeze hash",
+      true,
+      "565d827984a9…, recorded 565d827984a9…"
+    ],
+    [
+      "DB newest forecast run = goldens' run",
+      true,
+      "DB R-20261211, golden R-20261211"
+    ],
+    [
+      "DEMO_AS_OF = goldens' as_of",
+      true,
+      "clock 2026-12-12T10:00:00+05:00, golden 2026-12-12T10:00:00+05:00"
+    ]
+  ],
+  "one_reply_each": true,
+  "llm_calls": 0,
+  "llm_framed_replies": 0,
+  "rate_limited": [],
+  "untooled_number_replies": 0,
+  "forecasts_sent": 4,
+  "forecasts_uncovered": 0,
+  "forecast_asks_on_uncovered": [
+    "T-RU-04",
+    "T-MX-08"
+  ],
+  "oos_redirected_pct": 100.0,
+  "oos_misses": [],
+  "tool_pct_answer": 100.0,
+  "tool_misses": [],
+  "latency_p50_s": 0.138,
+  "latency_p90_s": 0.196
+}
