@@ -1160,3 +1160,24 @@ D-079 (17.2) left the live latency of LLM turns owed: file 10 §6 asks for text 
 **Rubric scores** (D-079's other owed item) move to the same time.
 
 **Stays open for FYP-II:** the live LLM-turn p50/p90 against file 10 §6, and a check that the VM can reach Gemini (the worker has never logged an LLM-framed reply).
+
+## D-084 · 2026-12-03 · Taha · PROPOSED (task 18.4: fallback assets — screen recordings + manual switches; no code change)
+
+File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen recordings of all 5 scenarios; manual switches tested once (rule-only parser, STT fallback as primary)". DONE = "Recordings on 2 laptops; each switch tested". Steps: `handoffs/2026-12-03_18.4_fallback.md` (one VM sitting, 2 phones).
+
+**No code change, no new tag.** The VM stays on `fyp1-demo` (D-081). Both switches are `.env` edits plus `docker compose up -d --force-recreate --no-deps web worker`. A key is switched off by prefixing its line with `#184#` and back on by removing the prefix. No copy of `.env` is made, and checks print counts and `set`/`blank` only.
+- **Rule-only parser (cut 8):** `GEMINI_API_KEY` off. `app/turn.py` `wanted()` needs the key, so every turn takes the rule path (`trace used = rule`, nothing logged). Evidence: 0 `turn job N: LLM {…}` worker log lines in the test window, against 1 line for 5d in the normal recording run. `message_log.validator_result` can't tell the two apart (`template_only` either way), and `tool_calls_json` holds engine tools, not the LLM trace. Test: scenario 5 + `s5_check live`, then the messy message "pyaz ka kya haal hai" (PRICE_NOW CLARIFY: an LLM turn when the key is set) → the rule's clarification.
+- **STT fallback as primary:** `ELEVENLABS_API_KEY` off. `app/speech.py` marks Scribe `no_key` and Gemini transcribes. Evidence: `message_log.stt_meta` provider `gemini`, attempts `scribe:no_key, gemini:ok`. Test: scenario 2 voice note + scenario 3 + `m4_check live`.
+- **Known limits (recorded, not built):**
+  - The rule-only switch also removes Gemini as the STT fallback, so Scribe is the only STT while it is on. `REAL_USER_MODE=on` is not a rule-only switch, because it turns STT off too.
+  - Rule-only that keeps the Gemini STT fallback would need a code change and a `fyp1-demo-2` tag. Not done.
+  - Gemini STT failed acceptance A in run #1 (60%, D-071). So the STT switch can transcribe scenario 2 wrongly or answer "likh kar bhej dein". That result still counts as "tested". If it happens, the voice fallback on the day is cut 9 (text only) plus recording 2.
+- **Recordings:** 4 phone screen recordings with both keys on, the real demo setup:
+  - `18.4_s1_price_now.mp4` (phone 1)
+  - `18.4_s2_s3_where_to_sell.mp4` (phone 2, real voice note)
+  - `18.4_s5_guardrails.mp4` (phone 2, after scenario 3: the demo order with 2 phones, D-081)
+  - `18.4_s4_alert.mp4` (phone 1, last, because the trigger row changes Lahore tomato)
+
+  Each is checked by `m4_check live` / `s5_check live` / the trigger output in the same sitting. The files are kept in `D:/fyp-dumps/recordings-18.4/` (with `SHA256SUMS.txt`) and on a second laptop, never in the repo or online (team phones' chats). They back file 10 §7 "live moment fails", cut 7 (recorded alert video), cut 9 (voice shown in the recording), and D-081's fallback for a supervisor or jury who can't message from their own phone (R-20).
+- **Results (filled in from the owner's paste):** pending: recording names, durations, sha256; switch A s5_check result + log count; switch B m4_check result + `stt_meta` row; VM left on `fyp1-demo`, reset, keys 1/1.
+- **Becomes CONFIRMED** when the owner confirms the 4 recordings on 2 laptops (`sha256sum -c` OK) and both switches were tested with the bot still answering. 18.4 is DONE only then.
