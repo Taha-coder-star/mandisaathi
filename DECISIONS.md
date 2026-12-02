@@ -1006,7 +1006,7 @@ The `test` job took 5.4-7.2 min (pytest about 89% of it); the suite ran 8.6 min 
 - **Why it is safe:** the `db` fixture makes a uniquely named database per test (`mig_test_<uuid>`), and an audit of tests/ found no write outside `tmp_path` (every `write_text` / `write_bytes` target is under `tmp_path`; no fixed database or schema name). Full suite after the change: no file in the worktree modified by a run.
 - **Local timings (laptop, 8 cores, mandi-test-pg):** before, single process, about 8.6 min (966 tests then). After, on 1036 tests: `-n auto` 4:54 and 4:32, `-n 4` 5:14; every run all passed, 0 skipped, 0 failed. The suite is DB-bound, so the gain is about 1.7-1.9x, not the core count.
 - **Nothing skipped or removed:** same tests run in CI, including the leakage tests L1-L6 and the lockbox / rerun tests.
-## D-078 · 2026-12-02 · Taha · PROPOSED (task 17.4: security/privacy checklist; CONFIRMED when the VM checks below pass)
+## D-078 · 2026-12-02 · Taha · CONFIRMED (VM checks passed 2026-12-03; task 17.4: security/privacy checklist)
 File 11 Day 17, task 17.4: "Security/privacy checklist: signature rejection, gitleaks, hashing/masking in logs and prompts, consent/STOP, real-user flag off in the demo env, injection test set"; DONE = "Every item has a passing test or a recorded manual check". Sources: RFC file 08 §12, file 07 §3 / D16, file 09 R-23, R-30, R-31, R-32, file 10 P4. This entry is the checklist (no separate document: doc tasks are skipped, 2026-12-02).
 
 | Item | Test (all pass; full suite 0 skipped) | Manual check (VM, after 17.2's live run) |
@@ -1026,6 +1026,10 @@ File 11 Day 17, task 17.4: "Security/privacy checklist: signature rejection, git
 - **What the injection tests prove.** A stub model that obeys the attacker (free text, an unknown `export_all_data` tool, an intent outside the scoped set, invented crop/place/quantity spans) never gets its words or numbers to the farmer. Every reply goes only to the sender and has no digit the price tool did not produce. Only the four fixed tools are ever offered. No subscription is created and another farmer's row is untouched. It tests the code's guards, not Gemini itself.
 - **Not in 17.4 (named, not built).** The 90-day retention delete job (file 07 §3, R-32) does not exist. The oldest team message is from 23 Nov 2026, so nothing reaches 90 days before the 7 Dec evaluation; FYP-II. `job.last_error` keeps `"{type}: {message}"` (it can carry row data): DB only, never logged; deleted with the farmer on STOP.
 - **Result:** `tests/test_security.py` 31 passed, `tests/test_webhook.py` 13 passed. Mutations checked: removing the mask, the flag in `turn.wanted` or the flag in `speech.transcribe` each fails a test. Full suite 1067 passed / 0 skipped (`TEST_DATABASE_URL` on mandi-test-pg); ruff clean.
+- **VM checks 2026-12-03 (main 261e454): all passed.**
+  - An unsigned POST to /webhook returns `401`.
+  - The worker log says `real-user mode: off (team phones only, R-23)`, and `REAL_USER_MODE` is blank in `.env`.
+  - All container logs plus `job.last_error` and `outbound_message.last_error` were grepped for the 7 `.env` secret values and the 2 team numbers (`92…` and `03…` forms): **0 hits each** (9 zeros).
 
 ## D-079 · 2026-12-02 · Taha · CONFIRMED (task 17.2: benchmark run #2; DONE by the "gaps recorded" clause; live LLM-turn latency and the rubric scores still owed by Taha)
 File 11 Day 17, task 17.2: "Benchmark run #2 + latency p50/p90 + 1–5 rubric on 20 replies (2 raters)"; DONE = "All file 10 §6 thresholds met, or the gaps are on the cut list with a recorded decision". Report: `results/B2/README.md` (+ per-item CSVs), same scripts as D-071 with `--out B2` (`scripts/bench_b1.py`, `scripts/stt_bench.py` on the cached 15.3 transcripts, no new paid STT call). S-DEMO day 2026-12-11, clock `DEMO_AS_OF` 2026-12-12T10:00+05:00 (both parameters, never written into the scripts: CLAUDE.md demo-date rule), restored S-DEMO on the laptop throwaway `mandi-golden-pg`.
@@ -1057,7 +1061,7 @@ File 11 Day 17, task 17.2: "Benchmark run #2 + latency p50/p90 + 1–5 rubric on
 - **D9 / D10 (re-run).** D9: rules 100% vs LLM 95.0% mean / 95.0% worst text critical slots over **2** complete repeats (rep 3 stopped at 61 of 70 items on the free-tier daily quota; its records stay in `results/B2/llm_runs.jsonl`, `bench_b1 llm --out B2` resumes it): rules stay primary, LLM only for messages the rules cannot parse (no change). D10: Scribe v2 stays primary (A 100% on the 10 notes; Gemini fallback).
 - **Result:** full suite 1056 passed / 0 skipped on the final code, 1087 passed / 0 skipped after merging main (#92, #93) (`TEST_DATABASE_URL` on mandi-test-pg); `expected_answers --check` byte-identical (goldens unchanged); ruff clean.
 
-## D-080 · 2026-12-02 · Taha · CONFIRMED (task 17.5: gate M5 PASSED; live re-run on main 39ec583 pending as confirmation)
+## D-080 · 2026-12-02 · Taha · CONFIRMED (task 17.5: gate M5 PASSED; live re-run done 2026-12-03, see the end of this entry)
 
 File 11 §9 gate M5: "Alerts + guardrails | 17 | Scenarios 4 and 5 pass; benchmark run #2 meets file 10 §6 or cut decisions are recorded". Task 17.5 (deps 16.1, 16.2, 17.2; CRIT) DONE = "M5 passes". M5 is defined only in file 11 (no other plan file mentions it); the plan names no evidence file, so this entry plus `results/M5/` is the record, in the shape of D-069 (M4). Live steps: `handoffs/2026-12-02_17.5_M5_live_check.md`.
 - **Scenario 4 (alert):** passed live on the VM 2026-12-02 (D-072): alerts=1 with the exact golden text, re-trigger alerts=0, after STOP `0 | 0 | 0 | ≥ 1`. Threshold is Rs 5,500, not file 10's 2,500 (D-072).
@@ -1072,8 +1076,14 @@ File 11 §9 gate M5: "Alerts + guardrails | 17 | Scenarios 4 and 5 pass; benchma
 - **Live re-run (confirmation, pending):** one VM sitting per the handoff (deploy main, 17.2 latency session, 17.4 checks, scenario 4 with pasted output (D-072 had none), scenario 5 `s5_check live`, reset). If scenario 4 or 5 fails there, M5 reopens: per file 11 §9 the next working day starts with a cut decision (§10: #7 live alert → stored subscription + recorded alert; #8 LLM turn; #9 voice) before 18.2.
 - **Not changed:** S-DEMO day stays a parameter (CLAUDE.md demo-date issue); nothing under `results/M5/` or the handoff hard-codes it except as the `DAY=` variable.
 - **Gate M5 (file 11 §9) passed: scenarios 4 and 5 passed live (D-072, D-074) and regress clean on main 39ec583; benchmark run #2 meets file 10 §6 with the one gap recorded (D-079).** Task 17.5 DONE.
+- **Live re-run 2026-12-03** (VM on main 261e454, with the D-082 fix):
+  - 17.4 checks passed (see D-078).
+  - The 17.2 LLM session found D-082. After the fix, every reply was right (rows on 2 Dec 20:02–20:06 UTC); the latency measurement itself is deferred (D-083).
+  - The owner re-verified scenarios 4 and 5 by hand; no terminal output was pasted.
+  - D-082 touches neither the alert opt-in message (number + "upar" are matched before any price phrase), nor STOP, nor 5a–5e: `s5_check sim` and the goldens incl. s4 pass on 74abc27.
+  - M5 stays passed.
 
-## D-081 · 2026-12-02 · Taha · PROPOSED (task 18.2: demo environment freeze; PARTIAL: 2 of 5 phones available, VM steps pending)
+## D-081 · 2026-12-02 · Taha · PROPOSED (task 18.2: demo environment freeze; PARTIAL: tag deployed, reset < 2 min, 2 of 5 phones verified on 2026-12-03)
 
 File 11 Day 18, task 18.2 (dep 17.5 = D-080; CRIT): "Demo environment freeze: release tag on S-DEMO; supervisor + jury spare phones OTP-registered; template status confirmed; reset tested". DONE = "Tag deployed; 5 phones verified; reset < 2 min". Steps: `handoffs/2026-12-02_18.2_demo_freeze.md`.
 - **Template status: confirmed 2026-12-02** (read-only Graph query `{WABA}/message_templates` from the laptop `.env`; `check_token.py`: SYSTEM_USER token, expires never; test number quality GREEN): `price_alert` en + ur **APPROVED, UTILITY** (the only template the demo uses: scenario 4 outside the 24 h window, D-068; the alert path sends language codes `ur`/`en`, both approved). `daily_rates` en + ur APPROVED but **re-categorised MARKETING** by Meta (submitted as UTILITY, D-005). It isn't used in FYP-I (digests are FYP-II), so the only effect is FYP-II's template cost and opt-in rules. This closes D-005's follow-up (final status/category).
@@ -1082,6 +1092,14 @@ File 11 Day 18, task 18.2 (dep 17.5 = D-080; CRIT): "Demo environment freeze: re
 - **Reset < 2 min:** `demo_reset.sh` times itself and exits 1 above 120 s. It runs twice in the sitting, before and after the phone check, so the VM ends in demo state (14.3 measured 18 s).
 - **`.env` checks in the same sitting** (names and counts only, no values): `DEMO_AS_OF` (never verified on the VM since 15.1), `TEAM_ALERT_NUMBERS` set, `REAL_USER_MODE` blank, `GEMINI_API_KEY` and `ELEVENLABS_API_KEY` set.
 - **Becomes CONFIRMED** when the owner pastes: the tag commit, the VM `rev-parse` + /health, the `.env` counts, both `done in N s` lines, and a phones_delivered count of 5. 18.2 is DONE only then.
+- **VM sitting 2026-12-03:**
+  - The deploy runs the 74abc27 code (D-082).
+  - Release tag `fyp1-demo` was cut on main ff8da9a, which is docs-only since 74abc27. The guard `git diff --stat 74abc27` printed nothing, and `freeze_hash verify` is OK. The tag was pushed and checked out on the VM; `git describe --tags` prints `fyp1-demo`.
+  - `.env`: `DEMO_AS_OF=2026-12-12T10:00+05:00`, `TEAM_ALERT_NUMBERS` set, `REAL_USER_MODE` blank, `GEMINI_API_KEY` and `ELEVENLABS_API_KEY` set.
+  - Dump sha256 8543841d7975… matches. `demo_reset.sh` printed `coverage check: OK` both times and finished in **16 s** and **11 s** (limit 120 s).
+  - Between the two resets, 2 phones each sent one text; `phones_delivered` = **2**.
+  - The VM is left reset, on the tag.
+- **Still open:** 3 more phones by Sun 6 Dec (supervisor, jury spare, one more), then the count must be 5. Until then 18.2 is PARTIAL and this entry stays PROPOSED.
 
 ## D-082 · 2026-12-03 · Taha · CONFIRMED (parser: rate / where-to-sell phrasings without a rate word; found by the 17.2 live probe)
 
