@@ -29,7 +29,7 @@ autocorrect), fixed in D-070, which reaches the VM with the 15.4 merge. To re-ch
 Use a phone with no mandi list in the last 24 h (R-04). 15.3 (benchmark run #1) is Taha's.
 
 ## 2d. Task 16.1 scenario 4: live check on the VM (D-072)
-Code and tests done (PR for branch `task-16.1-alerts-demo`); DONE = scenario 4 passes on S-DEMO, live. Golden: `demo/golden/s4.json`.
+Code and tests done (PR #86, branch `task-16.1-alerts-demo`); DONE = scenario 4 passes on S-DEMO, live. Golden: `demo/golden/s4.json`. **Taha runs it:** full steps in `handoffs/2026-12-02_16.1_VM_steps.md`.
 - [ ] **Deploy the branch** (`~/mandisaathi`): `git fetch && git checkout task-16.1-alerts-demo && git pull`, `sudo docker compose up -d --build`; `grep '^DEMO_AS_OF=' .env` must print `DEMO_AS_OF=2026-12-12T10:00+05:00`.
 - [ ] **Reset:** `sudo sh scripts/demo_reset.sh <sdemo dump> 2026-12-11` (also removes Taha's 15.2 test subscription at Rs 5,000, which the trigger row would cross too).
 - [ ] **Opt-in** from a team phone: `Jab Lahore mein tamatar 5500 se upar jaye to mujhe batana` → consent text once, then `Tamatar · Lahore · Rs 5,500 fi mann se upar: alert lagayein?` [Haan] [Nahi] → tap [Haan] → "Alert lag gaya …".
