@@ -149,7 +149,8 @@ def gemini(path: str, key: str, model: str) -> tuple[str, dict]:
     return text, {"finish_reason": cand.get("finishReason")}
 
 
-_TAG = re.compile(r"\[[^\]]*\]|\([^)]*\)")  # "[background noise]", "(music)": sound labels, not words
+# "[background noise]", "(music)", "<noise>": sound labels, not words; a bare "00:01" is Gemini's timestamp on silence (15.3)
+_TAG = re.compile(r"\[[^\]]*\]|\([^)]*\)|<[^>]*>|\b\d{1,2}:\d{2}(?::\d{2})?\b")
 
 
 def strip_tags(text: str) -> str:

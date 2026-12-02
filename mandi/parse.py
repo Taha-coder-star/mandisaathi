@@ -302,7 +302,9 @@ def _extract(text: str, now: date | None) -> dict:
     quantity = _quantity_slot(text, words, crop_hits, used)
     direction = _direction(nt)
     has_number = any(_is_number(w[0]) for w in words)
-    horizon = _horizon(text, now, future=any(t in _FUTURE for t in nt))
+    # "ho ga" / "ہو گا": Scribe writes the future verb split as often as joined (V12, V18 live, 15.3)
+    future = any(t in _FUTURE for t in nt + [a + b for a, b in zip(nt, nt[1:], strict=False)])
+    horizon = _horizon(text, now, future=future)
 
     intent = _intent(n, nt, horizon, direction, has_number)
     threshold = _threshold(words, _ABOVE | _BELOW) if intent == "ALERT" else None
@@ -379,6 +381,9 @@ def _finish(intent, crop_hits, place_hit, marker, quantity, horizon, direction, 
 SPAN_INTENTS = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK")  # what the LLM may set (11.2); ALERT/STOP stay rule-only
 
 
+_MANDI_TAIL = re.compile(r"\s+(?:(?:ki|ke|wali|wale|کی|والی)\s+)?(?:mandi|منڈی)$", re.I)
+
+
 def from_spans(intent: str, crop: str | None = None, place: str | None = None, quantity: str | None = None,
                horizon: str | None = None, now: date | None = None) -> dict:
     """The parse result for an intent + raw spans chosen by the LLM turn (11.2, D-054).
@@ -391,7 +396,13 @@ def from_spans(intent: str, crop: str | None = None, place: str | None = None, q
     crop_hits = []
     if crop and (r := resolve_crop(crop)).status != "UNKNOWN":
         crop_hits = [(crop, r, -1)]
-    place_hit = (place, resolve_place(place), -1) if place else None
+    place_hit = None
+    if place:
+        r = resolve_place(place)
+        # the model often copies "okara mandi" / "Kasur ki mandi" as the span (17.2 grounding probe): retry without it
+        if r.status == "UNKNOWN" and (bare := _MANDI_TAIL.sub("", place.strip())) != place.strip():
+            r = resolve_place(bare)
+        place_hit = (place, r, -1)
     q = _quantity(quantity) if quantity else None
     q_slot = {"raw": quantity, "value": _num(q.value), "unit": q.unit, "value_kg": _num(q.value_kg)} \
         if q is not None and q.value is not None else None

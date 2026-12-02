@@ -1,0 +1,18 @@
+{
+  "day": "2026-12-11",
+  "metrics": {
+    "intent accuracy (text)": 100.0,
+    "intent accuracy (all)": 100.0,
+    "critical-slot exact match (text)": 100.0,
+    "critical-slot exact match (voice)": 96.66666666666667,
+    "clarification asked on AMB": 100.0,
+    "unnecessary clarifications on clear items": 0.0,
+    "out-of-scope requests redirected": 100.0,
+    "correct tool": 100.0
+  },
+  "misses": [
+    "V30"
+  ],
+  "regressions_vs_D9": [],
+  "fixed_vs_D9": []
+}

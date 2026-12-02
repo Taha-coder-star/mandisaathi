@@ -172,3 +172,28 @@ def test_a_covered_or_unnamed_bare_message_stays_other(text):
 
 def test_a_follow_up_keeps_the_stored_intent_for_an_uncovered_crop():
     assert parse("aur kapas?", default_intent="FORECAST")["intent"] == "FORECAST"  # default_intent wins, as before
+
+
+# --- 17.2: "kal ... ho ga" split future verb (V12 / V18 live in 15.3), "gandhe" oblique crop alias (V30) -----------------
+@pytest.mark.parametrize("text", ["Lahore mein kal tamatar ka rate kya ho ga", "لاہور میں کل ٹماٹر کا ریٹ کیا ہو گا",
+                                  "kal pyaz Okara mein kitne ki ho gi"])
+def test_kal_with_a_split_future_verb_is_tomorrow(text):
+    p = parse(text)
+    assert p["intent"] == "FORECAST" and p["slots"]["horizon"] == {"kind": "DAYS", "h": 1}
+
+
+@pytest.mark.parametrize("text", ["Okara mein gandhe ka rate", "اوکاڑا میں گندھے کا ریٹ"])
+def test_oblique_gandhe_is_onion(text):
+    assert parse(text)["slots"]["crop"]["id"] == "ONION"
+
+
+@pytest.mark.parametrize("span", ["okara mandi", "Okara ki mandi", "okara wali mandi", "اوکاڑا کی منڈی"])
+def test_llm_place_span_with_mandi_still_resolves(span):  # 17.2 grounding probe PROBE-02
+    from mandi.parse import from_spans
+    p = from_spans("PRICE_NOW", crop="aloo", place=span)
+    assert p["slots"]["place"]["canonical"] == "OKARA" and p["outcome"] == "ANSWER"
+
+
+def test_an_unknown_place_with_mandi_stays_unknown():
+    from mandi.parse import from_spans
+    assert from_spans("PRICE_NOW", crop="aloo", place="Block mandi")["slots"]["place"]["status"] == "UNKNOWN"
