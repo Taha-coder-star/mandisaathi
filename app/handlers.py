@@ -62,6 +62,7 @@ from mandi.resolve import resolve_crop, resolve_place
 log = logging.getLogger(__name__)
 
 CONSENT_SEQ, REPLY_SEQ = 0, 1  # fixed per turn, so a re-claimed job finds what it already sent
+FALLBACK_SEQ = 9  # the dead-letter "Dobara poochein" (17.1, D-076): far above every seq a job sends (0, 1, alert template 2)
 # Meta's customer-service window is 24 h after the farmer's last message; a 15 min margin keeps a free-form alert from
 # racing its end (outside it Meta refuses free-form text). Wall clock, never DEMO_AS_OF (D-068).
 WINDOW = timedelta(hours=23, minutes=45)
@@ -215,7 +216,7 @@ def _send(conn, job, seq: int, to: str, body: str, buttons: list[dict] | None = 
             "UPDATE outbound_message SET status = 'failed', last_error = %s WHERE job_id = %s AND seq = %s",
             (f"{type(e).__name__}: {e}"[:500], job.id, seq),
         )
-        log.error("turn job %s: permanent send failure; not retried", job.id)  # farmer fallback reply is task 17.1
+        log.error("turn job %s: permanent send failure; not retried", job.id)  # no fallback reply: out of scope, D-076
         return None
     except gateway.SendAmbiguous as e:
         # maybe delivered: leave the row 'pending' so any re-claim refuses to resend (RFC §13 "no blind resend")
@@ -688,6 +689,29 @@ def handle_turn(conn, job):
     except _Superseded:
         log.info("turn job %s: newer message before the send; re-running once with all of them", job.id)
         _turn(conn, job, supersede=False)  # state reloaded from the DB: the dropped draft saved nothing
+
+
+def on_dead_turn(conn, job):
+    """The worker's dead-letter hook (17.1, D-076; RFC §13, file 09 R-25): a turn that failed every attempt tells the
+    farmer "Dobara poochein" once, through its own outbox row (FALLBACK_SEQ). Not when the turn already sent or maybe sent
+    its reply (a 'pending' row is an ambiguous send: a fallback would be the blind resend RFC §13 forbids), not after STOP
+    (no wa_user row), and not outside Meta's 24 h window. The window counts from the job's own message too: a dead turn
+    never reached the end of _turn, where last_inbound_at is set. Alert and status jobs send the farmer nothing."""
+    if job.kind != "turn" or job.user_key is None:
+        return
+    row = conn.execute(
+        "SELECT e.payload->>'from_enc' FROM inbound_event e JOIN wa_user u ON u.user_key = e.user_key"
+        " WHERE e.id = %s AND e.user_key = %s AND GREATEST(u.last_inbound_at, e.received_at) > now() - %s",
+        (job.payload.get("event_id"), job.user_key, WINDOW)).fetchone()
+    if row is None or row[0] is None:
+        log.info("turn job %s: dead; no fallback (farmer gone, no number or outside the 24 h window)", job.id)
+        return
+    if conn.execute("SELECT 1 FROM outbound_message WHERE job_id = %s AND seq <> %s AND status IN ('sent', 'pending')",
+                    (job.id, CONSENT_SEQ)).fetchone():
+        log.info("turn job %s: dead; a reply was sent or maybe sent, so no fallback", job.id)
+        return
+    # shortcut: Roman Urdu for everyone (the FYP-I default, as for taps); use the farmer's language once it is stored
+    _send(conn, job, FALLBACK_SEQ, crypto.decrypt(os.environ["WA_NUMBER_ENC_KEY"], row[0]), render.retry("ru").text)
 
 
 def _turn(conn, job, supersede: bool):

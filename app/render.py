@@ -431,9 +431,12 @@ def unknown(lang: str) -> Reply:
     return _reply(f"{head} {SCOPE[lang]}")
 
 
+RETRY_TEXT = "Maaf kijiye, abhi jawab nahi ban saka. Dobara poochein."  # also the dead-letter fallback (17.1, D-076)
+
+
 def retry(lang: str) -> Reply:
     """LLM turn failed and the rule parse had no answer either: the fixed 'dobara poochein' (RFC §13, 11.2)."""
-    return _reply({"ru": "Maaf kijiye, abhi jawab nahi ban saka. Dobara poochein.",
+    return _reply({"ru": RETRY_TEXT,
                    "en": "Sorry, I could not answer just now. Please ask again.",
                    "ur": "معاف کیجیے، ابھی جواب نہیں بن سکا۔ دوبارہ پوچھیں۔"}[lang])
 
