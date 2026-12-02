@@ -13,7 +13,9 @@ rates and forecasts dated *after* the real day. **Fix after Day 20 is complete**
 2. Run `scripts/check_demo_coverage.py` with day 2026-12-06, then `pg_dump -Fc` and push the dump to the orphan branch `sdemo-dump`.
 3. On the VM: set `DEMO_AS_OF=2026-12-07T09:00+05:00` in `.env`, then run `sudo sh scripts/demo_reset.sh <dump> 2026-12-06`.
 4. Regenerate the 15.1 golden files: `DEMO_AS_OF=2026-12-07T09:00+05:00 python -m scripts.expected_answers --day 2026-12-06 --dump <new dump>` (then the same with `--check`); record the new golden hash in that step's D-xxx (`freeze_hash` group `golden`; supersede the previous "- freeze golden sha256" line, as D-067 did for D-066). Also re-date the scenario-4 next-day alert row (16.1).
-5. Record the change as the next D-xxx in DECISIONS.md, then delete this section from CLAUDE.md.
+5. Cut the next release tag (`fyp1-demo-2`, 18.2 / D-081) on the commit with the new goldens and check it out on the VM
+   (handoff `2026-12-02_18.2_demo_freeze.md` steps 1–2, 4–5). Never move `fyp1-demo` or `s-demo`.
+6. Record the change as the next D-xxx in DECISIONS.md, then delete this section from CLAUDE.md.
 **Until then:** every task from 15.1 on keeps the S-DEMO day as ONE parameter (env or CLI arg). Never hard-code
 `2026-12-11` / `R-20261211` in scripts, tests or golden-file names.
 At the start of every session, remind the user (and any partner working in this repo) about this issue in one line.
