@@ -12,12 +12,14 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 from typing import NamedTuple
 
+from app.privacy import real_user_mode
 from mandi.gazetteer import norm
 from mandi.parse import SPAN_INTENTS, from_spans
 from mandi.resolve import resolve_crop, resolve_place
@@ -28,6 +30,7 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ge
 GEMINI_DEFAULT = "gemini-flash-latest"  # file 05 P1; GEMINI_MODEL overrides (VM: gemini-flash-lite-latest, D-035)
 TIMEOUT_S = 8.0      # per model call (RFC §13)
 TURN_S = 12.0        # per turn, routing + framing (RFC §13)
+PHONE = re.compile(r"\+?\d(?:[\s-]?\d){9,}")  # 10+ digits: a phone number, never a quantity, rate or date (17.4)
 MAX_ITER = 3         # model calls in the tool loop (RFC §1)
 RULE_ONLY_S = 600.0  # after a 429 (RFC §13, file 09 R-26)
 
@@ -128,9 +131,15 @@ def _framer(lang: str, deadline: float, clock: Callable[[], float]) -> Callable:
     return framer
 
 
+def mask(text: str) -> str:
+    """File 07 §3: phone numbers are never sent to the LLM. Only the model-bound copy is masked; the rule parse, STOP and
+    the stored text see the farmer's words as sent."""
+    return PHONE.sub("[number]", text)
+
+
 def wanted(parsed: dict) -> bool:
     """RFC §9 L1: only when the rule parse is incomplete or found no intent, and a model is configured."""
-    return bool(os.environ.get("GEMINI_API_KEY")) and (
+    return bool(os.environ.get("GEMINI_API_KEY")) and not real_user_mode() and (
         parsed["intent"] == "OTHER" or (parsed["outcome"] == "CLARIFY" and parsed["intent"] in SPAN_INTENTS))
 
 
@@ -146,7 +155,7 @@ def run(text: str, parsed: dict, lang: str, today, tools: dict | None = None,
     intents = list(SPAN_INTENTS) if parsed["intent"] == "OTHER" else [parsed["intent"]]  # tools chosen in code
     body = {"systemInstruction": {"parts": [{"text": ROUTE_PROMPT}]}, "tools": [{"functionDeclarations": _decls(tools, intents)}],
             "toolConfig": {"functionCallingConfig": {"mode": "ANY"}}, "generationConfig": {"temperature": 0}}
-    contents, calls, n_text = [{"role": "user", "parts": [{"text": text}]}], [], norm(text)
+    contents, calls, n_text = [{"role": "user", "parts": [{"text": mask(text)}]}], [], norm(text)
     try:
         for _ in range(MAX_ITER):
             content = _call({**body, "contents": contents}, deadline, clock)["candidates"][0]["content"]
