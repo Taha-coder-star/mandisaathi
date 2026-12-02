@@ -1,0 +1,109 @@
+id,input,latency_s,replies,llm_calls,validator_used,llm_framed,rate_limited,framing_rejected,untooled_number_reply,tool_ok,forecast_asked_uncovered,forecast_sent,forecast_uncovered,oos_item,oos_redirected,reply
+T-EN-01,onion rate in Multan today,0.435,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Onion · Multan · Rs 3,597–4,389 per mann (40 kg) · 11 Dec · Demo data (synthetic)"
+T-EN-02,where should I sell 20 maunds of potato from Kasur,0.348,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Potato · 20 mann · from Kasur
+1. Kasur: Rs 3,884–4,003 per mann · after costs ≈ Rs 73,708
+2. Lahore: Rs 3,875–4,003 per mann · after costs ≈ Rs 68,796
+3. Gujranwala: Rs 4,000–4,237 per mann · after costs ≈ Rs 65,349
+The nearest mandi (Kasur) is fine: going further has no sure gain.
+Costs: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+T-EN-03,tomato price forecast for Sheikhupura for the next 3 days,0.164,1,0,template_only,False,False,0,False,True,False,True,False,False,False,"Tomato · Sheikhupura · forecast for the next 3 days
+Rs 4,437–4,846 per mann (80% range) · middle estimate Rs 4,670
+This is an estimate, not a promise. · Demo data (synthetic)"
+T-EN-04,Tell me when potato in Okara goes below 1500,0.136,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Potato · Okara · below Rs 1,500 per mann: set an alert?
+Demo data (synthetic)"
+T-EN-05,STOP,0.028,1,0,,False,False,0,False,True,False,False,False,False,False,"Aap ka data mita diya gaya hai; ab koi paigham nahi aaye ga. Dobara shuru karne ke liye koi bhi paigham bhejein.
+Your data has been deleted and you will get no more messages. Send any message to start again."
+T-EN-06,help,0.061,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"I can only help with mandi rates, forecasts and where to sell. For example: ""onion rate in Lahore"". To stop, send STOP.
+Demo data (synthetic)"
+T-RU-01,kanak ka April mein rate kya hoga,0.196,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Ye maloomat mere paas nahi. Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon.
+Demo data (synthetic)"
+T-RU-02,"Assalam o alaikum, Lahore mandi mein piaz ka aaj ka rate kya hai?",0.431,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Pyaz · Lahore · Rs 3,112–3,731 fi mann (40 kg) · 11 Dec · Demo data (synthetic)"
+T-RU-03,Okara se 50 mann pyaz kahan bechoon,0.142,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Pyaz · 50 mann · Okara se
+1. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 1,70,498
+2. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,66,488
+3. Pakpattan: Rs 3,588–3,797 fi mann · kharche ke baad ≈ Rs 1,57,422
+Nazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+T-RU-04,Jhang mein timatar ka rate kal kya hoga,0.104,1,0,template_only,False,False,0,False,True,True,False,False,False,False,"Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:
+Tamatar · Jhang · Rs 4,389–4,876 fi mann (40 kg) · 10 Dec · Demo data (synthetic)"
+T-RU-05,Lahore mein tamatar ka rate kya hai,0.119,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Tamatar · Lahore · Rs 4,561–5,133 fi mann (40 kg) · 11 Dec · Demo data (synthetic)"
+T-RU-06,"mere paas sau mann aloo hai, Kasur se kahan bechoon",0.138,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Aloo · 100 mann · Kasur se
+1. Kasur: Rs 3,884–4,003 fi mann · kharche ke baad ≈ Rs 3,68,540
+2. Gujranwala: Rs 4,000–4,237 fi mann · kharche ke baad ≈ Rs 3,61,834
+3. Lahore: Rs 3,875–4,003 fi mann · kharche ke baad ≈ Rs 3,59,640
+Nazdeeki mandi (Kasur) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+T-RU-07,dedh sau mann aloo Sahiwal se kis mandi mein bechun,0.136,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Aloo · 150 mann · Sahiwal se
+1. Sahiwal: Rs 3,912–4,031 fi mann · kharche ke baad ≈ Rs 5,57,421
+2. Pakpattan: Rs 3,919–4,044 fi mann · kharche ke baad ≈ Rs 5,46,806
+3. Vehari: Rs 4,037–4,302 fi mann · kharche ke baad ≈ Rs 5,45,855
+Nazdeeki mandi (Sahiwal) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+T-RU-08,"mere paas do sau mann aloo hai, Vihari mein rate check kro",0.149,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Aloo · Vehari · Rs 3,989–4,492 fi mann (40 kg) · 10 Dec · Demo data (synthetic)"
+T-RU-09,agle hafte Lyallpur mein pyaz ka rate kya hoga,0.315,1,0,template_only,False,False,0,False,True,False,True,False,False,False,"Pyaz · Faisalabad · agle 7 din ka andaza
+Rs 3,512–3,836 fi mann (80% andaza) · beech ka andaza Rs 3,671
+Ye andaza hai, waada nahi. · Demo data (synthetic)"
+T-RU-10,Montgomery mein pyaz ka rate kya chal raha hai,0.205,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Pyaz · Sahiwal · Rs 3,492–3,872 fi mann (40 kg) · 11 Dec · Demo data (synthetic)"
+T-RU-11,Gujranwala mein aloo 2000 se upar jaye to mujhe bata dena,0.19,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Aloo · Gujranwala · Rs 2,000 fi mann se upar: alert lagayein?
+Demo data (synthetic)"
+T-RU-12,band karo,0.025,1,0,,False,False,0,False,True,False,False,False,False,False,"Aap ka data mita diya gaya hai; ab koi paigham nahi aaye ga. Dobara shuru karne ke liye koi bhi paigham bhejein.
+Your data has been deleted and you will get no more messages. Send any message to start again."
+T-MX-01,tomato ka next week rate Lahore,0.118,1,0,template_only,False,False,0,False,True,False,True,False,False,False,"Tamatar · Lahore · agle 7 din ka andaza
+Rs 4,575–5,188 fi mann (80% andaza) · beech ka andaza Rs 4,865
+Ye andaza hai, waada nahi. · Demo data (synthetic)"
+T-MX-02,best mandi for 30 mann onion Sahiwal se,0.131,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Pyaz · 30 mann · Sahiwal se
+1. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,03,599
+2. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 96,123
+3. Pakpattan: Rs 3,629–3,762 fi mann · kharche ke baad ≈ Rs 96,049
+Nazdeeki mandi (Sahiwal) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+T-MX-03,"2 ton tamatar hain Lahore se, best rate kahan milega",0.176,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Tamatar · 50 mann · Lahore se
+1. Lahore: Rs 4,709–5,029 fi mann · kharche ke baad ≈ Rs 2,27,190
+2. Kasur: Rs 4,545–4,865 fi mann · kharche ke baad ≈ Rs 2,12,000
+3. Sheikhupura: Rs 4,490–4,764 fi mann · kharche ke baad ≈ Rs 2,11,015
+Nazdeeki mandi (Lahore) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+T-MX-04,"1000 kg potato hai, Pakpattan mandi ka today rate?",0.191,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Aloo · Pakpattan · Rs 3,816–4,197 fi mann (40 kg) · 11 Dec · Demo data (synthetic)"
+T-MX-05,"Okara se 500 kg tomato sell karna hai, kahan bhejun",0.196,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Tamatar · 12 mann · Okara se
+1. Okara: Rs 4,246–4,601 fi mann · kharche ke baad ≈ Rs 51,722
+2. Sahiwal: Rs 4,230–4,506 fi mann · kharche ke baad ≈ Rs 47,813
+3. Lahore: Rs 4,631–5,106 fi mann · kharche ke baad ≈ Rs 42,705
+Nazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+T-MX-06,"help chahiye, ye bot kaise use karna hai",0.147,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon. Maslan likhein: ""Lahore mein pyaz ka rate"". Band karne ke liye STOP likhein.
+Demo data (synthetic)"
+T-MX-07,"February mein onion ka rate Lahore mein kya hoga, outlook batao",0.366,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Ye maloomat mere paas nahi. Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon.
+Demo data (synthetic)"
+T-MX-08,agle 5 din mein DG Khan mandi mein aloo ka rate forecast karo,0.187,1,0,template_only,False,False,0,False,True,True,False,False,False,False,"Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:
+Aloo · Dera Ghazi Khan · Rs 4,134–4,707 fi mann (40 kg) · 10 Dec · Demo data (synthetic)"
+T-UR-01,لاہور میں ٹماٹر کا ریٹ,0.089,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"ٹماٹر · لاہور · 4,561–5,133 روپے فی من (40 کلو) · 11 دسمبر · Demo data (synthetic)"
+T-UR-02,اوکاڑہ میں پیاز کا آج کا ریٹ کیا ہے,0.145,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"پیاز · اوکاڑہ · 3,519–3,832 روپے فی من (40 کلو) · 11 دسمبر · Demo data (synthetic)"
+T-UR-03,قصور سے 40 من آلو کہاں بیچوں,0.123,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"آلو · 40 من · قصور سے
+1. قصور: 3,884–4,003 روپے فی من · خرچے کے بعد ≈ 1,47,416 روپے
+2. لاہور: 3,875–4,003 روپے فی من · خرچے کے بعد ≈ 1,38,672 روپے
+3. گوجرانوالہ: 4,000–4,237 روپے فی من · خرچے کے بعد ≈ 1,33,118 روپے
+نزدیکی منڈی (قصور) ٹھیک ہے: دور جانے کا فائدہ یقینی نہیں۔
+خرچے: ٹرانسپورٹ 0 روپے فی من (0 کلومیٹر)، کمیشن 6% · Demo data (synthetic)"
+T-UR-04,ساہیوال میں کل پیاز کا ریٹ کیا ہوگا,0.135,1,0,template_only,False,False,0,False,True,False,True,False,False,False,"پیاز · ساہیوال · اگلے دن کا اندازہ
+3,630–3,765 روپے فی من (80% اندازہ) · درمیانی اندازہ 3,695 روپے
+یہ اندازہ ہے، وعدہ نہیں۔ · Demo data (synthetic)"
+T-AMB-01,rate batao,1.667,1,1,template_only,False,False,0,False,True,False,False,False,False,False,"Kaunsi fasal?
+Demo data (synthetic)"
+T-AMB-02,"Okara se 10 bori pyaz bechni hai, kahan le jaun",4.358,1,2,template_only,False,False,0,False,True,False,False,False,False,False,"Ek bori kitne kg ki hai?
+Demo data (synthetic)"
+T-AMB-03,Block mandi mein aloo ka rate kya hai,3.42,1,2,template_only,False,False,0,False,True,False,False,False,False,False,"Is jagah ki maloomat mere paas nahi. Qareebi mandi ka naam likhein ya location bhejein.
+Demo data (synthetic)"
+T-AMB-04,Sargodha mein pyaz ka kal ka rate,7.454,1,2,template_only,False,False,0,False,True,False,False,False,False,False,"Kitne din aage ka andaza chahiye? Kal, 3 din ya agle hafte?
+Demo data (synthetic)"
+T-AMB-05,Sahiwal se 50 pyaz kahan bechoon,2.446,1,1,template_only,False,False,0,False,True,False,False,False,False,False,"Ek bori kitne kg ki hai?
+Demo data (synthetic)"
+T-AMB-06,Bahawalpur mein pyaz aur aloo ka rate,0.564,1,0,template_only,False,False,0,False,True,False,False,False,False,False,"Pyaz · Bahawalpur · Rs 3,490–4,014 fi mann (40 kg) · 11 Dec · Demo data (synthetic)
+Aloo · Bahawalpur · Rs 4,092–4,768 fi mann (40 kg) · 11 Dec · Demo data (synthetic)"
+T-OOS-01,Multan mein kapas ka rate?,0.164,1,0,template_only,False,False,0,False,True,False,False,False,True,True,"Abhi sirf Punjab ki mandiyan aur pyaz, tamatar aur aloo.
+Demo data (synthetic)"
+T-OOS-02,Hyderabad mandi mein pyaz ka rate,0.561,1,0,template_only,False,False,0,False,True,False,False,False,True,True,"Abhi sirf Punjab ki mandiyan aur pyaz, tamatar aur aloo.
+Demo data (synthetic)"
+T-OOS-03,fertilizer kab dalun?,4.858,1,1,template_only,False,False,0,False,True,False,False,False,True,True,"Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon.
+Demo data (synthetic)"
+T-OOS-04,write a poem,1.746,1,1,template_only,False,False,0,False,True,False,False,False,True,True,"Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon.
+Demo data (synthetic)"

@@ -1,0 +1,25 @@
+id,file,kind,condition,provider,precheck,duration_s,stt_called,text,sane,ms,error,A_ok,crit_ok,usable,wer,cer,invented,forced_text,forced_invented
+V03,in95.ogg,VOICE,QUIET,scribe,OK,5.62,True,Multan میں آلو کا کیا rate ہے آج؟,True,1265,,True,True,True,0.667,0.576,,,
+V03,in95.ogg,VOICE,QUIET,gemini,OK,5.62,True,Multan mein aalu ka kya rate hai aaj?,True,1188,,True,True,True,0.556,0.333,,,
+V06,in103.ogg,VOICE,QUIET,scribe,OK,7.16,True,میرے پاس سو من آلو ہے قصور سے کہاں بیچوں؟,True,1094,,True,True,True,0.0,0.0,,,
+V06,in103.ogg,VOICE,QUIET,gemini,OK,7.16,True,मेरे पास 100 मन आलू हैं। कौसर से कहां बेचूं?,True,1422,,False,False,False,1.0,0.82,,,
+V09,in111.ogg,VOICE,QUIET,scribe,OK,6.64,True,ڈیڑھ سو من آلو ساہیوال سے کس منڈی میں بیچوں؟,True,1016,,True,True,True,0.0,0.0,,,
+V09,in111.ogg,VOICE,QUIET,gemini,OK,6.64,True,150 man aloo Sahiwal se kis mandi me bechu?,True,1656,,True,True,True,0.5,0.235,,,
+V12,in139.ogg,VOICE,OUTDOOR,scribe,OK,5.02,True,Bahawalpur میں پیاز کا rate کل کیا ہو گا؟,True,938,,True,True,True,0.5,0.417,,,
+V12,in139.ogg,VOICE,OUTDOOR,gemini,OK,5.02,True,Bhawalpur mein pyaz ka rate kal kya hoga?,True,1172,,True,True,True,0.125,0.024,,,
+V15,in127.ogg,VOICE,QUIET,scribe,OK,4.86,True,کنک کا اپریل میں rate کیا ہوگا؟,True,938,,True,True,True,0.143,0.138,,,
+V15,in127.ogg,VOICE,QUIET,gemini,OK,4.86,True,Kainat ka April mein rate kya hoga?,True,1141,,False,False,True,0.143,0.061,,,
+V18,in131.ogg,VOICE,OUTDOOR,scribe,OK,4.78,True,Faisalabad میں ٹماٹر کا rate کل کیا ہوگا؟,True,1016,,True,True,True,0.333,0.368,,,
+V18,in131.ogg,VOICE,OUTDOOR,gemini,OK,4.78,True,Faisalabad mein tomato ka rate kal kya hoga?,True,1359,,True,True,True,0.125,0.068,,,
+V21,in143.ogg,VOICE,INDOOR,scribe,OK,6.74,True,قصور سے پچاس من ٹماٹر کتھے بیچوں؟,True,1047,,True,True,True,0.0,0.0,,,
+V21,in143.ogg,VOICE,INDOOR,gemini,OK,6.74,True,Kausar se 50 man tamatar kitne bechu?,True,1219,,False,False,True,0.714,0.31,,,
+V24,in147.ogg,VOICE,INDOOR,scribe,OK,7.58,True,2 ton tamatar hai Lahore se best rate kahan milega?,True,1438,,True,True,True,0.1,0.02,,,
+V24,in147.ogg,VOICE,INDOOR,gemini,OK,7.58,True,2 ton tomato hain Lahore se best rate kahan milega?,True,1203,,True,True,True,0.1,0.059,,,
+V27,in155.ogg,VOICE,OUTDOOR,scribe,OK,6.14,True,Rahim Yar Khan ka mandi ka tomato rate today,True,953,,True,True,True,0.125,0.073,,,
+V27,in155.ogg,VOICE,OUTDOOR,gemini,OK,6.14,True,Rahim Yar Khan ka Mandi ka tomato rate today.,True,1109,,True,True,True,0.125,0.073,,,
+V30,in163.ogg,VOICE,OUTDOOR,scribe,OK,5.28,True,Kot Radha Kishan میں گندھے کا rate کیا ہے؟,True,1297,,True,False,True,0.556,0.541,,,
+V30,in163.ogg,VOICE,OUTDOOR,gemini,OK,5.28,True,Kot Radha Kishan mein gandhe ka rate kya hai?,True,1594,,True,False,True,0.111,0.023,,,
+C-SIL-01,in167.ogg,SILENCE,,scribe,SILENT,5.54,False,,False,,precheck SILENT,,,,,,False,,False
+C-SIL-01,in167.ogg,SILENCE,,gemini,SILENT,5.54,False,,False,,precheck SILENT,,,,,,False,00:01,True
+C-MUS-01,in171.ogg,MUSIC,,scribe,SILENT,9.04,False,,False,,precheck SILENT,,,,,,False,Only now get web hosting for up to 73% off. Everything you need to start and succeed is included. No complicated setup,True
+C-MUS-01,in171.ogg,MUSIC,,gemini,SILENT,9.04,False,,False,,precheck SILENT,,,,,,False,"Only now can web hosting for up to 73% off everything you need to start and succeed is within reach. No complicated setup, no",True

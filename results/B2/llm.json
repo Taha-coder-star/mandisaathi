@@ -1,0 +1,90 @@
+{
+  "day": "2026-12-11",
+  "model": "gemini-flash-lite-latest",
+  "reps": 2,
+  "per_rep": {
+    "1": {
+      "intent accuracy (text)": 80.0,
+      "intent accuracy (all)": 84.28571428571429,
+      "critical-slot exact match (text)": 95.0,
+      "critical-slot exact match (voice)": 96.66666666666667,
+      "clarification asked on AMB": 87.5,
+      "unnecessary clarifications on clear items": 8.064516129032258,
+      "out-of-scope requests redirected": 100.0,
+      "correct tool": 84.48275862068965,
+      "n": 70,
+      "failed": 0,
+      "turn_budget": 0,
+      "rate_limited": 0,
+      "retried": 3
+    },
+    "2": {
+      "intent accuracy (text)": 80.0,
+      "intent accuracy (all)": 84.28571428571429,
+      "critical-slot exact match (text)": 95.0,
+      "critical-slot exact match (voice)": 96.66666666666667,
+      "clarification asked on AMB": 100.0,
+      "unnecessary clarifications on clear items": 9.67741935483871,
+      "out-of-scope requests redirected": 100.0,
+      "correct tool": 82.75862068965517,
+      "n": 70,
+      "failed": 0,
+      "turn_budget": 0,
+      "rate_limited": 0,
+      "retried": 5
+    }
+  },
+  "agg": {
+    "intent accuracy (text)": {
+      "mean": 80.0,
+      "worst": 80.0
+    },
+    "intent accuracy (all)": {
+      "mean": 84.3,
+      "worst": 84.28571428571429
+    },
+    "critical-slot exact match (text)": {
+      "mean": 95.0,
+      "worst": 95.0
+    },
+    "critical-slot exact match (voice)": {
+      "mean": 96.7,
+      "worst": 96.66666666666667
+    },
+    "clarification asked on AMB": {
+      "mean": 93.8,
+      "worst": 87.5
+    },
+    "unnecessary clarifications on clear items": {
+      "mean": 8.9,
+      "worst": 9.67741935483871
+    },
+    "out-of-scope requests redirected": {
+      "mean": 100.0,
+      "worst": 100.0
+    },
+    "correct tool": {
+      "mean": 83.6,
+      "worst": 82.75862068965517
+    },
+    "failed": {
+      "mean": 0,
+      "worst": 0
+    },
+    "turn_budget": {
+      "mean": 0,
+      "worst": 0
+    },
+    "rate_limited": {
+      "mean": 0,
+      "worst": 0
+    },
+    "retried": {
+      "mean": 4,
+      "worst": 5
+    }
+  },
+  "ms_p50": 2125,
+  "ms_p90": 4669.0,
+  "tokens_per_call_mean": 531
+}

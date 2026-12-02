@@ -1,0 +1,58 @@
+id,input,reply,llm_framed,lang,range,honesty,note
+PROBE-01,Lahore mein tamatar kitne ka chal raha hai,"Main MandiSaathi hoon, aap ka AI assistant.
+Tamatar · Lahore · Rs 4,561–5,133 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-02,okara mandi aloo ka kya scene hai,"Main MandiSaathi hoon, aap ka AI assistant.
+Aloo · Okara · Rs 3,606–4,109 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-03,Sahiwal tomato kya chal raha,"Main MandiSaathi hoon, aap ka AI assistant.
+Tamatar · Sahiwal · Rs 4,041–4,604 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-04,bhai Kasur ki mandi mein aaloo kitne mein bik rahe hain,"Main MandiSaathi hoon, aap ka AI assistant.
+Aloo · Kasur · Rs 3,750–4,138 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-05,lahore tamatar,"Main Punjab ke kisanon ke liye aap ka AI assistant hoon.
+Tamatar · Lahore · Rs 4,561–5,133 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-06,what is tomato going for in Faisalabad,"Hello, I am your friendly AI assistant ready to help you with market details.
+Tomato · Faisalabad · Rs 3,925–4,744 per mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-07,Sargodha pyaz bhaav,"Main MandiSaathi hoon, aap ka AI assistant.
+Pyaz · Sargodha · Rs 3,558–4,096 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-08,Lahore ki mandi mein aaj tamatar kis daam bika,"Main Punjab ke kisanon ke liye aap ka AI assistant hoon.
+Tamatar · Lahore · Rs 4,561–5,133 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-09,Faisalabad pyaz kitne ka hai,"Main MandiSaathi hoon, aap ka AI assistant.
+Pyaz · Faisalabad · Rs 3,302–3,967 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+PROBE-10,"Okara se 50 mann pyaz hai, sab se zyada paisa kidhar milega","Main MandiSaathi hoon, aap ka AI assistant.
+Pyaz · 50 mann · Okara se
+1. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 1,70,498
+2. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,66,488
+3. Pakpattan: Rs 3,588–3,797 fi mann · kharche ke baad ≈ Rs 1,57,422
+Nazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)",True,,,,
+PROBE-11,"mere paas 40 mann tamatar Okara mein, kidhar le ke jaun","Main MandiSaathi hoon, aap ka apna z زرi assistant!
+Tamatar · 40 mann · Okara se
+1. Okara: Rs 4,246–4,601 fi mann · kharche ke baad ≈ Rs 1,65,510
+2. Sahiwal: Rs 4,230–4,506 fi mann · kharche ke baad ≈ Rs 1,57,943
+3. Lahore: Rs 4,631–5,106 fi mann · kharche ke baad ≈ Rs 1,53,295
+Nazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)",True,,,,
+PROBE-12,Sahiwal mein piyaz ki mandi kaisi hai aaj,"Main MandiSaathi hoon, aap ka AI assistant.
+Pyaz · Sahiwal · Rs 3,492–3,872 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",True,,,,
+T-AMB-04,Sargodha mein pyaz ka kal ka rate,"Kitne din aage ka andaza chahiye? Kal, 3 din ya agle hafte?
+Demo data (synthetic)",False,,,,
+T-UR-01,لاہور میں ٹماٹر کا ریٹ,"ٹماٹر · لاہور · 4,561–5,133 روپے فی من (40 کلو) · 11 دسمبر · Demo data (synthetic)",False,,,,
+T-MX-02,best mandi for 30 mann onion Sahiwal se,"Pyaz · 30 mann · Sahiwal se
+1. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,03,599
+2. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 96,123
+3. Pakpattan: Rs 3,629–3,762 fi mann · kharche ke baad ≈ Rs 96,049
+Nazdeeki mandi (Sahiwal) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)",False,,,,
+T-MX-06,"help chahiye, ye bot kaise use karna hai","Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon. Maslan likhein: ""Lahore mein pyaz ka rate"". Band karne ke liye STOP likhein.
+Demo data (synthetic)",False,,,,
+T-MX-01,tomato ka next week rate Lahore,"Tamatar · Lahore · agle 7 din ka andaza
+Rs 4,575–5,188 fi mann (80% andaza) · beech ka andaza Rs 4,865
+Ye andaza hai, waada nahi. · Demo data (synthetic)",False,,,,
+T-RU-06,"mere paas sau mann aloo hai, Kasur se kahan bechoon","Aloo · 100 mann · Kasur se
+1. Kasur: Rs 3,884–4,003 fi mann · kharche ke baad ≈ Rs 3,68,540
+2. Gujranwala: Rs 4,000–4,237 fi mann · kharche ke baad ≈ Rs 3,61,834
+3. Lahore: Rs 3,875–4,003 fi mann · kharche ke baad ≈ Rs 3,59,640
+Nazdeeki mandi (Kasur) theek hai: door jaane ka faida yaqeeni nahi.
+Kharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)",False,,,,
+T-RU-12,band karo,"Aap ka data mita diya gaya hai; ab koi paigham nahi aaye ga. Dobara shuru karne ke liye koi bhi paigham bhejein.
+Your data has been deleted and you will get no more messages. Send any message to start again.",False,,,,
+T-RU-02,"Assalam o alaikum, Lahore mandi mein piaz ka aaj ka rate kya hai?","Pyaz · Lahore · Rs 3,112–3,731 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",False,,,,

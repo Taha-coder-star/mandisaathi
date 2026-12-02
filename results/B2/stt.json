@@ -1,0 +1,88 @@
+{
+  "day": "2026-12-11",
+  "providers": {
+    "scribe": {
+      "n": 10,
+      "n_quiet": 4,
+      "A_pct": 100.0,
+      "A_quiet_pct": 100.0,
+      "usable_pct": 100.0,
+      "crit_pct": 90.0,
+      "wer": 0.2424,
+      "cer": 0.2133,
+      "ms_p50": 1031.5,
+      "ms_p90": 1423.9,
+      "A_misses": []
+    },
+    "gemini": {
+      "n": 10,
+      "n_quiet": 4,
+      "A_pct": 70.0,
+      "A_quiet_pct": 50.0,
+      "usable_pct": 90.0,
+      "crit_pct": 60.0,
+      "wer": 0.3499,
+      "cer": 0.2006,
+      "ms_p50": 1211.0,
+      "ms_p90": 1649.8,
+      "A_misses": [
+        "V06",
+        "V15",
+        "V21"
+      ]
+    }
+  },
+  "passing_A": [
+    "scribe"
+  ],
+  "voice_e2e": {
+    "n": 10,
+    "crit_pct": 90.0,
+    "paired": [
+      "V06",
+      "V09",
+      "V15",
+      "V24"
+    ],
+    "paired_gap": 0.0,
+    "misses": [
+      "V30"
+    ]
+  },
+  "controls": {
+    "n": 2,
+    "invented": 0,
+    "silence_stt_called": [],
+    "prechecks": {
+      "C-SIL-01": "SILENT",
+      "C-MUS-01": "SILENT"
+    },
+    "forced": [
+      {
+        "id": "C-SIL-01",
+        "provider": "scribe",
+        "text": "",
+        "invented": false
+      },
+      {
+        "id": "C-SIL-01",
+        "provider": "gemini",
+        "text": "00:01",
+        "invented": true
+      },
+      {
+        "id": "C-MUS-01",
+        "provider": "scribe",
+        "text": "Only now get web hosting for up to 73% off. Everything you need to start and succeed is included. No complicated setup",
+        "invented": true
+      },
+      {
+        "id": "C-MUS-01",
+        "provider": "gemini",
+        "text": "Only now can web hosting for up to 73% off everything you need to start and succeed is within reach. No complicated setup, no",
+        "invented": true
+      }
+    ]
+  },
+  "d10": "D10: Scribe v2 passes A (100.0%) -> **Scribe v2 stays primary**, Gemini fallback. faster-whisper not evaluated in FYP-I (no adapter, no audio set, VM latency fit unknown)."
+}
