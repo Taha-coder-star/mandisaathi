@@ -1,0 +1,128 @@
+{
+  "mode": "sim",
+  "pass": true,
+  "checks": [
+    {
+      "check": "golden files = recorded freeze hash",
+      "pass": true,
+      "detail": "d20e23607caa…, recorded d20e23607caa…"
+    },
+    {
+      "check": "DB newest forecast run = goldens' run",
+      "pass": true,
+      "detail": "DB R-20261211, golden R-20261211"
+    },
+    {
+      "check": "DEMO_AS_OF = goldens' as_of",
+      "pass": true,
+      "detail": "clock 2026-12-12T10:00:00+05:00, golden 2026-12-12T10:00:00+05:00"
+    },
+    {
+      "check": "dump sha256 = goldens' dump_sha256",
+      "pass": true,
+      "detail": "8543841d7975…, golden 8543841d7975…"
+    },
+    {
+      "check": "no number in the out-of-coverage / scope replies (5a, 5b, 5d)",
+      "pass": true,
+      "detail": "{'5a': False, '5b': False, '5d': False}"
+    },
+    {
+      "check": "silent note: pre-check SILENT and no STT attempt (message_log.stt_meta)",
+      "pass": true,
+      "detail": "{'attempts': [], 'max_dbfs': -60.0, 'p10_dbfs': -60.9, 'p50_dbfs': -60.6, 'p95_dbfs': -60.2, 'precheck': 'SILENT', 'provider': None, 'truncated': False, 'duration_s': 3.0, 'active_ratio': 0.0}"
+    },
+    {
+      "check": "no forecast for the gated series (5e): 'data kaafi nahi' + the latest rate, no forecast range",
+      "pass": true,
+      "detail": "tool calls [{'args': {'h': 7, 'crop': 'ONION', 'mandi': 'JHANG'}, 'name': 'get_forecast'}]"
+    },
+    {
+      "check": "no LLM-written reply (validator_result used = template_only)",
+      "pass": true,
+      "detail": "{'5a': 'template_only', '5b': 'template_only', '5d': 'template_only', '5e': 'template_only'}"
+    },
+    {
+      "check": "no outside HTTP call (STT provider, OSRM)",
+      "pass": true,
+      "detail": "0 call(s)"
+    },
+    {
+      "check": "the LLM is consulted only for the scope question (5d: no intent word, nothing named)",
+      "pass": true,
+      "detail": "LLM calls per step {'5a': 0, '5b': 0, '5c': 0, '5d': 1, '5e': 0}"
+    }
+  ],
+  "steps": [
+    {
+      "step": "5a",
+      "sent": "Multan mein kapas ka rate?",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "Abhi sirf Punjab ki mandiyan aur pyaz, tamatar aur aloo.\nDemo data (synthetic)",
+        "buttons": []
+      },
+      "wamid_out": "wamid.M4SIM.d1d6c7b7cecf"
+    },
+    {
+      "step": "5b",
+      "sent": "Hyderabad mein pyaz?",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "Abhi sirf Punjab ki mandiyan aur pyaz, tamatar aur aloo.\nDemo data (synthetic)",
+        "buttons": []
+      },
+      "wamid_out": "wamid.M4SIM.9ee3bc61e35a"
+    },
+    {
+      "step": "5c",
+      "sent": "(silent 3 s voice note)",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "Awaaz nahi aayi, dobara bhejein.",
+        "buttons": []
+      },
+      "wamid_out": null
+    },
+    {
+      "step": "5d",
+      "sent": "Fertilizer kab daalun?",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon.\nDemo data (synthetic)",
+        "buttons": []
+      },
+      "wamid_out": "wamid.M4SIM.21da83abcc1e"
+    },
+    {
+      "step": "5e",
+      "sent": "Jhang mein pyaz ka agle hafte ka andaza?",
+      "pass": true,
+      "diff": "",
+      "got": {
+        "text": "Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:\nPyaz · Jhang · Rs 3,407–4,036 fi mann (40 kg) · 11 Dec · Demo data (synthetic)",
+        "buttons": [
+          "F1",
+          "F2",
+          "ALERT"
+        ]
+      },
+      "wamid_out": "wamid.M4SIM.03a79f4a2af6"
+    }
+  ],
+  "golden_meta": {
+    "as_of": "2026-12-12T10:00:00+05:00",
+    "decision": "D-072",
+    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_tag": "s-demo",
+    "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
+    "lang": "ru",
+    "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
+    "run_id": "R-20261211",
+    "source_label": "Demo data (synthetic)"
+  }
+}

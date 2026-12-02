@@ -1,0 +1,9 @@
+demo_trigger_alert: trigger: TOMATO/LAHORE 2026-12-12 Rs 5,383–6,057 fi mann (avg 5,720), reported 2026-12-12T09:30:00+05:00, obs 129859, QC OK
+demo_trigger_alert: alerts: subscriptions=1 alerts=1 rearmed=0 capped=0 no_rate=0 gone=0 errors=0
+demo_trigger_alert: 1 alert(s) queued for the worker
+exit 0
+=== second
+demo_trigger_alert: trigger: TOMATO/LAHORE 2026-12-12 Rs 5,383–6,057 fi mann (avg 5,720), reported 2026-12-12T09:30:00+05:00, obs 129859, QC OK
+demo_trigger_alert: alerts: subscriptions=1 alerts=0 rearmed=0 capped=0 no_rate=0 gone=0 errors=0
+demo_trigger_alert: 0 alert(s) queued for the worker (none: already sent today, or no armed subscription)
+exit 0
