@@ -165,6 +165,7 @@ _DAY_WORDS = {norm(w) for w in ("din", "dino", "dinon", "day", "days", "دن")}
 # "agle" to (seen live in the 15.4 M4 run); any "next" word with any "week" word
 _NEXT = ("agle", "aglay", "agley", "agly", "angle", "aglé")
 _WEEK = ("hafte", "haftay", "haftey", "hafty", "hafta", "haftah", "hafteh")
+_NEXT_N = {norm(a) for a in (*_NEXT, "اگلے")}
 _NEXT_WEEK = [norm(f"{a} {w}") for a in _NEXT for w in _WEEK] + [norm(p) for p in ("next week", "اگلے ہفتے")]
 _MONTHS = {
     1: ("january", "jan", "جنوری"), 2: ("february", "feb", "فروری"), 3: ("march", "mar", "مارچ"),
@@ -199,6 +200,9 @@ def horizon(text: str, now: datetime | date | None = None, future: bool | None =
             v = next((v for j in (i - 2, i - 1) if j >= 0 and (v := number(" ".join(toks[j:i]))) is not None), None)
             if v is not None and v >= 1 and v == v.to_integral_value():
                 return {"kind": "DAYS", "h": int(v)}
+    # "agle din" = the next day (our own [F1] button text, D-064); after the "agle N din" loop, so that one wins
+    if "next day" in n or any(a in _NEXT_N and b in ("din", "دن") for a, b in zip(toks, toks[1:], strict=False)):
+        return {"kind": "DAYS", "h": 1}
     if "day after tomorrow" in n:
         return {"kind": "DAYS", "h": 2}
     if "tomorrow" in tokens:

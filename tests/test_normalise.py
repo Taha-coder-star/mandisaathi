@@ -142,6 +142,8 @@ HORIZONS = [
     ("مارچ", None, _month("2027-03")), ("جون", None, _month("2027-06")),
     ("next 3 days", None, _days(3)), ("agle 5 din mein", None, _days(5)), ("agle teen din", None, _days(3)),
     ("do din", None, _days(2)), ("tomorrow", None, _days(1)), ("day after tomorrow", None, _days(2)),
+    ("agle din ka andaza", None, _days(1)), ("next day", None, _days(1)), ("اگلے دن", None, _days(1)),  # 17.2
+    ("agle dino mein", None, None),
     ("kitne din", None, None),
     ("kuch bhi", None, None), ("", None, None), ("pyaz ka rate", None, None),
 ]

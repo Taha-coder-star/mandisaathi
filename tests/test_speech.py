@@ -193,7 +193,7 @@ def test_truncation_write_failure_gives_up_without_stt(tmp_path, monkeypatch):
     assert text is None and p.calls == [] and meta["precheck"] == "UNREADABLE" and speech.reply(text, meta) == speech.FAILED_TEXT
 
 
-@pytest.mark.parametrize("label", ["[background noise]", "(music)", " [noise]  (silence) "])
+@pytest.mark.parametrize("label", ["[background noise]", "(music)", " [noise]  (silence) ", "<noise>", "00:01"])  # 17.2
 def test_a_sound_label_alone_is_empty_and_falls_back(tmp_path, monkeypatch, label):  # live check 2026-11-27, row 2
     p = Providers(monkeypatch, scribe=label)
     text, meta = speech.transcribe(ogg(tmp_path, _speechlike(4)))

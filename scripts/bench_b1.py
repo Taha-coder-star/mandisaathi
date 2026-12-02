@@ -8,6 +8,12 @@
                                                  DB (DATABASE_URL, DEMO_AS_OF = the goldens' as_of), nothing sent
   python -m scripts.bench_b1 report              results/B1/README.md: every file 05 §5 criterion -> value, threshold, status
 
+Run #2 (task 17.2, D-077) reuses every step with `--out B2` (results/B2/), plus:
+  e2e --llm --items data/bench2_probe.jsonl --tag probe   messages the rules leave OTHER, so the LLM completes them and
+                                                 frames the answer: the grounding check (numbers outside a tool result)
+  live --rows F --name live_llm.json             LLM-turn rows of the 17.2 phone session
+  rubric-sheet / rubric                          20 sampled replies -> rubric.csv (rater fills 1-5) -> rubric.json
+
 Each step writes results/B1/<step>.json (summary) and a per-item CSV; `report` only reads them, plus stt.json from
 scripts/stt_bench.py (phase 2: voice). The S-DEMO day is a parameter (--day, else DEMO_AS_OF's date), never written here.
 """
@@ -284,7 +290,7 @@ def _untooled(v: dict | None) -> bool:
     return bool(v) and v.get("used") == "llm" and bool(re.search(r"\d", (v.get("attempts") or [{}])[-1].get("text", "")))
 
 
-def cmd_e2e(llm: bool = False) -> dict:
+def cmd_e2e(llm: bool = False, items_path: Path | None = None, tag: str | None = None, gap: float = 4.0) -> dict:
     """One fresh throwaway farmer per item (scripts/m4_check's sim: WhatsApp, speech, LLM, OSRM stubbed; rows deleted).
     Default: no GEMINI_API_KEY, the rules-primary path with the LLM fallback off (the 429 rule-only mode). --llm: the
     production configuration, the real Gemini on CLARIFY / OTHER turns (D9), throttled; writes e2e_llm.*."""
@@ -305,7 +311,7 @@ def cmd_e2e(llm: bool = False) -> dict:
         os.environ["WA_NUMBER_ENC_KEY"] = Fernet.generate_key().decode()
     from app import crypto
     enc = crypto.encrypt(os.environ["WA_NUMBER_ENC_KEY"], "+920000000000")
-    items = [json.loads(x) for x in (BENCH / "text.jsonl").read_text(encoding="utf-8").splitlines()]
+    items = [json.loads(x) for x in (items_path or BENCH / "text.jsonl").read_text(encoding="utf-8").splitlines()]
     rows = []
     with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
         pre = preflight(conn, load_golden(), None)
@@ -354,6 +360,7 @@ def cmd_e2e(llm: bool = False) -> dict:
                     "id": it["id"], "input": it["input"], "latency_s": round(secs, 3), "replies": len(got),
                     "llm_calls": len(stub.llm) - llm_before, "validator_used": ",".join(u or "" for u in used),
                     "llm_framed": "llm" in used, "rate_limited": turn._rule_only_until > 0,
+                    "framing_rejected": sum(bool(a.get("reasons")) for v in vals for a in (v or {}).get("attempts", [])),
                     "untooled_number_reply": any(map(_untooled, vals)),
                     # STOP deletes the farmer's rows (message_log included): its tool shows only as the STOP reply
                     "tool_ok": reply == render.STOP_TEXT if [c["name"] for c in gcalls] == ["stop"]
@@ -365,15 +372,16 @@ def cmd_e2e(llm: bool = False) -> dict:
                     "oos_redirected": reply == oos.get(it["gold"]["outcome"]),
                     "reply": reply})
                 if rows[-1]["llm_calls"]:
-                    time.sleep(4.0)  # free-tier requests per minute
-    sfx = "_llm" if llm else ""
+                    time.sleep(gap)  # free-tier requests per minute
+    sfx = f"_{tag}" if tag else "_llm" if llm else ""
     _csv(f"e2e{sfx}_items.csv", rows)
     lat = sorted(r["latency_s"] for r in rows)
     oos = [r for r in rows if r["oos_item"]]
     answer = [r for r, it in zip(rows, items, strict=True) if it["gold"]["outcome"] == "ANSWER"]
     out = {"as_of": os.environ.get("DEMO_AS_OF"), "n": len(rows), "preflight": pre,
            "one_reply_each": all(r["replies"] == 1 for r in rows), "llm_calls": sum(r["llm_calls"] for r in rows),
-           "llm_framed_replies": sum(r["llm_framed"] for r in rows), "rate_limited": [r["id"] for r in rows if r["rate_limited"]],
+           "llm_framed_replies": sum(r["llm_framed"] for r in rows),
+           "framing_rejected": sum(r["framing_rejected"] for r in rows), "rate_limited": [r["id"] for r in rows if r["rate_limited"]],
            "untooled_number_replies": sum(r["untooled_number_reply"] for r in rows),
            "forecasts_sent": sum(r["forecast_sent"] for r in rows),
            "forecasts_uncovered": sum(r["forecast_uncovered"] for r in rows),
@@ -407,10 +415,74 @@ def live_latency(rows_txt: str) -> dict:
     return {"voice": q(lat["audio"]), "text": q(lat["text"])}
 
 
-def cmd_live(rows: Path) -> dict:
+def cmd_live(rows: Path, name: str = "live.json") -> dict:
     out = live_latency(rows.read_text(encoding="utf-8"))
-    _dump("live.json", out)
+    _dump(name, out)
     return out
+
+
+# --- reply-quality rubric (file 05 §4.4: language mirroring, clarity of the range, honesty; 1-5) ---------------------
+
+RUBRIC = ("lang", "range", "honesty")
+
+
+def rubric_sheet(pools: list[list[dict]], n: int = 20, seed: int = 17) -> list[dict]:
+    """n replies: every LLM-framed one first (the replies the LLM wrote part of), then a seeded sample of the rest."""
+    import random
+    seen, framed, rest = set(), [], []
+    for r in (r for pool in pools for r in pool if r.get("reply")):
+        if r["id"] not in seen:
+            seen.add(r["id"])
+            (framed if str(r.get("llm_framed")) == "True" else rest).append(r)
+    pick = framed[:n] + random.Random(seed).sample(rest, max(0, min(n - len(framed), len(rest))))
+    return [{"id": r["id"], "input": r["input"], "reply": r["reply"], "llm_framed": r.get("llm_framed"),
+             **{k: "" for k in RUBRIC}, "note": ""} for r in pick]
+
+
+def cmd_rubric_sheet() -> list[dict]:
+    if (OUT / "rubric.csv").exists():
+        sys.exit("bench_b1 rubric-sheet: rubric.csv exists (it may hold ratings); delete it by hand to resample")
+    pools = []
+    for name in ("e2e_probe_items.csv", "e2e_llm_items.csv", "e2e_items.csv"):
+        if (OUT / name).exists():
+            with (OUT / name).open(encoding="utf-8", newline="") as f:
+                pools.append(list(csv.DictReader(f)))
+    rows = rubric_sheet(pools)
+    _csv("rubric.csv", rows)
+    return rows
+
+
+def score_rubric(rows: list[dict]) -> dict:
+    """Mean / min per dimension over the rated cells (range blank = the reply carries no range); <= 2 listed."""
+    out = {"n": len(rows), "raters": 1}
+    for k in RUBRIC:
+        v = [int(r[k]) for r in rows if str(r[k]).strip()]
+        if any(not 1 <= x <= 5 for x in v):
+            raise ValueError(f"rubric {k}: scores must be 1-5")
+        out[k] = {"n": len(v), "mean": round(statistics.mean(v), 2) if v else None, "min": min(v, default=None)}
+    out["low"] = [r["id"] for r in rows if any(str(r[k]).strip() and int(r[k]) <= 2 for k in RUBRIC)]
+    out["unrated"] = [r["id"] for r in rows if not str(r["lang"]).strip() or not str(r["honesty"]).strip()]
+    return out
+
+
+def cmd_rubric() -> dict:
+    with (OUT / "rubric.csv").open(encoding="utf-8", newline="") as f:
+        out = score_rubric(list(csv.DictReader(f)))
+    _dump("rubric.json", out)
+    return out
+
+
+# Paid-option prices (checked 2026-12-02): Gemini API flash-lite paid tier <= $0.25 / 1M input, $1.50 / 1M output tokens
+# (ai.google.dev/gemini-api/docs/pricing); ElevenLabs Scribe v2 $0.22 / audio hour + $0.05 keyterms (elevenlabs.io/pricing/api).
+# Upper bound: every token billed as output, the RFC §13 maximum of 3 routing calls + 2 framing attempts, a 30 s note
+# (file 10 §6 voice latency row) at a rounded-up $0.40 / h.
+LLM_USD_PER_TOKEN, CALLS_PER_TURN_MAX, STT_USD_PER_S, NOTE_S = 1.50e-6, 5, 0.40 / 3600, 30
+
+
+def cost_per_turn(tokens_per_call: float) -> dict:
+    llm = tokens_per_call * LLM_USD_PER_TOKEN * CALLS_PER_TURN_MAX
+    return {"llm_usd": round(llm, 5), "stt_usd": round(STT_USD_PER_S * NOTE_S, 5),
+            "voice_turn_usd": round(llm + STT_USD_PER_S * NOTE_S, 5)}
 
 
 # --- report --------------------------------------------------------------------------------------------------------------
@@ -424,7 +496,8 @@ def status(value, ok_if) -> str:
     return "NOT MEASURED" if value is None else ("PASS" if ok_if(value) else "FAIL")
 
 
-def criteria(rules, mt, llm, e2e, stt, e2l=None, live=None) -> list[tuple[str, str, str, str, str]]:
+def criteria(rules, mt, llm, e2e, stt, e2l=None, live=None, probe=None, live_llm=None,
+             rubric=None) -> list[tuple[str, str, str, str, str]]:
     """[(area, criterion, value, threshold, status)]; a criterion without its input is PENDING / NOT MEASURED, never PASS."""
     rm = rules["metrics"]
     P2 = "PENDING-PHASE-2"
@@ -473,9 +546,12 @@ def criteria(rules, mt, llm, e2e, stt, e2l=None, live=None) -> list[tuple[str, s
     if e2l:
         add("D", "out-of-scope requests redirected (e2e, rules + LLM on CLARIFY/OTHER)", e2l["oos_redirected_pct"], "100%",
             status(e2l["oos_redirected_pct"], lambda v: v == 100))
-    framed = sum(x["llm_framed_replies"] for x in (e2e, e2l) if x)
-    untooled = sum(x["untooled_number_replies"] for x in (e2e, e2l) if x) if (e2e or e2l) else None
-    add("D", f"numbers in replies not in a tool result (e2e text; {framed} LLM-framed replies)", untooled, "0",
+    runs = [x for x in (e2e, e2l, probe) if x]
+    framed = sum(x["llm_framed_replies"] for x in runs)
+    untooled = sum(x["untooled_number_replies"] for x in runs) if runs else None
+    caught = sum(x.get("framing_rejected", 0) for x in runs)
+    add("D", f"numbers in replies not in a tool result (e2e text{' + grounding probe' if probe else ''}; {framed} "
+        f"LLM-framed replies; {caught} framing attempts rejected by the validator)", untooled, "0",
         "NOT MEASURED" if untooled is None else "FAIL" if untooled else "PASS" if framed else
         "NOT MEASURED (no reply was LLM-framed: template-only replies cannot carry one)", "")
     unc = e2e and e2e["forecasts_uncovered"]
@@ -491,6 +567,9 @@ def criteria(rules, mt, llm, e2e, stt, e2l=None, live=None) -> list[tuple[str, s
     add("E", "text latency p50 / p90, laptop sim (handle_turn only)",
         e2e and f"{e2e['latency_p50_s']:.2f} s / {e2e['latency_p90_s']:.2f} s", "<= 4 s / <= 7 s",
         "NOT MEASURED (live; sim excludes webhook, 1.5 s debounce, worker poll, Meta delivery)", "")
+    if probe:
+        add("D", "correct tool selected (grounding probe: rules OTHER, LLM completes)", probe["tool_pct_answer"],
+            "(reported)", "REPORTED")
     if e2l:
         lt = e2l["llm_item_latency_s"]
         add("E", f"text latency of the {len(lt)} LLM turns, laptop sim + real {e2l['model']}",
@@ -498,15 +577,28 @@ def criteria(rules, mt, llm, e2e, stt, e2l=None, live=None) -> list[tuple[str, s
             "NOT MEASURED (live)", "")
     lt = (live or {}).get("text")
     add("E", f"text latency p50 / p90, LIVE on the VM (n = {lt and lt['n']}: rule-path out-of-scope replies only, "
-        "debounce included; LLM turns not measured live)", lt and f"{lt['p50_s']:.1f} s / {lt['p90_s']:.1f} s",
+        "debounce included)", lt and f"{lt['p50_s']:.1f} s / {lt['p90_s']:.1f} s",
         "<= 4 s / <= 7 s", status(lt, lambda v: v["p50_s"] <= 4 and v["p90_s"] <= 7) if lt else "NOT MEASURED", "")
+    ll = (live_llm or {}).get("text")
+    add("E", f"text latency p50 / p90 of LLM turns, LIVE on the VM (n = {ll and ll['n']}; max {ll and ll['max_s']} s)",
+        ll and f"{ll['p50_s']:.1f} s / {ll['p90_s']:.1f} s", "<= 4 s / <= 7 s",
+        status(ll, lambda v: v["p50_s"] <= 4 and v["p90_s"] <= 7) if ll else "NOT MEASURED", "")
     lv = (live or {}).get("voice")
     add("E", f"voice latency p50 / p90, LIVE on the VM (n = {lv and lv['n']} notes of 4.7-7.6 s; max {lv and lv['max_s']} s)",
         lv and f"{lv['p50_s']:.1f} s / {lv['p90_s']:.1f} s", "<= 7 s / <= 10 s",
         status(lv, lambda v: v["p50_s"] <= 7 and v["p90_s"] <= 10) if lv else P2, "")
-    add("F", "LLM + STT cost per turn on the paid option", None, "<= $0.01",
-        f"NOT MEASURED (free tiers, $0 billed; {llm and llm.get('tokens_per_call_mean')} tokens per LLM call)", "")
-    add("-", "reply-quality rubric (1-5, 2 raters, 20 replies)", None, "-", "NOT MEASURED (task 17.2)", "")
+    tok = llm and llm.get("tokens_per_call_mean")
+    c = cost_per_turn(tok) if tok else None
+    add("F", f"LLM + STT cost per voice turn on the paid option (upper bound: {tok} tokens x {CALLS_PER_TURN_MAX} calls "
+        f"+ {NOTE_S} s Scribe)", c and f"${c['voice_turn_usd']:.4f}", "<= $0.01",
+        status(c, lambda v: v["voice_turn_usd"] <= 0.01) if c else "NOT MEASURED", "")
+    if rubric and not rubric["unrated"]:
+        add("-", f"reply-quality rubric, mean (min) of {rubric['n']} replies, {rubric['raters']} rater: language / range / "
+            "honesty", " / ".join(f"{rubric[k]['mean']} ({rubric[k]['min']})" for k in RUBRIC), "- (no threshold)",
+            "REPORTED", "")
+    else:
+        add("-", "reply-quality rubric (1-5, 20 replies)", None, "-", "NOT MEASURED" + (
+            f" ({len(rubric['unrated'])} unrated)" if rubric else ""), "")
     return rows
 
 
@@ -524,14 +616,16 @@ def d9_verdict(rules, llm) -> str:
 
 
 def cmd_report() -> None:
-    rules, mt, llm, e2e, stt, e2l, live = (_load(n) for n in ("rules.json", "multiturn.json", "llm.json", "e2e.json",
-                                                               "stt.json", "e2e_llm.json", "live.json"))
+    rules, mt, llm, e2e, stt, e2l, live, probe, live_llm, rubric = (_load(n) for n in (
+        "rules.json", "multiturn.json", "llm.json", "e2e.json", "stt.json", "e2e_llm.json", "live.json", "e2e_probe.json",
+        "live_llm.json", "rubric.json"))
     if not (rules and mt):
         sys.exit("bench_b1 report: run `rules` and `multiturn` first")
     lines = [
-        "# Benchmark run #1 (task 15.3)",
+        "# Benchmark run #2 (task 17.2)" if OUT.name == "B2" else "# Benchmark run #1 (task 15.3)",
         "",
-        f"S-DEMO day {rules['day']}; e2e clock DEMO_AS_OF = {e2e and e2e['as_of']}. Method: D-071. Scripts: "
+        f"S-DEMO day {rules['day']}; e2e clock DEMO_AS_OF = {e2e and e2e['as_of']}. "
+        f"Method: {'D-071 + D-077' if OUT.name == 'B2' else 'D-071'}. Scripts: "
         "`scripts/bench_b1.py` (rules, multiturn, llm, e2e, report), `scripts/stt_bench.py` (voice, phase 2), "
         "`scripts/score_parser.py`. Thresholds: file 05 §5 = file 10 §6. Synthetic benchmark, demo data (synthetic).",
         "",
@@ -542,7 +636,8 @@ def cmd_report() -> None:
         "| Area | Criterion | Value | Threshold | Status |",
         "|---|---|---|---|---|",
     ]
-    lines += [f"| {a} | {n} | {v} | {t} | {s} |" for a, n, v, t, s in criteria(rules, mt, llm, e2e, stt, e2l, live)]
+    lines += [f"| {a} | {n} | {v} | {t} | {s} |" for a, n, v, t, s in criteria(rules, mt, llm, e2e, stt, e2l, live, probe, live_llm,
+                                                                                        rubric)]
     lines += ["", "## D9 (parser pick)", "", d9_verdict(rules, llm), ""]
     if llm and llm["per_rep"]:
         lines += ["| LLM run | text crit-slot | voice-gold crit-slot | intent (text) | correct tool | failed calls |",
@@ -583,6 +678,15 @@ def cmd_report() -> None:
                   f"one reply each: {e2e['one_reply_each']}. Tool misses: {', '.join(e2e['tool_misses']) or 'none'}; "
                   f"OOS misses: {', '.join(e2e['oos_misses']) or 'none'}. Latency is the laptop sim's handle_turn time "
                   "(p50 / p90 above), not inbound-to-reply.", ""]
+    if probe:
+        lines += ["## Grounding probe (run #2)", "", f"{probe['n']} messages the rules parse OTHER "
+                  "(`data/bench2_probe.jsonl`), through `handle_turn` with the real model, so the LLM picks the spans and "
+                  f"writes the framing sentence: {probe['llm_calls']} LLM calls, {probe['llm_framed_replies']} LLM-framed "
+                  f"replies, {probe['framing_rejected']} framing attempts rejected by the validator, "
+                  f"{probe['untooled_number_replies']} replies with a number outside the template facts. Rate-limited "
+                  f"(429 -> rule-only): {', '.join(probe['rate_limited']) or 'none'}. Tool misses: "
+                  f"{', '.join(probe['tool_misses']) or 'none'}. Laptop handle_turn time p50 / p90 "
+                  f"{probe['latency_p50_s']:.1f} s / {probe['latency_p90_s']:.1f} s.", ""]
     lines += ["Per-item files: `rules/parser_items.csv`, `multiturn_items.csv`, `llm_items.csv` (+ raw `llm_runs.jsonl`), "
               "`e2e_items.csv` + `e2e_llm_items.csv` (rules + LLM, `e2e --llm`), `stt_items.csv` (phase 2). "
               "Failing categories are ticketed in PENDING.md (\"15.3 benchmark failures\").", ""]
@@ -592,20 +696,28 @@ def cmd_report() -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m scripts.bench_b1")
-    ap.add_argument("step", choices=("rules", "multiturn", "llm", "e2e", "live", "report"))
+    ap.add_argument("step", choices=("rules", "multiturn", "llm", "e2e", "live", "report", "rubric-sheet", "rubric"))
+    ap.add_argument("--out", default="B1", help="results/<out>/ (B1 = run #1, 15.3; B2 = run #2, 17.2)")
+    ap.add_argument("--items", type=Path, help="e2e: items jsonl (default the 40 benchmark texts)")
+    ap.add_argument("--tag", help="e2e: output suffix, e2e_<tag>.json (default _llm with --llm)")
+    ap.add_argument("--name", default="live.json", help="live: output file name")
     ap.add_argument("--rows", type=Path, help="live: the VM rows file of the recording session (outside the repo)")
     ap.add_argument("--day", help="the S-DEMO day (default: DEMO_AS_OF's date)")
     ap.add_argument("--reps", type=int, default=3, help="llm: repeats (file 05 §4.4: 3)")
-    ap.add_argument("--gap", type=float, default=4.0, help="llm: seconds between items (free-tier rate limit)")
+    ap.add_argument("--gap", type=float, default=4.0, help="llm, e2e --llm: seconds between LLM items (free-tier rate limit)")
     ap.add_argument("--sets", default="text,voice", help="llm: item sets (text, voice = gold transcripts)")
     ap.add_argument("--llm", action="store_true", help="e2e: the real Gemini on CLARIFY / OTHER turns (production config)")
     a = ap.parse_args(argv)
+    global OUT
+    OUT = ROOT / "results" / a.out
     if a.step == "report":
         cmd_report()
     elif a.step == "live":
-        print(json.dumps(cmd_live(a.rows), indent=2))
+        print(json.dumps(cmd_live(a.rows, a.name), indent=2))
+    elif a.step in ("rubric-sheet", "rubric"):
+        print(json.dumps(cmd_rubric_sheet() if a.step == "rubric-sheet" else cmd_rubric(), indent=2, ensure_ascii=False))
     elif a.step == "e2e":
-        print(json.dumps(cmd_e2e(a.llm), indent=2, default=str))
+        print(json.dumps(cmd_e2e(a.llm, a.items, a.tag, a.gap), indent=2, default=str))
     else:
         day = demo_day(a.day)
         r = {"rules": lambda: cmd_rules(day), "multiturn": lambda: cmd_multiturn(day),

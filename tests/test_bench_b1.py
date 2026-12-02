@@ -3,6 +3,8 @@ import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pytest
+
 from scripts import bench_b1, stt_bench
 from scripts.score_parser import _field_ok
 
@@ -104,3 +106,33 @@ def test_live_latency_from_vm_rows():
     out = bench_b1.live_latency(rows)
     assert out["voice"] == {"n": 2, "p50_s": 2.5, "p90_s": 2.9, "max_s": 3.0}  # the SILENT note had no reply: not counted
     assert out["text"]["n"] == 2 and out["text"]["max_s"] == 4.0
+
+
+# --- 17.2: run #2 additions (D-077) -------------------------------------------------------------------------------------
+def test_probe_items_are_left_other_by_the_rules():
+    """The grounding probe only works if the rules cannot answer it, so the LLM completes and frames the reply."""
+    from mandi.parse import parse
+    items = [json.loads(x) for x in (bench_b1.ROOT / "data/bench2_probe.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(items) >= 10 and all(parse(it["input"])["intent"] == "OTHER" for it in items)
+
+
+def test_rubric_sheet_puts_framed_replies_first_and_is_seeded():
+    pool = [{"id": f"x{i}", "input": "q", "reply": "r", "llm_framed": str(i < 3)} for i in range(30)]
+    a, b = bench_b1.rubric_sheet([pool]), bench_b1.rubric_sheet([pool])
+    assert len(a) == 20 and [r["id"] for r in a[:3]] == ["x0", "x1", "x2"] and a == b
+
+
+def test_rubric_scores_and_flags_unrated_and_low():
+    rows = [{"id": "a", "lang": "5", "range": "", "honesty": "4"}, {"id": "b", "lang": "2", "range": "3", "honesty": "5"},
+            {"id": "c", "lang": "", "range": "", "honesty": ""}]
+    out = bench_b1.score_rubric(rows)
+    assert out["lang"] == {"n": 2, "mean": 3.5, "min": 2} and out["range"]["n"] == 1
+    assert out["low"] == ["b"] and out["unrated"] == ["c"]
+    rows[0]["lang"] = "6"
+    with pytest.raises(ValueError):
+        bench_b1.score_rubric(rows)
+
+
+def test_cost_upper_bound_of_a_voice_turn():
+    c = bench_b1.cost_per_turn(531)
+    assert c["voice_turn_usd"] < 0.01 and c["llm_usd"] == round(531 * 1.5e-6 * 5, 5)
