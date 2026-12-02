@@ -56,7 +56,7 @@ from mandi.batch import HORIZONS
 from mandi.decide import distance, f2
 from mandi.gazetteer import norm
 from mandi.gazetteer import read as read_gazetteer
-from mandi.parse import BURST_SLOTS, STOP_WORDS, alert_terms, parse, parse_burst  # STOP_WORDS: one stop set (7.1)
+from mandi.parse import BURST_SLOTS, STOP_WORDS, alert_terms, has_intent_word, parse, parse_burst  # STOP_WORDS: one stop set (7.1)
 from mandi.resolve import resolve_crop, resolve_place
 
 log = logging.getLogger(__name__)
@@ -458,7 +458,7 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
                        now, supersede)
                 return state, []
             ref_mandi = got
-        own = None if rule["intent"] == "OTHER" else rule["intent"]
+        own = rule["intent"] if rule["intent"] != "OTHER" and has_intent_word(texts) else None  # not D-074's promotion
         src, src_won = (rule, won) if own else parse_burst(texts, today, default_intent=stored)
         direction, threshold = alert_terms(texts) if own == "ALERT" else (None, None)
         fu = followup.merge(own, src["slots"], state, text, now, ref=ref, ref_mandi=ref_mandi, bori_open=bori_open,

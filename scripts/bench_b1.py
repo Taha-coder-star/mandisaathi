@@ -95,7 +95,7 @@ def bot_turn(text: str, snap: dict, shown: list[str], now: datetime) -> tuple[di
     rule parse and handlers._patches. STOP deletes the state (handlers._forget)."""
     from app import followup, handlers
     from app.state import apply, snapshot
-    from mandi.parse import alert_terms, parse_burst
+    from mandi.parse import alert_terms, has_intent_word, parse_burst
 
     state, today = to_state(snap), now.date()
     texts, ref = [text], followup.find_ref(text)
@@ -111,7 +111,7 @@ def bot_turn(text: str, snap: dict, shown: list[str], now: datetime) -> tuple[di
             if not 1 <= ref.position <= len(shown):
                 return None, snapshot(state)
             ref_mandi = shown[ref.position - 1]
-        own = None if rule["intent"] == "OTHER" else rule["intent"]
+        own = rule["intent"] if rule["intent"] != "OTHER" and has_intent_word(texts) else None
         src = rule if own else parse_burst(texts, today, default_intent=stored)[0]
         direction, threshold = alert_terms(texts) if own == "ALERT" else (None, None)
         fu = followup.merge(own, src["slots"], state, text, now, ref=ref, ref_mandi=ref_mandi, direction=direction,
