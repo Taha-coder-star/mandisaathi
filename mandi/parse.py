@@ -310,6 +310,17 @@ def _extract(text: str, now: date | None) -> dict:
             "horizon": horizon, "direction": direction, "threshold": threshold}
 
 
+def alert_terms(texts: list[str]) -> tuple[str | None, int | None]:
+    """(direction, threshold) of the last text that reads as an alert (a direction word and a number), else (None, None).
+    For alert follow-ups (D-073: "agar 2400 se upar chala jaye to message karna" takes crop and mandi from the stored question), whose
+    parse asks the crop and so carries no set_alert args. The parse shape itself is unchanged (frozen benchmark, D-046)."""
+    for t in reversed(texts):
+        x = _extract(t, None)
+        if x["intent"] == "ALERT" and x["threshold"] is not None:
+            return x["direction"], x["threshold"]
+    return None, None
+
+
 BURST_SLOTS = ("crop", "place", "quantity", "horizon")
 
 
