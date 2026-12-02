@@ -155,3 +155,20 @@ def test_a_rate_question_is_still_price_now():
 def test_andazan_roughly_is_not_a_forecast_word(text):
     """Review of D-070: "andazan" / "andaz se" = roughly; a price question stays PRICE_NOW (whole-word "andaza" only)."""
     assert parse(text, date(2026, 1, 13))["intent"] == "PRICE_NOW"
+
+
+# --- 16.2 (D-074): no intent word, but an out-of-coverage place or crop ---------------------------------------------------
+
+@pytest.mark.parametrize("text", ["Hyderabad mein pyaz?", "Karachi tamatar?", "kapas?", "Quetta mein aloo"])
+def test_naming_an_uncovered_place_or_crop_is_out_of_coverage_without_an_intent_word(text):
+    p = parse(text)
+    assert (p["intent"], p["outcome"], p["tool"]) == ("PRICE_NOW", "OUT_OF_COVERAGE", None)
+
+
+@pytest.mark.parametrize("text", ["Lahore mein pyaz?", "Fertilizer kab daalun?", "mausam kaisa hai"])
+def test_a_covered_or_unnamed_bare_message_stays_other(text):
+    assert parse(text)["intent"] == "OTHER"  # unchanged: the LLM may route it, else the scope redirect
+
+
+def test_a_follow_up_keeps_the_stored_intent_for_an_uncovered_crop():
+    assert parse("aur kapas?", default_intent="FORECAST")["intent"] == "FORECAST"  # default_intent wins, as before
