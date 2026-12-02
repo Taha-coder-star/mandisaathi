@@ -26,7 +26,10 @@ def db():
 
 @pytest.fixture(autouse=True)
 def _no_llm(monkeypatch):
-    """No test reaches the real Gemini (11.2): no key unless a test sets one, and the 429 rule-only flag starts clear."""
+    """No test reaches the real Gemini (11.2): no key unless a test sets one, and the 429 rule-only flag starts clear.
+    No team alert leaves either (17.1): no team numbers unless a test sets them, and the STT-alert throttle starts clear."""
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    from app import turn
+    monkeypatch.delenv("TEAM_ALERT_NUMBERS", raising=False)
+    from app import speech, turn
     monkeypatch.setattr(turn, "_rule_only_until", 0.0)
+    monkeypatch.setattr(speech, "_alert_after", 0.0)

@@ -27,6 +27,7 @@ import uuid
 import numpy as np
 import soundfile as sf
 
+from app import gateway
 from mandi import gazetteer
 
 log = logging.getLogger(__name__)
@@ -51,6 +52,10 @@ TOO_SHORT_TEXT = "Paigham bohat chhota tha, dobara bhejein."
 SILENT_TEXT = "Awaaz nahi aayi, dobara bhejein."
 FAILED_TEXT = "Awaaz samajh nahi aayi, likh kar bhej dein."
 TRUNCATED_NOTE = "(Sirf pehle 2 minute sune gaye.)"
+
+ALERT_EVERY_S = 600.0  # at most one "STT both failed" team alert per 10 min (17.1, D-076)
+# shortcut: per-process throttle, resets on restart; move to a DB row if alerts spam across workers
+_alert_after = 0.0
 
 
 class STTError(Exception):
@@ -220,6 +225,10 @@ def transcribe(path: str) -> tuple[str | None, dict]:
             os.remove(tmp)
     log.error("stt: every provider failed for a %.1f s note: %s", heard_s,
               [(a["provider"], a["outcome"], a.get("error") or a.get("reason")) for a in meta["attempts"]])
+    global _alert_after
+    if time.monotonic() >= _alert_after:  # the team hears about it; the farmer gets FAILED_TEXT (asked to type instead)
+        _alert_after = time.monotonic() + ALERT_EVERY_S
+        gateway.notify_team("MandiSaathi: STT both failed")  # never raises
     return None, meta
 
 

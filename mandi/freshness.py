@@ -11,12 +11,11 @@ reply's stale line, mandi.price). The data clock is mandi.price.clock() (DEMO_AS
 
 alarm(): one WhatsApp text per real Karachi day and status (tried again later that day while it has reached nobody) to each
 number in TEAM_ALERT_NUMBERS (comma-separated, E.164,
-in .env), through app.gateway. Meta delivers a free-form text only inside the 24 h window of that phone's last message
+in .env), through app.gateway.notify_team. Meta delivers a free-form text only inside the 24 h window of that phone's last message
 to the bot; a refusal is logged and counted (sent = 0), never raised: the exit code and the data_health row stay the
 signal. Plain facts only (run ids, dates), never farmer data.
 """
 import argparse
-import logging
 import os
 import sys
 from datetime import datetime
@@ -24,7 +23,6 @@ from datetime import datetime
 from mandi import price as prices
 
 OK, STALE, FAILED = "OK", "STALE", "FAILED"
-_log = logging.getLogger(__name__)
 
 
 def check(conn, as_of: datetime) -> dict:
@@ -49,10 +47,6 @@ def check(conn, as_of: datetime) -> dict:
             "latest_rate": latest}
 
 
-def team_numbers() -> list[str]:
-    return [n.strip() for n in os.environ.get("TEAM_ALERT_NUMBERS", "").split(",") if n.strip()]
-
-
 def message(res: dict) -> str:
     return f"MandiSaathi data alarm: {res['status']}\n" + "\n".join(f"- {r}" for r in res["reasons"])
 
@@ -71,14 +65,8 @@ def alarm(conn, res: dict, log=print) -> int | None:
     if row is None:
         log(f"freshness: {res['status']} alarm already sent today")
         return None
-    sent = 0
-    numbers = team_numbers()
-    for n in numbers:
-        try:
-            gateway.send_text(n, text)
-            sent += 1
-        except Exception as e:  # 131047 outside the window, a bad body, …: logged (type only, no number), never raised
-            _log.warning("freshness alarm: a team number was not reached (%s)", type(e).__name__)
+    numbers = gateway.team_numbers()
+    sent = gateway.notify_team(text)  # never raises; a refusal is logged (type only) and not counted
     conn.execute("UPDATE ops_alarm SET sent = %s WHERE alarm_day = %s AND status = %s", (sent, row[0], res["status"]))
     log(f"freshness: {res['status']} alarm sent to {sent} of {len(numbers)} team number(s)"
         + ("" if numbers else " (TEAM_ALERT_NUMBERS is empty)"))
