@@ -10,7 +10,7 @@ import pytest
 
 from app import followup as fu
 from app.state import apply, snapshot
-from mandi.parse import from_spans, parse
+from mandi.parse import alert_terms, from_spans, parse
 
 NOW = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
 TODAY = date(2026, 12, 11)
@@ -200,3 +200,68 @@ def test_tap_text():
     assert [fu.tap_text(b) for b in ("BAG_OTHER", "ALERT", "TRANSPORT", "REF:LAHORE", "CROP:NOPE", "PLACE:NOPE")] == [None] * 6
     assert fu.find_ref(fu.tap_text("DETAIL_1")).position == 1
     assert own(fu.tap_text("F1"))[1]["horizon"] == {"kind": "DAYS", "h": 1}
+
+
+# --- alert follow-ups (D-073; phrasings of my own, not the held-out M-CMD items) -------------------------------------------
+
+def alert_state(text="Okara mein aloo 2000 se upar jaye to batana"):
+    p = parse(text, TODAY)
+    from app.handlers import _patches
+    return apply({}, _patches(p), "text", NOW)
+
+
+def alert_turn(state, text):
+    d, t = alert_terms([text])
+    return turn(state, text, direction=d, threshold=t)
+
+
+def test_alert_terms_reads_the_direction_and_number_of_an_alert_message_only():
+    assert alert_terms(["agar 2400 se upar chala jaye to message karna"]) == ("ABOVE", 2400)
+    assert alert_terms(["pyaz ka rate", "isay 900 se neeche kar do"]) == ("BELOW", 900)
+    assert alert_terms(["aur tamatar?"]) == (None, None)
+
+
+def test_a_new_number_after_an_alert_keeps_crop_and_mandi_and_is_set_threshold():
+    f, s = alert_turn(alert_state(), "agar 2400 se upar chala jaye to message karna")
+    assert f.patches == []  # the number is not a state slot; intent, crop and place stay
+    assert f.parsed["tool"] == {"name": "set_alert", "args": {"crop": "POTATO", "mandi": "OKARA", "direction": "ABOVE",
+                                                              "threshold": 2400}}
+    assert (f.parsed["intent"], f.parsed["outcome"], f.parsed["alert_action"]) == ("ALERT", "ANSWER", "SET_THRESHOLD")
+
+
+def test_a_new_direction_after_an_alert_is_read_too():
+    f, _ = alert_turn(alert_state(), "isay 1500 se neeche kar do")
+    assert f.parsed["tool"]["args"] == {"crop": "POTATO", "mandi": "OKARA", "direction": "BELOW", "threshold": 1500}
+
+
+def test_an_alert_after_a_price_question_subscribes_for_its_crop_and_mandi():
+    f, s = alert_turn(price_state("pyaz", "Lahore"), "3000 se upar jaye to batana")
+    assert f.patches == [{"slot": "intent", "op": "set", "raw": None, "value": "ALERT"}]
+    assert f.parsed["tool"]["args"] == {"crop": "ONION", "mandi": "LAHORE", "direction": "ABOVE", "threshold": 3000}
+    assert f.parsed["alert_action"] == "SUBSCRIBE" and s["intent"]["value"] == "ALERT"
+
+
+def test_an_alert_after_where_to_sell_watches_the_origin_as_a_mandi():
+    f, _ = alert_turn(scenario_2(), "4000 se upar jaye to batana")
+    assert f.parsed["tool"]["args"]["mandi"] == "OKARA" and f.parsed["slots"]["place"]["role"] == "MANDI"
+
+
+def test_an_alert_with_a_crop_switch_is_a_new_subscription():
+    f, _ = alert_turn(alert_state(), "tamatar 3000 se upar ho to batana")
+    assert f.parsed["tool"]["args"] == {"crop": "TOMATO", "mandi": "OKARA", "direction": "ABOVE", "threshold": 3000}
+    assert f.parsed["alert_action"] == "SUBSCRIBE"
+
+
+def test_an_alert_with_bhi_and_a_new_mandi_is_on_that_mandi_only():
+    f, s = alert_turn(alert_state(), "Lahore mein bhi 3000 se upar chala jaye to message karna")
+    assert f.parsed["tool"]["args"] == {"crop": "POTATO", "mandi": "LAHORE", "direction": "ABOVE", "threshold": 3000}
+    assert f.parsed["alert_action"] == "SUBSCRIBE"  # a second subscription: the Okara one is not replaced
+    assert s["place"]["value"]["canonical"] == "LAHORE" and s["place"]["value"]["mandi_ids"] == ["LAHORE"]
+
+
+def test_no_number_or_a_position_is_not_an_alert_follow_up():
+    assert alert_turn(alert_state(), "aur tamatar?")[0] is None  # an alert needs its own number: the normal path asks
+    ref = fu.find_ref("2 number wali 3000 se upar ho to batana")
+    f = fu.merge("ALERT", parse(ref.rest, TODAY)["slots"], alert_state(), "x", NOW, ref=ref, ref_mandi="SAHIWAL",
+                 direction="ABOVE", threshold=3000)
+    assert f is None
