@@ -15,6 +15,7 @@ from typing import NamedTuple
 import psycopg
 
 from app import gateway, handlers
+from app.privacy import real_user_mode
 
 log = logging.getLogger(__name__)
 
@@ -139,6 +140,7 @@ def main():
     threads = [threading.Thread(target=loop, args=(stop,), name=f"worker-{i}") for i in range(WORKER_THREADS)]
     for t in threads:
         t.start()
+    log.info("real-user mode: %s", "ON (no LLM, no STT)" if real_user_mode() else "off (team phones only, R-23)")
     print("worker ready", flush=True)
     try:
         while not stop.wait(1):
