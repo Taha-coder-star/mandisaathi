@@ -96,7 +96,7 @@ FLOOR = {
 
 
 def test_regression_floor_on_the_benchmark():
-    rows, parsed_by_id = score()
+    rows, parsed_by_id = score(NOW)
     mx = {k: v for k, (v, _thr) in metrics(rows, parsed_by_id).items()}
     for name, (bound, kind) in FLOOR.items():
         value = mx[name]

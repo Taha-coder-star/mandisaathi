@@ -1,24 +1,26 @@
 """Score the rule-based parser (task 7.1) on the committed benchmark -> the D9 baseline (file 11 DONE condition).
 
-    python scripts/score_parser.py
+    python -m scripts.score_parser --out results/B1/rules [--day YYYY-MM-DD]
 
 Runs mandi.parse.parse() on every text item (40) and every voice item (30, using gold_transcript.roman as input);
-together these are "the benchmark texts committed so far". Writes:
-  results/D9/parser_items.csv   one row per item (id, each field ok/miss, parsed vs gold)
-  results/D9/README.md          the file 05 §5 metrics, each reported against its threshold (baseline: no pass required)
+together these are "the benchmark texts committed so far". Writes into --out:
+  parser_items.csv   one row per item (id, each field ok/miss, parsed vs gold)
+  README.md          the file 05 §5 metrics, each reported against its threshold
 
-Pure: no DB, no network. now is pinned to the S-DEMO reference 2026-12-11 so MONTH horizons match gold (D-025).
+Pure: no DB, no network. `now` = the S-DEMO day (--day, else DEMO_AS_OF's date) so MONTH horizons match gold (D-025);
+it is never written here (CLAUDE.md: the S-DEMO day is one parameter). results/D9 is the frozen 7.1 baseline (D-031):
+re-run into another folder.
 """
+import argparse
 import csv
 import json
+import os
 from datetime import date
 from pathlib import Path
 
 from mandi.parse import parse
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "results" / "D9"
-NOW = date(2026, 12, 11)  # S-DEMO reference; April -> 2027-04, February -> 2027-02 (SPEC §2.5, D-025)
 
 FIELDS = ["intent", "crop", "place", "quantity", "horizon", "tool", "outcome", "clarify_slot"]
 
@@ -64,10 +66,10 @@ def _field_ok(field, parsed, gold):
     return parsed.get(field) == gold.get(field)
 
 
-def score():
+def score(now: date):
     rows, parsed_by_id = [], {}
     for item_id, item_set, text, gold in _items():
-        parsed = parse(text, NOW)
+        parsed = parse(text, now)
         parsed_by_id[item_id] = (item_set, text, parsed, gold)
         row = {"id": item_id, "set": item_set, "input": text}
         row |= {f: ("ok" if _field_ok(f, parsed, gold) else "MISS") for f in FIELDS}
@@ -111,21 +113,21 @@ def metrics(rows, parsed_by_id):
     }
 
 
-def write(rows, mx):
-    OUT.mkdir(parents=True, exist_ok=True)
+def write(rows, mx, out: Path, now: date):
+    out.mkdir(parents=True, exist_ok=True)
     cols = ["id", "set", *FIELDS, "crit_ok", "input", "parsed", "gold"]
-    with (OUT / "parser_items.csv").open("w", encoding="utf-8", newline="") as f:
+    with (out / "parser_items.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")  # LF, so a Linux CI re-run matches
         w.writeheader()
         w.writerows(rows)
 
     misses = [r["id"] for r in rows if any(r[f] == "MISS" for f in FIELDS)]
     lines = [
-        "# D9 baseline: rule-based parser (task 7.1)",
+        "# Rule-based parser (task 7.1) on the benchmark",
         "",
         "Scored by `scripts/score_parser.py` on the committed benchmark (40 text + 30 voice, voice input = "
-        "`gold_transcript.roman`), `now` = 2026-12-11. This is the D9 baseline (file 11): no threshold must pass; "
-        "the file 05 §5 thresholds are shown for reference. Per-item results in `parser_items.csv`. Choices: D-031.",
+        f"`gold_transcript.roman`), `now` = {now.isoformat()}. The file 05 §5 thresholds are shown for reference "
+        "(results/D9 = the 7.1 baseline, D-031). Per-item results in `parser_items.csv`.",
         "",
         "| Metric (file 05 §5) | Value | Threshold |",
         "|---|---|---|",
@@ -137,13 +139,28 @@ def write(rows, mx):
         "See D-031 for the known misses and the rules chosen where SPEC does not fix them.",
         "",
     ]
-    (OUT / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    (out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-def main():
-    rows, parsed_by_id = score()
+def demo_day(arg: str | None) -> date:
+    """The S-DEMO day: --day, else DEMO_AS_OF's date (mandi.price.clock). One parameter, never a constant here."""
+    if arg:
+        return date.fromisoformat(arg)
+    if os.environ.get("DEMO_AS_OF", "").strip():
+        from mandi.price import clock
+        return clock().date()
+    raise SystemExit("give --day YYYY-MM-DD (the S-DEMO day) or set DEMO_AS_OF")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m scripts.score_parser")
+    ap.add_argument("--day", help="the S-DEMO day (default: DEMO_AS_OF's date)")
+    ap.add_argument("--out", type=Path, required=True, help="output folder (results/D9 is the frozen 7.1 baseline)")
+    a = ap.parse_args(argv)
+    now = demo_day(a.day)
+    rows, parsed_by_id = score(now)
     mx = metrics(rows, parsed_by_id)
-    write(rows, mx)
+    write(rows, mx, a.out, now)
     for k, (v, thr) in mx.items():
         print(f"{k:45s} {v:6.1f}%   ({thr})")
     misses = [r["id"] for r in rows if any(r[f] == "MISS" for f in FIELDS)]

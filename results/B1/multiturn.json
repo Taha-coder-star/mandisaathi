@@ -1,0 +1,18 @@
+{
+  "day": "2026-12-11",
+  "followup_target_pct": 95.0,
+  "followup_n": 20,
+  "followup_misses": [
+    "M-FU-14"
+  ],
+  "commands_pct": 50.0,
+  "commands_n": 10,
+  "command_misses": [
+    "M-CMD-04",
+    "M-CMD-05",
+    "M-CMD-06",
+    "M-CMD-07",
+    "M-CMD-08"
+  ],
+  "stop_ok": true
+}
