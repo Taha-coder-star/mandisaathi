@@ -1,4 +1,5 @@
-"""Task 15.1 (D-066, D-067): golden answers for the FYP-I demo scenarios 1-5 (file 03 §7, file 10 §4-5).
+"""Task 15.1 (D-066, D-067; s4 trigger row and alert: 16.1, D-072): golden answers for the FYP-I demo scenarios 1-5
+(file 03 §7, file 10 §4-5).
 
   DEMO_AS_OF=<iso> python -m scripts.expected_answers --day <last-load-day> --dump <sdemo.dump> [--check]
       write demo/golden/*.json from the restored S-DEMO database; --check recomputes and compares with the committed
@@ -29,12 +30,14 @@ from app.speech import SILENT_TEXT
 from mandi import forecast
 from mandi.decide import distance, f2
 from mandi.price import clock, price_now
+from scripts import demo_trigger_alert as trig
 from scripts.freeze_hash import file_sha
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "demo" / "golden"
 NAMES = ("s1", "s2", "s3a", "s3b", "s3c", "s4", "s5")
-BAG_KG, BORI, ALERT_PER_MANN = 50, 100, 2500  # file 10 sc. 3c (100 bori, [50 kg] tap) and sc. 4 (2500 se upar)
+BAG_KG, BORI = 50, 100  # file 10 sc. 3c (100 bori, [50 kg] tap)
+ALERT_PER_MANN = trig.DEMO_ALERT_PER_MANN  # sc. 4: 5500 se upar (D-072; file 10 says 2500, already crossed on S-DEMO)
 GATED_5E = ("ONION", "JHANG")  # 5e's series: a plain name ("khan" in D.G. Khan is an ambiguous alias), fresh rate on the S-DEMO day
 
 
@@ -89,7 +92,7 @@ def _reply(r: render.Reply) -> dict:
     return {"text": r.text, "buttons": [b["id"] for b in r.buttons or []]}
 
 
-def compute(conn, as_of: datetime) -> dict[str, dict]:
+def compute(conn, as_of: datetime, day: date) -> dict[str, dict]:
     """{name: golden dict without meta}. Pure engine calls; raises on a cache miss or a missing answer."""
     out = {}
     p = price_now(conn, "ONION", "LAHORE", as_of)
@@ -119,14 +122,23 @@ def compute(conn, as_of: datetime) -> dict[str, dict]:
         {"step": "tap", "tap": "BAG_50", "bori": BORI, "bag_kg": BAG_KG, "quantity_kg": kg, "quantity_mann": kg / f2.MANN_KG,
          "intent": "WHERE_TO_SELL", "f2": s3c, "reply": _reply(echo)}]}
 
-    now = _price(price_now(conn, "TOMATO", "LAHORE", as_of))
-    out["s4"] = {"message": "Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana", "intent": "ALERT",
-                 "crop_id": "TOMATO", "mandi_id": "LAHORE", "direction": "ABOVE", "threshold_per_mann": ALERT_PER_MANN,
+    p4 = price_now(conn, trig.CROP, trig.MANDI, as_of)
+    now = _price(p4)
+    assert now is not None and now["per_mann"]["max"] <= ALERT_PER_MANN, "S4 number already crossed: opt-in starts disarmed"
+    row = trig.plan_row(p4, day, as_of, ALERT_PER_MANN)  # the demo_trigger_alert.sh row (16.1, D-072)
+    why = trig.qc_reasons(conn, row)
+    assert not why, f"the S4 trigger row would be SUSPECT ({why}): no alert"
+    lim = f"Rs {ALERT_PER_MANN:,}"
+    out["s4"] = {"message": f"Jab Lahore mein tamatar {ALERT_PER_MANN} se upar jaye to mujhe batana", "intent": "ALERT",
+                 "crop_id": trig.CROP, "mandi_id": trig.MANDI, "direction": trig.DIRECTION, "threshold_per_mann": ALERT_PER_MANN,
                  "threshold_pkr100kg": ALERT_PER_MANN * 100 // f2.MANN_KG,
-                 "confirm_text_plan": "Tamatar · Lahore · Rs 2,500 fi mann se upar: alert lagayein? [Haan] [Nahi]",
-                 "confirm_buttons_plan": ["Haan", "Nahi"], "current_rate": now,
-                 "already_above_threshold": now is not None and now["per_mann"]["max"] > ALERT_PER_MANN,
-                 "not_covered_here": "subscription, demo_trigger_alert.sh row and the alert message: task 16.1"}
+                 "confirm_text_plan": f"Tamatar · Lahore · {lim} fi mann se upar: alert lagayein? [Haan] [Nahi]",
+                 "confirm_buttons_plan": ["Haan", "Nahi"], "current_rate": now, "already_above_threshold": False,
+                 "trigger_row": {"market_date": row.market_date.isoformat(), "reported_at": row.reported_at.isoformat(),
+                                 "qc": "OK", "pkr100kg": {k: _money(getattr(row, f"{k}_pkr100kg")) for k in ("min", "max", "avg")},
+                                 "per_mann": {k: render.per_mann(getattr(row, f"{k}_pkr100kg")) for k in ("min", "max", "avg")}},
+                 "alert": {"alerts_first_trigger": 1, "alerts_second_trigger": 0, "channel": "text",
+                           "reply": _reply(render.alert_text(row.price(), trig.DIRECTION, ALERT_PER_MANN, "ru"))}}
 
     crop, m = GATED_5E
     gated = [f"{c}/{mm}" for c, mm in conn.execute("SELECT crop_id, mandi_id FROM series_coverage WHERE NOT eligible_f1"
@@ -167,7 +179,7 @@ def dump_sha256(path: Path) -> str:
 def meta(as_of: datetime, day: date, dump_sha: str) -> dict:
     return {"as_of": as_of.isoformat(), "run_id": run_id(day), "dump_sha256": dump_sha, "dump_tag": "s-demo",
             "ps_v1_sha256": file_sha(ROOT / "params" / "ps_v1.yaml"), "source_label": render.SYNTH, "lang": "ru",
-            "f3_outlook": "not_available (F3 offline in FYP-I, D-058)", "decision": "D-067"}
+            "f3_outlook": "not_available (F3 offline in FYP-I, D-058)", "decision": "D-072"}
 
 
 def check_db(conn, golden: dict, day: date) -> None:
@@ -194,7 +206,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     as_of = demo_as_of()
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-        golden = compute(conn, as_of)
+        golden = compute(conn, as_of, a.day)
         check_db(conn, golden, a.day)
     want = files(golden, meta(as_of, a.day, dump_sha256(a.dump)))
     if a.check:

@@ -1,10 +1,19 @@
 {
-  "already_above_threshold": true,
+  "alert": {
+    "alerts_first_trigger": 1,
+    "alerts_second_trigger": 0,
+    "channel": "text",
+    "reply": {
+      "buttons": [],
+      "text": "Alert: Tamatar · Lahore · Rs 5,383–6,057 fi mann (40 kg) · 12 Dec · Demo data (synthetic)\nRate aap ki had Rs 5,500 fi mann se upar chala gaya."
+    }
+  },
+  "already_above_threshold": false,
   "confirm_buttons_plan": [
     "Haan",
     "Nahi"
   ],
-  "confirm_text_plan": "Tamatar · Lahore · Rs 2,500 fi mann se upar: alert lagayein? [Haan] [Nahi]",
+  "confirm_text_plan": "Tamatar · Lahore · Rs 5,500 fi mann se upar: alert lagayein? [Haan] [Nahi]",
   "crop_id": "TOMATO",
   "current_rate": {
     "age_trading_days": 1,
@@ -27,10 +36,10 @@
   "direction": "ABOVE",
   "intent": "ALERT",
   "mandi_id": "LAHORE",
-  "message": "Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana",
+  "message": "Jab Lahore mein tamatar 5500 se upar jaye to mujhe batana",
   "meta": {
     "as_of": "2026-12-12T10:00:00+05:00",
-    "decision": "D-067",
+    "decision": "D-072",
     "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
     "dump_tag": "s-demo",
     "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
@@ -39,8 +48,22 @@
     "run_id": "R-20261211",
     "source_label": "Demo data (synthetic)"
   },
-  "not_covered_here": "subscription, demo_trigger_alert.sh row and the alert message: task 16.1",
   "scenario": "s4",
-  "threshold_per_mann": 2500,
-  "threshold_pkr100kg": 6250
+  "threshold_per_mann": 5500,
+  "threshold_pkr100kg": 13750,
+  "trigger_row": {
+    "market_date": "2026-12-12",
+    "per_mann": {
+      "avg": 5720,
+      "max": 6057,
+      "min": 5383
+    },
+    "pkr100kg": {
+      "avg": "14300.00",
+      "max": "15143.38",
+      "min": "13456.61"
+    },
+    "qc": "OK",
+    "reported_at": "2026-12-12T09:30:00+05:00"
+  }
 }
