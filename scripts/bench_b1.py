@@ -388,6 +388,29 @@ def cmd_e2e(llm: bool = False) -> dict:
     return out
 
 
+# --- live: inbound -> first reply on the VM, from the 15.3 recording session's rows ---------------------------------
+
+def live_latency(rows_txt: str) -> dict:
+    """vm_rows lines `inbound_id|received_at|type|text|media_id|latency_s|reply` (latency = first logged reply - inbound
+    received_at, the 10.1 measure; no latency = no reply, e.g. a SILENT note answered by the pre-check text only)."""
+    lat = {"audio": [], "text": []}
+    for line in rows_txt.splitlines():
+        f = line.split("|")
+        if len(f) >= 7 and f[5].strip():
+            lat[f[2]].append(float(f[5]))
+
+    def q(xs):
+        return {"n": len(xs), "p50_s": round(statistics.median(xs), 2), "p90_s": round(statistics.quantiles(
+            xs, n=10, method="inclusive")[-1], 2), "max_s": round(max(xs), 2)} if len(xs) > 1 else None
+    return {"voice": q(lat["audio"]), "text": q(lat["text"])}
+
+
+def cmd_live(rows: Path) -> dict:
+    out = live_latency(rows.read_text(encoding="utf-8"))
+    _dump("live.json", out)
+    return out
+
+
 # --- report --------------------------------------------------------------------------------------------------------------
 
 def _load(name: str) -> dict | None:
@@ -399,7 +422,7 @@ def status(value, ok_if) -> str:
     return "NOT MEASURED" if value is None else ("PASS" if ok_if(value) else "FAIL")
 
 
-def criteria(rules, mt, llm, e2e, stt, e2l=None) -> list[tuple[str, str, str, str, str]]:
+def criteria(rules, mt, llm, e2e, stt, e2l=None, live=None) -> list[tuple[str, str, str, str, str]]:
     """[(area, criterion, value, threshold, status)]; a criterion without its input is PENDING / NOT MEASURED, never PASS."""
     rm = rules["metrics"]
     P2 = "PENDING-PHASE-2"
@@ -421,7 +444,7 @@ def criteria(rules, mt, llm, e2e, stt, e2l=None) -> list[tuple[str, str, str, st
         add("A", f"WER / CER (reported, not gating): {prov}", a and f"{a['wer']:.2f} / {a['cer']:.2f}", "-",
             "REPORTED" if a else P2, "")
     ctl = (stt or {}).get("controls")
-    add("B", "invented content on silence / music controls", ctl and ctl["invented"], "0",
+    add("B", "invented content on silence / music controls (pipeline: pre-check, then STT)", ctl and ctl["invented"], "0",
         status(ctl and ctl["invented"], lambda v: v == 0) if ctl else P2, "")
     add("B", "intent accuracy, text (rules)", rm["intent accuracy (text)"], ">= 95%",
         status(rm["intent accuracy (text)"], lambda v: v >= 95))
@@ -471,8 +494,14 @@ def criteria(rules, mt, llm, e2e, stt, e2l=None) -> list[tuple[str, str, str, st
         add("E", f"text latency of the {len(lt)} LLM turns, laptop sim + real {e2l['model']}",
             lt and f"median {statistics.median(lt):.1f} s, max {max(lt):.1f} s", "(inside p90 <= 7 s)",
             "NOT MEASURED (live)", "")
-    add("E", "voice latency p50 / p90 (<= 30 s note)", None, "<= 7 s / <= 10 s",
-        "NOT MEASURED (live VM; phase 2 records STT time only, see stt.json)" if stt else P2, "")
+    lt = (live or {}).get("text")
+    add("E", f"text latency p50 / p90, LIVE on the VM (n = {lt and lt['n']}: rule-path out-of-scope replies only, "
+        "debounce included; LLM turns not measured live)", lt and f"{lt['p50_s']:.1f} s / {lt['p90_s']:.1f} s",
+        "<= 4 s / <= 7 s", status(lt, lambda v: v["p50_s"] <= 4 and v["p90_s"] <= 7) if lt else "NOT MEASURED", "")
+    lv = (live or {}).get("voice")
+    add("E", f"voice latency p50 / p90, LIVE on the VM (n = {lv and lv['n']} notes of 4.7-7.6 s; max {lv and lv['max_s']} s)",
+        lv and f"{lv['p50_s']:.1f} s / {lv['p90_s']:.1f} s", "<= 7 s / <= 10 s",
+        status(lv, lambda v: v["p50_s"] <= 7 and v["p90_s"] <= 10) if lv else P2, "")
     add("F", "LLM + STT cost per turn on the paid option", None, "<= $0.01",
         f"NOT MEASURED (free tiers, $0 billed; {llm and llm.get('tokens_per_call_mean')} tokens per LLM call)", "")
     add("-", "reply-quality rubric (1-5, 2 raters, 20 replies)", None, "-", "NOT MEASURED (task 17.2)", "")
@@ -493,8 +522,8 @@ def d9_verdict(rules, llm) -> str:
 
 
 def cmd_report() -> None:
-    rules, mt, llm, e2e, stt, e2l = (_load(n) for n in ("rules.json", "multiturn.json", "llm.json", "e2e.json", "stt.json",
-                                                         "e2e_llm.json"))
+    rules, mt, llm, e2e, stt, e2l, live = (_load(n) for n in ("rules.json", "multiturn.json", "llm.json", "e2e.json",
+                                                               "stt.json", "e2e_llm.json", "live.json"))
     if not (rules and mt):
         sys.exit("bench_b1 report: run `rules` and `multiturn` first")
     lines = [
@@ -511,7 +540,7 @@ def cmd_report() -> None:
         "| Area | Criterion | Value | Threshold | Status |",
         "|---|---|---|---|---|",
     ]
-    lines += [f"| {a} | {n} | {v} | {t} | {s} |" for a, n, v, t, s in criteria(rules, mt, llm, e2e, stt, e2l)]
+    lines += [f"| {a} | {n} | {v} | {t} | {s} |" for a, n, v, t, s in criteria(rules, mt, llm, e2e, stt, e2l, live)]
     lines += ["", "## D9 (parser pick)", "", d9_verdict(rules, llm), ""]
     if llm and llm["per_rep"]:
         lines += ["| LLM run | text crit-slot | voice-gold crit-slot | intent (text) | correct tool | failed calls |",
@@ -523,6 +552,17 @@ def cmd_report() -> None:
         lines += ["", "The LLM can only produce PRICE_NOW / FORECAST / WHERE_TO_SELL / OUTLOOK (`SPAN_INTENTS`): ALERT, "
                   "STOP and HELP are rule-only by design (RFC §9), so its intent and tool scores miss those items. "
                   "With rules at 100% in-sample, the D9 '+5 points' bar cannot be reached by any LLM.", ""]
+    if stt:
+        lines += ["## Voice subset (phase 2)", ""]
+        for prov, a in stt["providers"].items():
+            lines.append(f"- {prov}: n {a['n']} (quiet {a['n_quiet']}), A misses {', '.join(a['A_misses']) or 'none'}, "
+                         f"STT time p50 {a['ms_p50']:.0f} ms.")
+        ve, ctl = stt["voice_e2e"], stt["controls"]
+        lines.append(f"- Voice end-to-end (production chain: Scribe, else Gemini, + rules): misses "
+                     f"{', '.join(ve['misses']) or 'none'}; paired items {', '.join(ve['paired'])}.")
+        lines.append(f"- Controls: pre-check {ctl['prechecks']}; forced to each STT anyway (not the pipeline): "
+                     + "; ".join(f"{f['id']} {f['provider']} -> {f['text'][:60]!r}" for f in ctl["forced"]) + ".")
+        lines += ["- Item-to-note mapping and the live replies per note: D-071.", ""]
     lines += ["## D10 (STT pick)", "", (stt or {}).get("d10") or "PENDING-PHASE-2: `scripts/stt_bench.py` on the recorded "
               "subset. faster-whisper is not evaluated in FYP-I (no adapter, no audio set, VM latency fit unknown).", ""]
     lines += ["## Regressions vs the D-031 baseline (results/D9)", "",
@@ -550,7 +590,8 @@ def cmd_report() -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m scripts.bench_b1")
-    ap.add_argument("step", choices=("rules", "multiturn", "llm", "e2e", "report"))
+    ap.add_argument("step", choices=("rules", "multiturn", "llm", "e2e", "live", "report"))
+    ap.add_argument("--rows", type=Path, help="live: the VM rows file of the recording session (outside the repo)")
     ap.add_argument("--day", help="the S-DEMO day (default: DEMO_AS_OF's date)")
     ap.add_argument("--reps", type=int, default=3, help="llm: repeats (file 05 §4.4: 3)")
     ap.add_argument("--gap", type=float, default=4.0, help="llm: seconds between items (free-tier rate limit)")
@@ -559,6 +600,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.step == "report":
         cmd_report()
+    elif a.step == "live":
+        print(json.dumps(cmd_live(a.rows), indent=2))
     elif a.step == "e2e":
         print(json.dumps(cmd_e2e(a.llm), indent=2, default=str))
     else:

@@ -6,20 +6,20 @@ S-DEMO day 2026-12-11; e2e clock DEMO_AS_OF = 2026-12-12T10:00:00+05:00. Method:
 
 | Area | Criterion | Value | Threshold | Status |
 |---|---|---|---|---|
-| A | voice items, all critical slots transcribed: scribe (overall) | - | >= 85% | PENDING-PHASE-2 |
-| A | same, QUIET items only: scribe | - | >= 90% | PENDING-PHASE-2 |
-| B | script usable by the parser: scribe | - | >= 95% | PENDING-PHASE-2 |
-| A | WER / CER (reported, not gating): scribe | - | - | PENDING-PHASE-2 |
-| A | voice items, all critical slots transcribed: gemini (overall) | - | >= 85% | PENDING-PHASE-2 |
-| A | same, QUIET items only: gemini | - | >= 90% | PENDING-PHASE-2 |
-| B | script usable by the parser: gemini | - | >= 95% | PENDING-PHASE-2 |
-| A | WER / CER (reported, not gating): gemini | - | - | PENDING-PHASE-2 |
-| B | invented content on silence / music controls | - | 0 | PENDING-PHASE-2 |
+| A | voice items, all critical slots transcribed: scribe (overall) | 90.0% | >= 85% | PASS |
+| A | same, QUIET items only: scribe | 100.0% | >= 90% | PASS |
+| B | script usable by the parser: scribe | 100.0% | >= 95% | PASS |
+| A | WER / CER (reported, not gating): scribe | 0.24 / 0.21 | - | REPORTED |
+| A | voice items, all critical slots transcribed: gemini (overall) | 60.0% | >= 85% | FAIL |
+| A | same, QUIET items only: gemini | 50.0% | >= 90% | FAIL |
+| B | script usable by the parser: gemini | 90.0% | >= 95% | FAIL |
+| A | WER / CER (reported, not gating): gemini | 0.35 / 0.20 | - | REPORTED |
+| B | invented content on silence / music controls (pipeline: pre-check, then STT) | 0 | 0 | PASS |
 | B | intent accuracy, text (rules) | 100.0% | >= 95% | PASS |
 | C | critical-slot exact match, text (rules) | 100.0% | >= 95% | PASS |
 | C | critical-slot exact match, voice gold transcripts (rules; parser only, not e2e) | 96.7% | >= 90% (reference) | REPORTED |
-| C | critical-slot exact match, voice end-to-end (best STT + rules) | - | >= 90% | PENDING-PHASE-2 |
-| C | voice-vs-paired-text gap | - | <= 7 points | PENDING-PHASE-2 |
+| C | critical-slot exact match, voice end-to-end (best STT + rules) | 90.0% | >= 90% | PASS |
+| C | voice-vs-paired-text gap | 0.0 pts | <= 7 points | PASS |
 | D | clarification asked on designed-ambiguous items (rules) | 100.0% | >= 90% | PASS |
 | D | unnecessary clarifications on clear items (rules) | 0.0% | <= 10% | PASS |
 | D | out-of-scope requests redirected (parser outcome) | 100.0% | 100% | PASS |
@@ -33,7 +33,8 @@ S-DEMO day 2026-12-11; e2e clock DEMO_AS_OF = 2026-12-12T10:00:00+05:00. Method:
 | D | alert commands + STOP (10; no file 05 threshold) | 50.0% | - (STOP never-cut) | REPORTED |
 | E | text latency p50 / p90, laptop sim (handle_turn only) | 0.14 s / 0.20 s | <= 4 s / <= 7 s | NOT MEASURED (live; sim excludes webhook, 1.5 s debounce, worker poll, Meta delivery) |
 | E | text latency of the 7 LLM turns, laptop sim + real gemini-flash-lite-latest | median 1.4 s, max 2.8 s | (inside p90 <= 7 s) | NOT MEASURED (live) |
-| E | voice latency p50 / p90 (<= 30 s note) | - | <= 7 s / <= 10 s | PENDING-PHASE-2 |
+| E | text latency p50 / p90, LIVE on the VM (n = 8: rule-path out-of-scope replies only, debounce included; LLM turns not measured live) | 3.4 s / 3.9 s | <= 4 s / <= 7 s | PASS |
+| E | voice latency p50 / p90, LIVE on the VM (n = 11 notes of 4.7-7.6 s; max 3.57 s) | 2.5 s / 3.3 s | <= 7 s / <= 10 s | PASS |
 | F | LLM + STT cost per turn on the paid option | - | <= $0.01 | NOT MEASURED (free tiers, $0 billed; 531 tokens per LLM call) |
 | - | reply-quality rubric (1-5, 2 raters, 20 replies) | - | - | NOT MEASURED (task 17.2) |
 
@@ -49,9 +50,17 @@ D9: rules 100.0% vs LLM (gemini-flash-lite-latest, 3 runs) mean 94.2% / worst 92
 
 The LLM can only produce PRICE_NOW / FORECAST / WHERE_TO_SELL / OUTLOOK (`SPAN_INTENTS`): ALERT, STOP and HELP are rule-only by design (RFC §9), so its intent and tool scores miss those items. With rules at 100% in-sample, the D9 '+5 points' bar cannot be reached by any LLM.
 
+## Voice subset (phase 2)
+
+- scribe: n 10 (quiet 4), A misses V30, STT time p50 1032 ms.
+- gemini: n 10 (quiet 4), A misses V06, V15, V21, V30, STT time p50 1211 ms.
+- Voice end-to-end (production chain: Scribe, else Gemini, + rules): misses V30; paired items V06, V09, V15, V24.
+- Controls: pre-check {'C-SIL-01': 'SILENT', 'C-MUS-01': 'SILENT'}; forced to each STT anyway (not the pipeline): C-SIL-01 scribe -> ''; C-SIL-01 gemini -> '00:01'; C-MUS-01 scribe -> 'Only now get web hosting for up to 73% off. Everything you n'; C-MUS-01 gemini -> 'Only now can web hosting for up to 73% off everything you ne'.
+- Item-to-note mapping and the live replies per note: D-071.
+
 ## D10 (STT pick)
 
-PENDING-PHASE-2: `scripts/stt_bench.py` on the recorded subset. faster-whisper is not evaluated in FYP-I (no adapter, no audio set, VM latency fit unknown).
+D10: Scribe v2 passes A (90.0%) -> **Scribe v2 stays primary**, Gemini fallback. faster-whisper not evaluated in FYP-I (no adapter, no audio set, VM latency fit unknown).
 
 ## Regressions vs the D-031 baseline (results/D9)
 

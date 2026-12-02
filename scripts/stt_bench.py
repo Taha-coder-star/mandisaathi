@@ -18,6 +18,7 @@ Paid / free-tier calls: one per provider per note. Audio is never copied into th
 """
 import argparse
 import csv
+import hashlib
 import json
 import os
 import re
@@ -89,12 +90,28 @@ def invented(text: str, sane: bool) -> bool:
     return bool(text) and sane
 
 
-def run_provider(name: str, path: str, heard_s: float) -> dict:
+def run_provider(name: str, path: str, heard_s: float, cache: Path | None = None) -> dict:
+    """One provider on one note. With `cache` (a jsonl outside the repo: transcripts of the owner's voice) a note already
+    sent to this provider + model is not sent again: the mapping pass and the scored run share one paid call."""
+    from app import speech
+    model = os.environ.get("GEMINI_MODEL") or GEMINI_STT_MODEL
+    key_id = f"{hashlib.sha256(Path(path).read_bytes()).hexdigest()}:{name}:{speech.SCRIBE_MODEL if name == 'scribe' else model}"
+    if cache and cache.exists():
+        for line in cache.read_text(encoding="utf-8").splitlines():
+            if (c := json.loads(line))["key"] == key_id:
+                return c["result"]
+    r = _call_provider(name, path, heard_s, model)
+    if cache and r["error"] != "no_key":
+        with cache.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps({"key": key_id, "file": Path(path).name, "result": r}, ensure_ascii=False) + "\n")
+    return r
+
+
+def _call_provider(name: str, path: str, heard_s: float, model: str) -> dict:
     from app import speech
     env = {"scribe": "ELEVENLABS_API_KEY", "gemini": "GEMINI_API_KEY"}[name]
     if not (key := os.environ.get(env)):
         return {"text": "", "sane": False, "ms": None, "error": "no_key"}
-    model = os.environ.get("GEMINI_MODEL") or GEMINI_STT_MODEL
     t0 = time.monotonic()
     try:
         text, _ = speech.scribe(path, key) if name == "scribe" else speech.gemini(path, key, model)
@@ -144,7 +161,10 @@ def summarise(rows: list[dict], gold: dict, day: date) -> dict:
         ve = {"n": len(crit), "crit_pct": round(100.0 * sum(crit.values()) / len(crit), 1), "paired": paired,
               "paired_gap": None if gap is None else round(gap, 1), "misses": [i for i, ok in crit.items() if not ok]}
     controls = {"n": len({r["id"] for r in ctl}), "invented": sum(r["invented"] for r in ctl),
-                "silence_stt_called": [r["id"] for r in ctl if r["kind"] == "SILENCE" and r["stt_called"]]}
+                "silence_stt_called": [r["id"] for r in ctl if r["kind"] == "SILENCE" and r["stt_called"]],
+                "prechecks": {r["id"]: r["precheck"] for r in ctl},
+                "forced": [{"id": r["id"], "provider": r["provider"], "text": r["forced_text"],
+                            "invented": r["forced_invented"]} for r in ctl if "forced_text" in r]}
     if not provs:
         d10 = "D10 not applied: no voice item scored."
     elif "scribe" in passing:
@@ -162,34 +182,52 @@ def summarise(rows: list[dict], gold: dict, day: date) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m scripts.stt_bench")
     ap.add_argument("--audio-dir", type=Path, required=True)
-    ap.add_argument("--items", required=True, help="comma-separated IDs (voice V.. and controls C-..), files <ID>.ogg")
+    ap.add_argument("--items", required=True, help="comma-separated IDs (voice V.. and controls C-..), files <ID>.ogg; "
+                    "ID=STEM scores STEM.ogg as ID (the D-071 mapping)")
     ap.add_argument("--day", help="the S-DEMO day (default: DEMO_AS_OF's date)")
     ap.add_argument("--providers", default=",".join(PROVIDERS))
     ap.add_argument("--gap", type=float, default=4.0, help="seconds between notes (free-tier rate limits)")
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "B1")
+    ap.add_argument("--cache", type=Path, help="transcript cache jsonl (default <audio-dir>/stt_cache.jsonl)")
+    ap.add_argument("--force", action="store_true", help="also send notes the pre-check stopped (controls: what each STT "
+                    "would return; reported apart, the pipeline result still counts)")
+    ap.add_argument("--raw", action="store_true", help="transcribe the --items file stems only (no gold, no scoring): the "
+                    "mapping pass")
     a = ap.parse_args(argv)
     from app import speech
 
-    day, gold, ids = demo_day(a.day), gold_items(), a.items.split(",")
-    missing = [i for i in ids if i not in gold or not (a.audio_dir / f"{i}.ogg").exists()]
+    cache = a.cache or a.audio_dir / "stt_cache.jsonl"
+    day, gold = demo_day(a.day), gold_items()
+    pairs = [x.split("=", 1) if "=" in x else (x, x) for x in a.items.split(",")]
+    missing = [i for i, stem in pairs if (not a.raw and i not in gold) or not (a.audio_dir / f"{stem}.ogg").exists()]
     if missing:
         sys.exit(f"stt_bench: no gold item or no <ID>.ogg for {missing} in {a.audio_dir} "
                  "(convert other formats: ffmpeg -i X.m4a -c:a libopus X.ogg)")
     rows = []
-    for i in ids:
-        it, path = gold[i], str(a.audio_dir / f"{i}.ogg")
+    for i, stem in pairs:
+        path = str(a.audio_dir / f"{stem}.ogg")
         verdict, meta, _, _ = speech.precheck(path)
-        kind = "VOICE" if it["set"] == "voice" else it["kind"]
         heard = min(meta.get("duration_s") or 0.0, speech.MAX_S)
+        if a.raw:
+            for p in a.providers.split(","):
+                r = run_provider(p, path, heard, cache)
+                print("\t".join(map(str, (stem, verdict, meta.get("duration_s"), p, r["error"] or "ok", r["text"]))), flush=True)
+            continue
+        it = gold[i]
+        kind = "VOICE" if it["set"] == "voice" else it["kind"]
         for p in a.providers.split(","):
-            r = run_provider(p, path, heard) if verdict == "OK" else {"text": "", "sane": False, "ms": None,
-                                                                         "error": f"precheck {verdict}"}
-            row = {"id": i, "kind": kind, "condition": it.get("condition", ""), "provider": p, "precheck": verdict,
-                   "duration_s": meta.get("duration_s"), "stt_called": verdict == "OK", **r}
+            r = run_provider(p, path, heard, cache) if verdict == "OK" else {"text": "", "sane": False, "ms": None,
+                                                                               "error": f"precheck {verdict}"}
+            row = {"id": i, "file": f"{stem}.ogg", "kind": kind, "condition": it.get("condition", ""), "provider": p,
+                   "precheck": verdict, "duration_s": meta.get("duration_s"), "stt_called": verdict == "OK", **r}
             row |= score_voice(r["text"], r["sane"], it, day) if kind == "VOICE" else {"invented": invented(r["text"], r["sane"])}
+            if kind != "VOICE" and verdict != "OK" and a.force:  # what the STT would have said without the pre-check
+                f = run_provider(p, path, heard, cache)
+                row |= {"forced_text": f["text"], "forced_invented": invented(f["text"], f["sane"])}
             rows.append(row)
-            print(f"{i} {p}: {verdict} {r['ms']} ms {r['error'] or 'ok'}", flush=True)
-        time.sleep(a.gap)
+            print(f"{i} ({stem}) {p}: {verdict} {r['ms']} ms {r['error'] or 'ok'}", flush=True)
+    if a.raw:
+        return 0
     a.out.mkdir(parents=True, exist_ok=True)
     cols = list(dict.fromkeys(k for r in rows for k in r))
     with (a.out / "stt_items.csv").open("w", encoding="utf-8", newline="") as f:

@@ -84,3 +84,23 @@ def test_controls_and_report_never_pass_what_was_not_measured():
     rows = bench_b1.criteria(rules, mt, None, None, None)
     assert all(s != "PASS" for a, n, v, t, s in rows if a in ("A", "E", "F") or "e2e" in n or "controls" in n)
     assert {s for a, n, *_, s in rows if a == "A" or "script usable" in n} == {"PENDING-PHASE-2"}
+
+
+def test_stt_cache_sends_a_note_once(tmp_path, monkeypatch):
+    note, cache, calls = tmp_path / "n.ogg", tmp_path / "c.jsonl", []
+    note.write_bytes(b"not really audio")
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test")
+    monkeypatch.setattr(stt_bench, "_call_provider", lambda *a: calls.append(a) or {"text": "x", "sane": True, "ms": 1,
+                                                                                   "error": ""})
+    first = stt_bench.run_provider("scribe", str(note), 3.0, cache)
+    assert stt_bench.run_provider("scribe", str(note), 3.0, cache) == first and len(calls) == 1
+    stt_bench.run_provider("gemini", str(note), 3.0, cache)  # another provider is another call
+    assert len(calls) == 2
+
+
+def test_live_latency_from_vm_rows():
+    rows = "\n".join(["1|t|text|V03||4.0|OOS", "2|t|audio||m|2.0|ok", "3|t|audio||m|3.0|ok", "4|t|audio||m||SILENT",
+                      "5|t|text|V06||3.0|OOS"])
+    out = bench_b1.live_latency(rows)
+    assert out["voice"] == {"n": 2, "p50_s": 2.5, "p90_s": 2.9, "max_s": 3.0}  # the SILENT note had no reply: not counted
+    assert out["text"]["n"] == 2 and out["text"]["max_s"] == 4.0
