@@ -63,7 +63,6 @@ No code change; the VM stays on `fyp1-demo`. One sitting per `handoffs/2026-12-0
 - Run the `message_log` listing before the final STOP.
 - Do not tap the reply buttons; any reply not caused by a sent message is a fail.
 - If Gemini fails in a rehearsal (a `fallback ... HTTP 429` worker log line), 5d still passes; switch A (D-084 §2) is the manual cut 8 for the demo. Gemini free-tier quota resets 13:00 PKT.
-- Run `sudo sh scripts/demo_reset.sh $DUMP $DAY` before 20.1.
 
 ## 3. Next plan tasks (critical path)
 Day 8 onward per file 11.

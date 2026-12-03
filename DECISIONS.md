@@ -1248,4 +1248,4 @@ File 11 Day 19, task 19.2 (dep 19.1 = D-085). D-085 ticketed four items for 19.2
 
 **Item 4: silent note `UNREADABLE` once.** Accepted by the owner; counting rule in D-085.
 
-**Consequences:** the VM has not been reset since 19.1 (job rows from 3 Dec 10:31 PKT remain): run `demo_reset.sh` before 20.1. 19.2 DONE.
+**Consequences:** VM reset after 19.2 (3 Dec): `demo_reset.sh ~/sdemo-20261211.dump 2026-12-11` done in 19 s (limit 120 s); migrations 007–009 applied to the restored dump; coverage check OK (12 eligible mandis per crop, distance cache 48/48); /health ok. VM is clean for 20.1. 19.2 DONE.
