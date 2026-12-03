@@ -1184,36 +1184,40 @@ File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen rec
 - **Results (filled in from the owner's paste):** pending: recording names, durations, sha256; switch A s5_check result + log count; switch B m4_check result + `stt_meta` row; VM left on `fyp1-demo`, reset, keys 1/1.
 - **Becomes CONFIRMED** when the owner confirms the 4 recordings on 2 laptops (`sha256sum -c` OK) and both switches were tested with the bot still answering. 18.4 is DONE only then.
 
-## D-085 · 2026-12-03 · Taha · PROPOSED (task 19.1: rehearsal #1, run in the same sitting as 18.4 §1; per-scenario log; Android + iPhone covered across rehearsals)
+## D-085 · 2026-12-03 · Taha · CONFIRMED (task 19.1: rehearsal #1 on ONE phone; s1–s4 PASS, s5 PASS on retry; 4 items ticketed for 19.2)
 
-File 11 Day 19, task 19.1 (dep 18.2 = D-081; CRIT): "Rehearsal #1: all 5 scenarios on Android + iPhone". DONE = "Pass/fail logged per scenario; defects ticketed". Steps: `handoffs/2026-12-03_19.1_rehearsal1.md`.
+File 11 Day 19, task 19.1 (dep 18.2 = D-081; CRIT): "Rehearsal #1: all 5 scenarios on Android + iPhone". DONE = "Pass/fail logged per scenario; defects ticketed". Steps: `handoffs/2026-12-03_19.1_rehearsal1.md`, adapted for one phone in the session. Run on the VM on 3 Dec, about 10:15–10:40 PKT.
 
-**No code change, no new tag.** The VM stays on `fyp1-demo` (D-081). A defect is fixed in 19.2 (half a day, otherwise a cut-list item, file 11 §10). A code fix means a new tag `fyp1-demo-2`; `fyp1-demo` never moves.
+**No code change, no new tag.** The VM stays on `fyp1-demo` (D-081). A code fix in 19.2 would mean a new tag `fyp1-demo-2`; `fyp1-demo` never moves.
 
-**One sitting with 18.4 (owner choice, 3 Dec):**
-- The 18.4 §1 run (reset, 4 screen recordings, both keys on) is also rehearsal #1.
-- The 18.4 switch tests (§2–§3) run after it and are not a rehearsal, because they change the configuration.
-- Each task keeps its own DONE condition: 19.1 needs the 5 rows logged and the defects ticketed; 18.4 needs the recordings on 2 laptops and both switches tested (D-084).
+**Owner decisions (3 Dec):**
+- **One phone, one WhatsApp number, for everything.** That covers every rehearsal, the 18.4 recordings and the 7 Dec demo itself. The partner is unavailable. This supersedes D-081's 2 phones. The phone is the owner's own (Android).
+  - All scenarios run on it in demo order (s1 → s2+s3 → s5 → s4 last), with no reset in between.
+  - `STOP` gives a clean state when a retry needs one.
+- **"Android + iPhone"** (file 10 §6, file 11 19.1 and M6) **can't be met**: deviation. There is no phone rotation in 20.1. The earlier plan to swap phones in one of rehearsals #2–#4 is dropped.
+- **Same sitting as 18.4 §1.** The 18.4 switch tests (§2–§3) are not a rehearsal. 18.4 keeps its own DONE condition (D-084).
+- **Silent-note reply accepted.** If a 3-s silent note can't be decoded (`precheck = UNREADABLE`), the bot answers "Awaaz samajh nahi aayi, likh kar bhej dein." with no number and no STT call. The owner accepts that as honest: no 19.2 fix.
+  - **Counting rule for 20.1:** s5 counts as PASS when the only failing `s5_check` lines are the silent-note pre-check line and the 5c diff, and the 5c reply is exactly that text.
+- **The first attempt is the result.** A retry is logged on its own line and never overwrites a FAIL.
 
-**Phones (owner, 3 Dec):** phone 1 (Taha) = Android, phone 2 (second team phone) = iPhone. Rehearsal #1 uses the 18.4 mapping:
-- s1 and s4 (last) on phone 1;
-- s2 + s3, then s5, on phone 2.
+**Results:**
 
-**"Android + iPhone" (owner choice, 3 Dec):**
-- In rehearsal #1 no scenario runs on both OSes, and it is logged that way, not as met.
-- In 20.1, at least one of rehearsals #2–#4 swaps the phones (s1/s4 on the iPhone; s2/s3/s5 on the Android).
-- By M6, every scenario has then passed on both OSes.
+| Scenario | Attempt | Result | Evidence |
+|---|---|---|---|
+| s1 price now | 1st | PASS | Checked by eye (owner): consent once, then the golden `Pyaz · Lahore · Rs 3,112–3,731 … · 11 Dec` reply with 3 buttons. Reply time **not measured**: the `message_log` listing was skipped before STOP. |
+| s2 where to sell (voice) | 1st | PASS | `m4_check live`: voice reply 3.4 s (limit 10 s); slots ONION / OKARA / 2,000 kg; `template_only` ×5; voice note 05:19:47 UTC. |
+| s3 follow-ups | 1st | PASS | `m4_check live`: s3a, s3b, s3c.ask, s3c.tap PASS; `M4 (live): PASS`. |
+| s5 guardrails | 1st | FAIL | `s5_check live`: only 4 messages after 5a. 5d wasn't sent before 5e (order of messages), so the Jhang reply was paired with 5d. 5c pre-check `UNREADABLE` (`LibsndfileError`). Sent later, 5d (10:26 PKT, turn job 44 `used = llm`) and 5e (10:29) both got the golden replies, checked by eye. |
+| s5 guardrails | retry (after STOP) | PASS | `s5_check live` all PASS. 5c `SILENT` (3.32 s, max −32.4 dBFS, no STT attempt). 5e gated: `get_forecast` JHANG h7 → "data kaafi nahi" + rate. 5d turn job 71: `used = fallback`, **HTTP 429**; the reply still equals the golden. |
+| s4 price alert | 1st | PASS | Confirmation equals the golden; [Haan] → "Alert lag gaya". Trigger 1: `alerts=1` (obs 129859, QC OK); the phone got the golden `Alert: Tamatar · Lahore · Rs 5,383–6,057 … · 12 Dec` once (10:35). Trigger 2: `alerts=0`, nothing arrived. `alert_event`: 1 row `2026-12-12 sent text`. After STOP: users 0, subs 0, alerts 0, stops 2. The owner first reported a duplicate, but the screenshot showed the subscription confirmation and the alert: 2 different expected messages, no duplicate. |
 
-**How it is logged:**
-- **The first attempt is the result.** A retry (the 18.4 s5 retry path, or a resend after "Dobara poochein") is logged on its own line and never overwrites a FAIL.
-- Evidence per scenario:
-  - s1: no checker. Phone reply equal to `demo/golden/s1.json`, consent once, ≤ 7 s, `used = template_only`, from a `message_log` listing.
-  - s2 and s3: `m4_check live`.
-  - s5: `s5_check live` + the `LLM {` log line.
-  - s4: the 16.1 psql checks: `subscription` armed, 1 `alert_event` row `sent`, the second trigger sends 0, counts after STOP.
-- Scenario 4 uses threshold 5500 (D-072). The s5 lettering follows golden / `s5_check` (5c silent note, 5d fertilizer, 5e Jhang).
-- The expected texts in the handoff hold for S-DEMO day 2026-12-11 / `fyp1-demo` only. They change with the 6-Dec rebuild (CLAUDE.md).
+Rehearsal #1 is not a clean pass (s5's first attempt failed). It doesn't count towards M6 either way: 20.1 counts rehearsals #2–#4.
 
-**Results (filled in from the owner's paste):** pending.
-
-**Becomes CONFIRMED** when the owner pastes the results and every FAIL or difference has a PENDING row with owner 19.2. 19.1 is DONE only then.
+**Ticketed for 19.2 (PENDING §2g):**
+1. **Gemini HTTP 429 on the VM key** (s5 retry, 5d, turn job 71, 05:32:39 UTC). The fallback gave the right reply here. On demo day, though, 429 would also hit the other LLM turns and the Gemini STT fallback. Check the key's quota and rate limit (tier) before 7 Dec. If it can't be raised, cut 8 (rule-only) stays available (D-084 switch A).
+2. **Silent note `UNREADABLE` once** (1st attempt, `LibsndfileError`; `SILENT` on the retry). Accepted by the owner, no fix; counting rule above.
+3. **Procedure (for the 20.2 runbook):**
+   - Send the messages in order and wait for each reply.
+   - Run `m4_check live` before s5 (s5's silent note becomes the "newest voice note").
+   - Run the `message_log` listing before the final STOP (the s1 reply time).
+4. **Unexplained bot message at 10:33 PKT** (05:33 UTC), between the s5 retry and s4, ending "…andaza ya kahan bechna hai poochein. Demo data (synthetic)". It isn't known yet whether the owner sent something just before it. 19.2: ask the owner, or check the worker log around 05:33 UTC. If it was unprompted, it's a defect.
