@@ -1221,3 +1221,31 @@ Rehearsal #1 is not a clean pass (s5's first attempt failed). It doesn't count t
    - Run `m4_check live` before s5 (s5's silent note becomes the "newest voice note").
    - Run the `message_log` listing before the final STOP (the s1 reply time).
 4. **Unexplained bot message at 10:33 PKT** (05:33 UTC), between the s5 retry and s4, ending "…andaza ya kahan bechna hai poochein. Demo data (synthetic)". It isn't known yet whether the owner sent something just before it. 19.2: ask the owner, or check the worker log around 05:33 UTC. If it was unprompted, it's a defect.
+
+## D-086 · 2026-12-03 · Taha · CONFIRMED (task 19.2: rehearsal-#1 defects closed; no code change, no new tag)
+
+File 11 Day 19, task 19.2 (dep 19.1 = D-085). D-085 ticketed four items for 19.2 (PENDING §2g). DONE = every defect fixed or covered by a cut.
+
+**No code change, no new tag.** The VM stays on `fyp1-demo`; the CLAUDE.md rebuild tag name `fyp1-demo-2` is unchanged.
+
+**Item 1: Gemini HTTP 429 (turn job 71, 05:32:39 UTC, 3 Dec).**
+- VM evidence (3 Dec): `sudo docker compose logs --since 30h worker | grep -c 'HTTP 429'` = 2, both lines from the single job-71 event.
+- The previous Gemini call was job 44 at 05:26:55 UTC (`used: llm`), six minutes earlier, so it was not a per-minute burst. No other 429 in 30 h.
+- A one-call probe from the worker to `gemini-flash-lite-latest` generateContent returned 200. The key is on the free tier.
+- The code already handles a 429 (`app/turn.py` `_call`/`run`): the turn falls back to the rule parse and the process stays rule-only for 600 s. For 5d the rule parse gives the scope redirect, which is the golden reply (shown live by job 71; D-085 s5 retry PASS).
+- **Decision: no retry/backoff code.** On the free tier a retry spends quota again and adds latency inside the 12 s turn budget, and any code change needs a new release tag four days before the evaluation.
+- The 429 is covered by cut 8 (rule-only), which the code applies automatically for 10 min. Switch A (D-084 §2) stays the manual cut-8 trigger if Gemini fails again in 20.1.
+- Known limits: the free-tier daily quota resets at midnight Pacific (13:00 PKT), so the 20.1 rehearsals and a morning demo on 7 Dec can share one quota day. During a rule-only window Gemini is also unavailable as the STT fallback (same as switch A).
+
+**Item 2: unexplained bot message at 10:33 PKT (05:33 UTC).**
+- Its text is `render.not_yet` (`app/render.py` ~285: "Ye sahulat abhi shuru nahi hui. Rate, andaza ya kahan bechna hai poochein."). The code sends it only as the reply to an [Alert lagayein] or [Transport badlein] tap (`TAP_REPLIES`, `app/handlers.py` ~430 and ~781). The owner is not sure whether they tapped.
+- VM evidence: worker + web logs 05:31–05:35 UTC show only job 52 (STOP, 05:31:59) and job 71 (5d, 05:32:39); no retry, dead job, error or alert send. The surviving job rows (52, 95 turn; 96–98 status) are all `done` with attempts 1.
+- The farmer's rows (jobs 53–94, outbox, inbound tap events) were deleted by the final STOP, so the trigger cannot be proven.
+- A duplicate send is ruled out: a 429 does not raise (no job retry), and the outbox key (job_id, seq) blocks a resend.
+- **Conclusion:** most likely a tap on [Alert lagayein] on the rate reply. Covered by two runbook rules for 20.1/20.2: do not tap the reply buttons; any bot message not caused by a message just sent counts as a fail. The `message_log` listing runs before the final STOP, so this can be checked.
+
+**Item 3: procedure notes** (send in order and wait for each reply; `m4_check live` before s5; `message_log` listing before the final STOP). No fix; carried to the 20.2 runbook.
+
+**Item 4: silent note `UNREADABLE` once.** Accepted by the owner; counting rule in D-085.
+
+**Consequences:** VM reset after 19.2 (3 Dec): `demo_reset.sh ~/sdemo-20261211.dump 2026-12-11` done in 19 s (limit 120 s); migrations 007–009 applied to the restored dump; coverage check OK (12 eligible mandis per crop, distance cache 48/48); /health ok. VM is clean for 20.1. 19.2 DONE.
