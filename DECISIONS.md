@@ -1249,3 +1249,15 @@ File 11 Day 19, task 19.2 (dep 19.1 = D-085). D-085 ticketed four items for 19.2
 **Item 4: silent note `UNREADABLE` once.** Accepted by the owner; counting rule in D-085.
 
 **Consequences:** VM reset after 19.2 (3 Dec): `demo_reset.sh ~/sdemo-20261211.dump 2026-12-11` done in 19 s (limit 120 s); migrations 007–009 applied to the restored dump; coverage check OK (12 eligible mandis per crop, distance cache 48/48); /health ok. VM is clean for 20.1. 19.2 DONE.
+
+## D-087 · 2026-12-03 · Taha · PROPOSED (task 20.1: rehearsals #2–#4 on ONE phone; 18.4 in the same sitting)
+
+File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)". Steps: `handoffs/2026-12-03_20.1_rehearsals.md`. No code change, no new tag; the VM stays on `fyp1-demo`.
+
+**Owner decisions (3 Dec):**
+- **One phone, one WhatsApp number** (D-085). "Android + iPhone" (M6, file 10 §6) is not met: deviation, restated from D-085.
+- **Scripted wording.** File 10's pass condition says "wording paraphrased (not scripted)". The texts stay scripted because the checkers compare replies against the goldens: deviation.
+- **No retry counts.** A rehearsal passes only if all 5 scenarios pass on the first attempt; a retry after STOP does not save it (the demo has no retry). A failed rehearsal resets the consecutive count.
+- **18.4 in the same sitting:** rehearsal #2 is screen-recorded as the 18.4 recordings; switch tests A and B run only after #4 passes (they edit `.env`), then both keys are restored and the VM is reset.
+
+**Results:** pending (filled in from the pasted outputs, per rehearsal: Scenario / Attempt / Result / Evidence).
