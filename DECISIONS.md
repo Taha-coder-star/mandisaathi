@@ -1183,3 +1183,37 @@ File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen rec
   Each is checked by `m4_check live` / `s5_check live` / the trigger output in the same sitting. The files are kept in `D:/fyp-dumps/recordings-18.4/` (with `SHA256SUMS.txt`) and on a second laptop, never in the repo or online (team phones' chats). They back file 10 §7 "live moment fails", cut 7 (recorded alert video), cut 9 (voice shown in the recording), and D-081's fallback for a supervisor or jury who can't message from their own phone (R-20).
 - **Results (filled in from the owner's paste):** pending: recording names, durations, sha256; switch A s5_check result + log count; switch B m4_check result + `stt_meta` row; VM left on `fyp1-demo`, reset, keys 1/1.
 - **Becomes CONFIRMED** when the owner confirms the 4 recordings on 2 laptops (`sha256sum -c` OK) and both switches were tested with the bot still answering. 18.4 is DONE only then.
+
+## D-085 · 2026-12-03 · Taha · PROPOSED (task 19.1: rehearsal #1, run in the same sitting as 18.4 §1; per-scenario log; Android + iPhone covered across rehearsals)
+
+File 11 Day 19, task 19.1 (dep 18.2 = D-081; CRIT): "Rehearsal #1: all 5 scenarios on Android + iPhone". DONE = "Pass/fail logged per scenario; defects ticketed". Steps: `handoffs/2026-12-03_19.1_rehearsal1.md`.
+
+**No code change, no new tag.** The VM stays on `fyp1-demo` (D-081). A defect is fixed in 19.2 (half a day, otherwise a cut-list item, file 11 §10). A code fix means a new tag `fyp1-demo-2`; `fyp1-demo` never moves.
+
+**One sitting with 18.4 (owner choice, 3 Dec):**
+- The 18.4 §1 run (reset, 4 screen recordings, both keys on) is also rehearsal #1.
+- The 18.4 switch tests (§2–§3) run after it and are not a rehearsal, because they change the configuration.
+- Each task keeps its own DONE condition: 19.1 needs the 5 rows logged and the defects ticketed; 18.4 needs the recordings on 2 laptops and both switches tested (D-084).
+
+**Phones (owner, 3 Dec):** phone 1 (Taha) = Android, phone 2 (second team phone) = iPhone. Rehearsal #1 uses the 18.4 mapping:
+- s1 and s4 (last) on phone 1;
+- s2 + s3, then s5, on phone 2.
+
+**"Android + iPhone" (owner choice, 3 Dec):**
+- In rehearsal #1 no scenario runs on both OSes, and it is logged that way, not as met.
+- In 20.1, at least one of rehearsals #2–#4 swaps the phones (s1/s4 on the iPhone; s2/s3/s5 on the Android).
+- By M6, every scenario has then passed on both OSes.
+
+**How it is logged:**
+- **The first attempt is the result.** A retry (the 18.4 s5 retry path, or a resend after "Dobara poochein") is logged on its own line and never overwrites a FAIL.
+- Evidence per scenario:
+  - s1: no checker. Phone reply equal to `demo/golden/s1.json`, consent once, ≤ 7 s, `used = template_only`, from a `message_log` listing.
+  - s2 and s3: `m4_check live`.
+  - s5: `s5_check live` + the `LLM {` log line.
+  - s4: the 16.1 psql checks: `subscription` armed, 1 `alert_event` row `sent`, the second trigger sends 0, counts after STOP.
+- Scenario 4 uses threshold 5500 (D-072). The s5 lettering follows golden / `s5_check` (5c silent note, 5d fertilizer, 5e Jhang).
+- The expected texts in the handoff hold for S-DEMO day 2026-12-11 / `fyp1-demo` only. They change with the 6-Dec rebuild (CLAUDE.md).
+
+**Results (filled in from the owner's paste):** pending.
+
+**Becomes CONFIRMED** when the owner pastes the results and every FAIL or difference has a PENDING row with owner 19.2. 19.1 is DONE only then.
