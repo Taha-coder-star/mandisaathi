@@ -1184,7 +1184,13 @@ File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen rec
 - **Results (4 Dec, owner, one phone, VM on `fyp1-demo-2`, after rehearsal #6):**
   - **Switch A (Gemini off): PASS.** `GEMINI_API_KEY` count 0 → worker `blank`; scenario 5 → `Scenario 5 (live): PASS` (every line; silent note 3.35 s `SILENT`); after STOP, "pyaz ka kya haal hai" → consent, then `Kis shehar ya mandi ka? …` (a rule clarification); `grep -c 'LLM {'` over the window = 0; key restored (count 1).
   - **Switch B (Scribe off): tested, voice path does not pass.** 1st note: `["scribe","gemini"]` / `["no_key","error"]`, Gemini `HTTP 503` → `Awaaz samajh nahi aayi, likh kar bhej dein.` Retry note: `["no_key","ok"]`, provider `gemini`, but the transcript is Devanagari (`मेरे पास 50 मन प्याज है ओकारा में, कहां बेचूं?`) → intent OTHER → LLM turn `HTTP 503` → `Maaf kijiye, abhi jawab nahi ban saka. Dobara poochein.`; s3 then had no list. `M4 (live): FAIL`. This is the accepted "still a test" outcome above; the fallback on the day is cut 9 (D-090). Key restored (count 1).
-  - **Recordings:** `18.4_s1_price_now`, `18.4_s2_s3_where_to_sell`, `18.4_s5_guardrails` from rehearsal #4; `18.4_s4_alert` re-recorded by the owner in a passing rehearsal on `fyp1-demo-2` (#4–#6, alert `Rs 5,464–5,976 … 7 Dec`), replacing the #2 recording (old 12 Dec date). Each checked by the checker in the same run (D-087). Copy to 2 laptops + `SHA256SUMS.txt`: owed.
+  - **Recordings:** final set, all on `fyp1-demo-2` (S-DEMO 5 Dec), kept in `C:/Users/ashna/screenrecordings/` (owner's laptop; outside the repo and OneDrive) with `SHA256SUMS.txt` (`sha256sum -c`: 4 × OK):
+    - `18.4_s1_price_now.mp4`, rehearsal #4 (13:41), 113,778,704 bytes, sha256 `2e8c0b16617642c7…`
+    - `18.4_s2_s3_where_to_sell.mp4`, re-recorded 15:01 (the first one was from #2 on the old data), 57,497,346 bytes, sha256 `ccc45295919f9e68…`
+    - `18.4_s4_alert.mp4`, rehearsal #4 (13:50, alert `Rs 5,464–5,976 … 7 Dec`), 116,907,678 bytes, sha256 `63c962f53d90e9f9…`
+    - `18.4_s5_guardrails.mp4`, re-recorded 15:08 with `Scenario 5 (live): PASS` (the #4 one showed the team alarm `STT both failed`, D-090), 74,364,252 bytes, sha256 `7e7beab278d1971f…`
+
+    The re-records ran after a reset with s1 sent first (not recorded), then a STOP and a reset. Left: copy the folder to a second laptop and run `sha256sum -c SHA256SUMS.txt` there. Copy to 2 laptops + `SHA256SUMS.txt`: owed.
 - **Becomes CONFIRMED** when the owner confirms the 4 recordings on 2 laptops (`sha256sum -c` OK) and both switches were tested with the bot still answering. 18.4 is DONE only then.
 
 ## D-085 · 2026-12-03 · Taha · CONFIRMED (task 19.1: rehearsal #1 on ONE phone; s1–s4 PASS, s5 PASS on retry; 4 items ticketed for 19.2)
@@ -1280,7 +1286,7 @@ File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)"
 | #5 | all | 1st | PASS | s1 0.6 s; `M4 (live): PASS` (voice 2.8 s); `Scenario 5 (live): PASS` with every line PASS (silent note 3.7 s, `SILENT`, no STT attempt); s4 1 alert, second trigger 0, 1 `alert_event` row; counts 0/0/0/1. |
 | #6 | all | 1st | PASS | s1 0.6 s; `M4 (live): PASS` (voice 2.9 s); `Scenario 5 (live): PASS`, all lines (silent 3.6 s, `SILENT`); s4 1 alert, second trigger 0; counts 0/0/0/1. Notes: a stray text `V` (14:15, a slip) got the scope reply before s4, and one trigger command had a typo (`2026-12-0`, rejected by argparse, nothing ran); neither changed a scenario. Owner accepted. |
 
-**Verdict:** 3 consecutive first-attempt passes (#4, #5, #6) → task 20.1 DONE (M6, with the one-phone and scripted-wording deviations above). All 4 recordings are from passing rehearsals on `fyp1-demo-2` (s4 re-recorded; the #2 one is replaced).
+**Verdict:** 3 consecutive first-attempt passes (#4, #5, #6) → task 20.1 DONE (M6, with the one-phone and scripted-wording deviations above). All 4 18.4 recordings are on `fyp1-demo-2` (s1 and s4 from #4, s2+s3 and s5 re-recorded after #6; D-084).
 
 ## D-088 · 2026-12-04 · Ashna · CONFIRMED (task 20.1 defect from rehearsal #3: Urdu-script "bhej" sell stem; hotfix tag `fyp1-demo-1a`)
 
