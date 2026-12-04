@@ -10,7 +10,7 @@ sources:
     publisher: Agriculture Department Punjab, Extension wing
     year: null
     url: null          # look on agripunjab.gov.pk
-    licence: UNCHECKED
+    licence: OK        # owner verdict 2026-12-04 (D-088)
 
   - id: AARI-VRI
     title: Onion leaflet
@@ -18,7 +18,7 @@ sources:
     publisher: Ayub Agricultural Research Institute, Vegetable Research Institute, Faisalabad
     year: null
     url: null
-    licence: UNCHECKED
+    licence: OK        # owner verdict 2026-12-04 (D-088)
 
   - id: FAO-INPHO
     title: Post-harvest compendium, onion chapter
@@ -26,7 +26,7 @@ sources:
     publisher: Food and Agriculture Organization of the United Nations (INPhO)
     year: null
     url: null
-    licence: UNCHECKED
+    licence: OK        # owner verdict 2026-12-04 (D-088)
 
   - id: PARC-PD
     title: Plant Diseases (onion section)
@@ -34,7 +34,7 @@ sources:
     publisher: Pakistan Agricultural Research Council
     year: null
     url: null
-    licence: UNCHECKED
+    licence: OK        # owner verdict 2026-12-04 (D-088)
 
   - id: PW-QCP
     title: Thrips advisories
@@ -42,4 +42,4 @@ sources:
     publisher: Directorate of Pest Warning & Quality Control of Pesticides, Punjab
     year: null
     url: null
-    licence: UNCHECKED
+    licence: OK        # owner verdict 2026-12-04 (D-088)

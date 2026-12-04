@@ -1284,4 +1284,6 @@ File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)"
 - The test questions in `tests/test_crop_kb.py` (`DEV_QUESTIONS`) are the T6.3 dev list; the frozen eval set (T6.1) must not reuse them.
 - **`010_crop_kb.sql` is immutable once merged.** `app.migrate` refuses an edited migration and compose keeps web/worker down until migrate succeeds, so an edit after the S-DEMO dump or a VM deploy has recorded its checksum breaks every `demo_reset` and deploy. Any T4+ schema change goes in `011_*.sql`. (`message_log.intent` is plain text with no CHECK, so CQ-11's `CROP_INFO` needs no migration.)
 
-**Open (owner):** T1.2 licence verdicts; T2.4 passage review; T2.5 `- freeze cropkb sha256 <hex>` line here after review. T4–T8 follow in their own PRs.
+**T1 DONE (2026-12-04, owner verdict):** all 5 sources in `data/crop_kb/sources.yaml` marked licence **OK** (≥ 2 needed), so the stop rule does not fire. `year` and `url` are still blank; the owner fills them in with the T2.4 review.
+
+**Open (owner):** T2.4 passage review (plus each source's year and url); T2.5 `- freeze cropkb sha256 <hex>` line here after review. T4–T8 follow in their own PRs.
