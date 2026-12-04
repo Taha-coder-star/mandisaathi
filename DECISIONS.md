@@ -1161,7 +1161,7 @@ D-079 (17.2) left the live latency of LLM turns owed: file 10 §6 asks for text 
 
 **Stays open for FYP-II:** the live LLM-turn p50/p90 against file 10 §6, and a check that the VM can reach Gemini (the worker has never logged an LLM-framed reply).
 
-## D-084 · 2026-12-03 · Taha · PROPOSED (task 18.4: fallback assets — screen recordings + manual switches; no code change)
+## D-084 · 2026-12-03 · Taha · CONFIRMED (task 18.4: fallback assets — screen recordings + manual switches; no code change; one laptop only, owner)
 
 File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen recordings of all 5 scenarios; manual switches tested once (rule-only parser, STT fallback as primary)". DONE = "Recordings on 2 laptops; each switch tested". Steps: `handoffs/2026-12-03_18.4_fallback.md` (one VM sitting, 2 phones).
 
@@ -1190,8 +1190,8 @@ File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen rec
     - `18.4_s4_alert.mp4`, rehearsal #4 (13:50, alert `Rs 5,464–5,976 … 7 Dec`), 116,907,678 bytes, sha256 `63c962f53d90e9f9…`
     - `18.4_s5_guardrails.mp4`, re-recorded 15:08 with `Scenario 5 (live): PASS` (the #4 one showed the team alarm `STT both failed`, D-090), 74,364,252 bytes, sha256 `7e7beab278d1971f…`
 
-    The re-records ran after a reset with s1 sent first (not recorded), then a STOP and a reset. Left: copy the folder to a second laptop and run `sha256sum -c SHA256SUMS.txt` there. Copy to 2 laptops + `SHA256SUMS.txt`: owed.
-- **Becomes CONFIRMED** when the owner confirms the 4 recordings on 2 laptops (`sha256sum -c` OK) and both switches were tested with the bot still answering. 18.4 is DONE only then.
+    The re-records ran after a reset with s1 sent first (not recorded), then a STOP and a reset. **Owner decision (4 Dec): the second-laptop copy is skipped** (deviation from the DONE condition "Recordings on 2 laptops"). The recordings exist on one laptop only, so a laptop failure on 7 Dec loses the video fallback. Copy to 2 laptops + `SHA256SUMS.txt`: owed.
+- **CONFIRMED 4 Dec:** both switches tested (A PASS; B tested, voice fallback does not pass s2: cut 9), 4 recordings with sha256 on one laptop (second laptop skipped by the owner, deviation above). 18.4 DONE with that deviation.
 
 ## D-085 · 2026-12-03 · Taha · CONFIRMED (task 19.1: rehearsal #1 on ONE phone; s1–s4 PASS, s5 PASS on retry; 4 items ticketed for 19.2)
 
