@@ -4,18 +4,6 @@ WhatsApp-only assistant for Punjab farmers: today's mandi price, short-term pric
 where to sell after costs (F2), harvest-month outlook (F3), price alerts. Text + Urdu voice notes.
 FYP-I evaluation: **Mon 7 Dec 2026** (moved from the 21–23 Dec assumption; plan3 day numbers are unchanged). FYP-II: Jan–May 2027.
 
-## ⚠ REMINDER EVERY SESSION: demo-date issue (laptop part done; VM part open)
-Done (D-089, PROPOSED): S-DEMO day is now **2026-12-05** (run R-20261205, dump `sdemo-20261205.dump` on branch
-`sdemo-dump`), goldens regenerated, `DEMO_AS_OF=2026-12-07T09:00+05:00`. The VM still runs the old 11 Dec snapshot until:
-1. After the PR merges and CI is green: cut the annotated tag `fyp1-demo-2` on main (message: dump sha, run, `DEMO_AS_OF`,
-   golden hash) and push it. Never move `fyp1-demo` or `s-demo`.
-2. On the VM: `git fetch --tags origin && git checkout fyp1-demo-2`, set `DEMO_AS_OF=2026-12-07T09:00+05:00` in `.env` BEFORE `sudo docker compose up -d --build`,
-   fetch the dump from `origin/sdemo-dump`, then `sudo sh scripts/demo_reset.sh ~/sdemo-20261205.dump 2026-12-05`.
-3. Mark D-089 CONFIRMED in DECISIONS.md, then delete this section from CLAUDE.md.
-**Until then:** keep the S-DEMO day as ONE parameter (env or CLI arg). Never hard-code `2026-12-05` / `R-20261205`
-in scripts, tests or golden-file names.
-At the start of every session, remind the user (and any partner working in this repo) about this issue in one line.
-
 ## Who does the work
 **I (the user) do all the work alone.** The plan documents assign tasks to Taha (T), Ashna (A)
 and Umar (U); ignore those owner columns: every task is mine. Order work by the dependency
