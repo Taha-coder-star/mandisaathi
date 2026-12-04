@@ -1,0 +1,45 @@
+# Candidate sources for the onion knowledge base (D-088; handoff T1.2). FILLED IN BY THE OWNER, not from memory:
+# open each source, then set year, url and licence. licence: OK | PARAPHRASE_ONLY | NO | UNCHECKED.
+# The loader (mandi/kb/load.py) loads a passage only if its source is OK or PARAPHRASE_ONLY. DONE (T1): >= 2 such sources.
+# Passage text is always our own Roman Urdu paraphrase; nothing is copied word for word (docs/fetch_policy.md spirit).
+# short_name is the reply's "Zariya:" line: no digits (the validator rejects them); the year goes in `year`.
+sources:
+  - id: PAD-EXT
+    title: Onion production technology (extension leaflet)
+    short_name: Mehkama Zaraat Punjab (Tosee)
+    publisher: Agriculture Department Punjab, Extension wing
+    year: null
+    url: null          # look on agripunjab.gov.pk
+    licence: UNCHECKED
+
+  - id: AARI-VRI
+    title: Onion leaflet
+    short_name: AARI Vegetable Research Institute Faisalabad
+    publisher: Ayub Agricultural Research Institute, Vegetable Research Institute, Faisalabad
+    year: null
+    url: null
+    licence: UNCHECKED
+
+  - id: FAO-INPHO
+    title: Post-harvest compendium, onion chapter
+    short_name: FAO INPhO
+    publisher: Food and Agriculture Organization of the United Nations (INPhO)
+    year: null
+    url: null
+    licence: UNCHECKED
+
+  - id: PARC-PD
+    title: Plant Diseases (onion section)
+    short_name: PARC Plant Diseases
+    publisher: Pakistan Agricultural Research Council
+    year: null
+    url: null
+    licence: UNCHECKED
+
+  - id: PW-QCP
+    title: Thrips advisories
+    short_name: Pest Warning Punjab
+    publisher: Directorate of Pest Warning & Quality Control of Pesticides, Punjab
+    year: null
+    url: null
+    licence: UNCHECKED

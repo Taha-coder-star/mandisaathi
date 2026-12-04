@@ -1261,3 +1261,26 @@ File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)"
 - **18.4 in the same sitting:** rehearsal #2 is screen-recorded as the 18.4 recordings; switch tests A and B run only after #4 passes (they edit `.env`), then both keys are restored and the VM is reset.
 
 **Results:** pending (filled in from the pasted outputs, per rehearsal: Scenario / Attempt / Result / Evidence).
+
+## D-088 · 2026-12-04 · Taha · PROPOSED (onion Q&A agent "Piyaz Salahkar", FYP-II preview; T1 + T3 of `handoffs/2026-12-04_CQ_onion_qa_plan.md`)
+
+**Why.** The jury was told verbally that MandiSaathi has two agents: the market agent (the existing bot: rate, F1, F2, F3, alerts) and a crop-knowledge agent. This entry records building the second one, for onion only, as an **FYP-II preview** shown on 7 Dec.
+
+**Design.** Retrieval only: the best-matching checked passage is sent back word for word with its source (`Zariya:` line + demo disclosure). Postgres full-text search (`tsvector` 'simple', `ts_rank`, a small Roman Urdu synonym table); no LLM writes the answer, no vector DB, no agent framework, no new dependency (RFC §1, §9 hold). Off-corpus or below-cut-off questions get the existing "maloomat nahi" reply; dose / chemical questions get a fixed refusal.
+
+**Deviations (from plan 13 `13_Crop_QA_RAG_Plan.html` v0.2 and from file 10):**
+1. **Onion only**, not onion + wheat + rice; 3 days, not 10.
+2. **Starts before Day 20 closes.** Order on the calendar: the Day 20 dry run (20.2), then the demo-date rebuild (CLAUDE.md steps 1–6), then this. If either slips, this work stops.
+3. **Not in the FYP-I scope** (file 10): it is shown as a preview, not as a sixth scenario. The 5 frozen scenarios and their goldens stay byte-identical.
+
+**Guards.**
+- **Feature flag `CROP_QA`, default 0.** With 0 the bot behaves byte for byte as before, HELP menu included. `demo_reset.sh` loads the KB only when `.env` has `CROP_QA=1`, as step 8 after web/worker start, so a KB failure never keeps the market agent down.
+- **Stop rule (T1).** If fewer than 2 sources are marked OK or PARAPHRASE_ONLY in `data/crop_kb/sources.yaml`, the whole plan stops and that is recorded here.
+- **Every passage checked by the owner** against its source (T2.4). The loader (`mandi/kb/load.py`) refuses the whole file while any passage is `reviewed: false` or cites a source whose licence is not OK / PARAPHRASE_ONLY; the DB has a CHECK on the licence too.
+- **Names and symptoms only** for pests and diseases; no amounts, no brands, no chemicals; no digits or number words (lint in `tests/test_crop_kb.py`, the reply validator's own checks).
+
+**T3 (this PR).** Migration `010_crop_kb.sql` (`crop_kb_source`, `crop_kb_chunk` with a generated `tsv` + GIN index); `python -m mandi.kb.load` (replace-in-one-transaction, so a re-run gives the same rows and a dropped passage leaves the DB); `mandi/kb/search.py` (`search(conn, text, crop='ONION') -> [(chunk_id, score)]`, top 3; `MIN_SCORE` is a placeholder until T6.3); the corpus ships in the image (Dockerfile, `.dockerignore`); `CROP_QA=0` in `.env.example`.
+- Draft corpus `data/crop_kb/onion.yaml`: 17 passages over the 16 CQ-2 topics, all `reviewed: false`, drafted by Claude from general agronomy knowledge, **not** from the sources. `sources.yaml`: 5 candidates, all `licence: UNCHECKED`, year/url blank (to be filled by the owner, T1.2).
+- The test questions in `tests/test_crop_kb.py` (`DEV_QUESTIONS`) are the T6.3 dev list; the frozen eval set (T6.1) must not reuse them.
+
+**Open (owner):** T1.2 licence verdicts; T2.4 passage review; T2.5 `- freeze cropkb sha256 <hex>` line here after review. T4–T8 follow in their own PRs.

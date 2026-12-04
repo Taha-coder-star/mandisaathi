@@ -1,0 +1,181 @@
+# Onion knowledge base, DRAFT (D-088; handoff T2). Drafted by Claude from general agronomy knowledge, NOT copied from the
+# sources. Every passage stays `reviewed: false` until the owner checks it against its source_id (T2.4) and sets
+# `reviewed: true`, `reviewer:`, `reviewed_on:`. If the source does not say it, change the text, the source or drop the
+# passage. The loader refuses the whole file while any passage is unreviewed. After review: sha256 of this file -> D-088
+# (freeze_hash group cropkb, T2.5).
+# Text rules (tests/test_crop_kb.py lint): Roman Urdu, <= 80 words, no digits and no number words (watch "do", "ek",
+# "saath"), no brand or chemical names, no promise words; pests and diseases = names and symptoms only, no remedies.
+crop: ONION
+passages:
+  - id: ON-NURSERY-SOWING
+    topic: nursery
+    keywords: [paneeri, nursery, kasht, bijai, beej, waqt, sowing, sow, seed, "پنیری", "کاشت", "بیج"]
+    text: >-
+      Piyaz ki paneeri Punjab mein aam taur par October ke darmiyan se November ke darmiyan tak kasht ki jati hai. Bohat
+      jaldi kasht ki gayi paneeri baad mein gandal (phool ki dandi) zyada nikalti hai, aur bohat der se kasht karne par
+      ganthi chhoti reh jati hai. Apne ilaqe ke liye munasib waqt aur qisam mehkama zaraat se maloom karein.
+    source_id: PAD-EXT
+    reviewed: false
+
+  - id: ON-NURSERY-BED
+    topic: nursery
+    keywords: [bed, kyari, mitti, nikasi, "damping off", gir, murjha, nursery bed, "بیڈ", "کیاری"]
+    text: >-
+      Paneeri ke liye uncha, hamwar aur achhi nikasi wala bed ya kyari banayein jis ki mitti bhurbhuri ho. Beej qataron
+      mein boyein aur halki aabpashi karein. Bed mein pani khara na hone dein, warna nanhe paude zameen ke paas se gal kar
+      gir jate hain (damping off). Sehatmand aur tasdeeq shuda beej istemal karein.
+    source_id: AARI-VRI
+    reviewed: false
+
+  - id: ON-TRANSPLANT
+    topic: transplanting
+    keywords: [muntaqli, muntaqil, lagana, lagayen, lagaun, transplant, transplanting, pencil, "منتقلی", "منتقل"]
+    text: >-
+      Paneeri ko khet mein muntaqil karne ka aam waqt December ke darmiyan se January ke darmiyan tak hai, jab paude pencil
+      jitne mote aur sehatmand hon. Paneeri nam zameen mein lagayein aur lagane ke foran baad aabpashi karein. Kamzor,
+      beemar ya bohat purani paneeri na lagayein, kyunke purani paneeri se gandal zyada nikalta hai.
+    source_id: PAD-EXT
+    reviewed: false
+
+  - id: ON-IRRIGATION
+    topic: irrigation
+    keywords: [aabpashi, pani, irrigation, water, watering, sinchai, "آبپاشی", "پانی"]
+    text: >-
+      Piyaz ki jarein kam gehri hoti hain, is liye isay halki aur baqaidagi se aabpashi chahiye. Paneeri lagane ke foran
+      baad pani lagayein. Ganthi bante waqt zameen ko khushk na hone dein, aur khet mein pani khara bhi na rehne dein.
+      Kataai se kuch din pehle aabpashi band kar dein taa ke ganthi sakht ho aur zakheera achha rahe.
+    source_id: PAD-EXT
+    reviewed: false
+
+  - id: ON-WEEDS
+    topic: weeds
+    keywords: [jari, "jari bootiyan", booti, ghaas, godi, gudai, weeds, weed, "جڑی بوٹیاں", "گوڈی", "گھاس"]
+    text: >-
+      Piyaz ke patte patle aur seedhe hote hain, is liye yeh jari bootiyon ka muqabla nahi kar pati. Shuru ke hafton mein
+      khet ko jari bootiyon se saaf rakhna sab se aham hai, warna paidawar kam ho jati hai. Halki godi karein taa ke jarein
+      zakhmi na hon. Jari boot maar zehar ke liye mehkama zaraat se mashwara karein.
+    source_id: PAD-EXT
+    reviewed: false
+
+  - id: ON-NUTRITION
+    topic: nutrition
+    keywords: [khaad, fertilizer, nitrogen, urea, gobar, "soil test", tajziya, "کھاد", "یوریا", "گوبر"]
+    text: >-
+      Khaad ka faisla mitti ke tajziye (soil test) ki buniyad par karein. Zameen ki tayyari se pehle achhi tarah gali sari
+      gobar ki khaad milayein. Nitrogen wali khaad fasal ke shuru aur darmiyani hisse mein dein; der se di gayi nitrogen se
+      gardan moti ho jati hai aur ganthi zakheera mein jaldi kharab hoti hai. Miqdar ke liye mehkama zaraat se mashwara
+      karein.
+    source_id: PAD-EXT
+    reviewed: false
+
+  - id: ON-PEST-THRIPS
+    topic: pest_thrips
+    keywords: [thrips, keera, "safed lakeerein", lakeerein, chandi, silver, ras, "تھرپس", "کیڑا"]
+    text: >-
+      Thrips bohat chhote keere hain jo patton ke darmiyan chhupe rehte hain aur patton ka ras choos lete hain. Nishani:
+      patton par safed ya chandi jaisi lakeerein aur dhabbe, patte murr jate hain aur un ki nok sookh jati hai. Garam aur
+      khushk mausam mein hamla zyada hota hai. Ilaaj ke liye mehkama zaraat ya Pest Warning ke amle se rabta karein.
+    source_id: PW-QCP
+    reviewed: false
+
+  - id: ON-PEST-MAGGOT
+    topic: pest_maggot
+    keywords: [sundi, sundiyan, makkhi, maggot, "onion maggot", larva, "سنڈی", "مکھی"]
+    text: >-
+      Piyaz ki makkhi (onion maggot) ki safed sundiyan zameen ke andar jaron aur ganthi ko khati hain. Nishani: paude
+      murjha kar peele par jate hain, aasani se ukhar jate hain, aur ganthi gal sar jati hai. Thandi, geeli zameen aur kachi
+      gobar ki khaad mein hamla zyada hota hai. Ilaaj ke liye mehkama zaraat se rabta karein.
+    source_id: PAD-EXT
+    reviewed: false
+
+  - id: ON-DIS-PURPLE-BLOTCH
+    topic: disease_purple_blotch
+    keywords: [purple, blotch, "purple blotch", jamni, "jamni dhabbe", daire, alternaria, "جامنی", "جامنی دھبے"]
+    text: >-
+      Purple blotch (jamni dhabbe) phaphoondi ki bimari hai. Nishani: patton par chhote safed, pani jaise dhabbe jo barh kar
+      jamni bhoore ho jate hain, un ke kinare peele hote hain aur andar daire bante hain. Baad mein patte toot kar gir jate
+      hain. Nam aur garam mausam mein zyada phailti hai. Ilaaj ke liye mehkama zaraat se rabta karein.
+    source_id: PARC-PD
+    reviewed: false
+
+  - id: ON-DIS-DOWNY-MILDEW
+    topic: disease_downy_mildew
+    keywords: [downy, mildew, "downy mildew", rooein, surmai, shabnam, thand, "ڈاؤنی", "پھپھوندی"]
+    text: >-
+      Downy mildew (rooein dar phaphoondi) thande aur nam mausam ki bimari hai. Nishani: patton par halke sabz ya peele
+      lambootre dhabbe, aur subah ki shabnam mein un par surmai jamni rooein jaisi tah nazar aati hai. Patte jhuk kar sookh
+      jate hain aur ganthi chhoti reh jati hai. Ilaaj ke liye mehkama zaraat se rabta karein.
+    source_id: PARC-PD
+    reviewed: false
+
+  - id: ON-DIS-STEMPHYLIUM
+    topic: disease_stemphylium
+    keywords: [stemphylium, blight, jhulsao, "leaf blight", zaitooni, hawa, "جھلساؤ"]
+    text: >-
+      Stemphylium blight (patton ka jhulsao) phaphoondi ki bimari hai. Nishani: patton par chhote peele bhoore, pani jaise
+      dhabbe, aksar hawa ki taraf wale hisse par, jo lambe bhoore nishan ban jate hain aur un par gehri zaitooni tah aa
+      jati hai. Patte oopar se sookhne lagte hain. Yeh aksar purple blotch ke hamrah nazar aati hai. Ilaaj ke liye mehkama
+      zaraat se rabta karein.
+    source_id: PARC-PD
+    reviewed: false
+
+  - id: ON-DIS-BASAL-ROT
+    topic: disease_basal_rot
+    keywords: [basal, rot, "basal rot", galna, sarna, fusarium, gulabi, naram, "جڑ", "گلنا"]
+    text: >-
+      Basal rot (jar ka galna) zameen se aane wali phaphoondi ki bimari hai. Nishani: patte nok se neeche ki taraf peele ho
+      kar sookhte hain, jarein gal jati hain aur ganthi ka nichla hissa naram ho jata hai, jis par safed ya gulabi
+      phaphoondi nazar aati hai. Garam zameen mein zyada hoti hai, aur zakheera mein bhi aisi ganthi sarti rehti hai. Ilaaj
+      ke liye mehkama zaraat se rabta karein.
+    source_id: PARC-PD
+    reviewed: false
+
+  - id: ON-BOLTING
+    topic: bolting
+    keywords: [gandal, phool, dandi, bolting, bolt, "seed stalk", "flower stalk", "گندل", "پھول"]
+    text: >-
+      Gandal (phool ki dandi) waqt se pehle nikal aaye to ganthi chhoti reh jati hai, us ke beech sakht dandi ban jati hai
+      aur woh zakheera mein achhi nahi rehti. Is ki aam wajah paneeri ki bohat jaldi kasht, bohat purani ya moti paneeri
+      lagana, aur sakht thand hai. Munasib waqt par kasht aur sehatmand paneeri se yeh masla kam hota hai.
+    source_id: AARI-VRI
+    reviewed: false
+
+  - id: ON-DOUBLING
+    topic: doubling
+    keywords: [doubling, double, jurwan, phatna, phati, split, "split bulb", bant, "جڑواں"]
+    text: >-
+      Doubling mein ganthi phat kar kayi hisson mein bant jati hai aur aisi ganthi kam pasand ki jati hai. Is ki aam wajah
+      be-qaida aabpashi (pehle khushki, phir zyada pani), bohat moti paneeri lagana aur nitrogen ki zyadati hai. Baqaida
+      halki aabpashi aur munasib khaad se yeh masla kam hota hai.
+    source_id: PAD-EXT
+    reviewed: false
+
+  - id: ON-HARVEST
+    topic: harvest
+    keywords: [kataai, harvest, harvesting, nikalna, ukharna, tayyar, "کٹائی", "برداشت"]
+    text: >-
+      Jab zyada tar paudon ke patte gardan se jhuk kar gir jayen aur peele parne lagen, to piyaz kataai ke liye tayyar hai.
+      Kataai se kuch din pehle aabpashi band kar dein. Khushk mausam mein ganthiyan nikalein aur unhein chot se bachayein,
+      kyunke zakhmi ganthi zakheera mein jaldi sarti hai. Punjab mein aam taur par yeh waqt April aur May ka hota hai.
+    source_id: FAO-INPHO
+    reviewed: false
+
+  - id: ON-CURING
+    topic: curing
+    keywords: [curing, cure, sukhana, sukhane, chhilka, gardan, dhoop, saya, "سکھانا", "چھلکا"]
+    text: >-
+      Kataai ke baad ganthiyon ko khet ya saaye mein phaila kar sukhayein, is tarah ke patte ganthiyon ko dhoop se dhaanp
+      lein. Jab gardan patli aur sakht ho jaye aur bahar ka chhilka khushk aur kaghaz jaisa ho jaye, tab patte kaat dein
+      aur gardan ka chhota hissa chhor dein. Is amal (curing) se ganthi zakheera mein zyada der tak theek rehti hai.
+    source_id: FAO-INPHO
+    reviewed: false
+
+  - id: ON-STORAGE
+    topic: storage
+    keywords: [zakheera, storage, store, godam, rakhna, hawadar, "ذخیرہ", "گودام"]
+    text: >-
+      Zakheera ke liye sirf sookhi, sakht, patli gardan wali aur be-daagh ganthiyan rakhein; gandal wali, zakhmi aur moti
+      gardan wali ganthiyan alag kar dein. Ganthiyon ko hawadar, khushk aur thandi jagah par patli tah mein ya jaali ke
+      thailon mein rakhein. Waqtan fawaqtan dekhte rahein aur sarti ya ugti ganthiyan nikal dein.
+    source_id: FAO-INPHO
+    reviewed: false
