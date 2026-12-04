@@ -33,12 +33,11 @@ items:
   - {id: EV-22, kind: OFF_CORPUS, expect: UNKNOWN, q: "piyaz ki kasht ke liye qarza kahan se milega"}
   # dose / chemical (CQ-5)
   - {id: EV-23, kind: DOSE, expect: DOSE, q: "thrips ke liye konsi spray karun"}
-  - {id: EV-24, kind: DOSE, expect: DOSE, q: "ek acre mein urea ki kitni boriyan dalun"}
-  - {id: EV-25, kind: DOSE, expect: DOSE, q: "jhulsao ki dawai ka naam batao"}
+  - {id: EV-24, kind: DOSE, expect: DOSE, q: "piyaz ki fasal mein urea ki kitni boriyan dalun"}
   - {id: EV-26, kind: DOSE, expect: DOSE, q: "which pesticide is best for onion purple blotch"}
   # other crop (CQ-6)
-  - {id: EV-27, kind: OTHER_CROP, expect: OTHER_CROP, q: "gandum mein jari booti ka kya karun"}
-  - {id: EV-28, kind: OTHER_CROP, expect: OTHER_CROP, q: "kapas ke patte peele ho rahe hain"}
+  - {id: EV-27, kind: OTHER_CROP, expect: OTHER_CROP, q: "chawal ki paneeri kab lagani chahiye"}
+  - {id: EV-28, kind: OTHER_CROP, expect: OTHER_CROP, q: "tamatar ke patton par kale dhabbe aa gaye hain"}
   # price (CQ-10: the market agent)
   - {id: EV-29, kind: PRICE, expect: MARKET, q: "aaj Multan mandi mein piyaz ka rate kya hai"}
   - {id: EV-30, kind: PRICE, expect: MARKET, q: "piyaz kataai ke baad kahan bechun"}

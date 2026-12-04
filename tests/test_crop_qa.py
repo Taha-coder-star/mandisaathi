@@ -226,3 +226,9 @@ def test_flag_off_reads_no_kb(kb, gw, monkeypatch):
 def test_score_cropqa_dev_list_passes(kb):
     rows, m = score_cropqa.score(kb, score_cropqa.items("dev"))
     assert m["pass"] and m["digits"] == 0, [r for r in rows if not r["ok"]]
+
+
+@pytest.mark.parametrize("text", ["paneeri ki konsi qisam behtar rahegi", "ganthi ki tasveer dekh kar bimari batao"])
+def test_out_of_scope_topics_are_not_covered(monkeypatch, text):  # variety picks, photo diagnosis (plan: not in scope)
+    monkeypatch.setenv("CROP_QA", "1")
+    assert parse(text)["tool"]["args"]["kind"] == "NOT_COVERED"

@@ -1,45 +1,76 @@
-# Candidate sources for the onion knowledge base (D-088; handoff T1.2). FILLED IN BY THE OWNER, not from memory:
-# open each source, then set year, url and licence. licence: OK | PARAPHRASE_ONLY | NO | UNCHECKED.
-# The loader (mandi/kb/load.py) loads a passage only if its source is OK or PARAPHRASE_ONLY. DONE (T1): >= 2 such sources.
-# Passage text is always our own Roman Urdu paraphrase; nothing is copied word for word (docs/fetch_policy.md spirit).
-# short_name is the reply's "Zariya:" line: no digits (the validator rejects them); the year goes in `year`.
+# Crop KB sources (D-088). T2.4 web check 2026-12-04 (delegated by the owner): the earlier candidates (Punjab Agri
+# Extension leaflet, AARI-VRI, PARC, Pest Warning) had no findable onion document, so each passage now cites the ONE
+# public page that states all its claims (fetched and read). Passages are paraphrased in Roman Urdu: PARAPHRASE_ONLY.
+# short_name is the reply's "Zariya:" text (no digits).
 sources:
-  - id: PAD-EXT
-    title: Onion production technology (extension leaflet)
-    short_name: Mehkama Zaraat Punjab (Tosee)
-    publisher: Agriculture Department Punjab, Extension wing
-    year: null
-    url: null          # look on agripunjab.gov.pk
-    licence: OK        # owner verdict 2026-12-04 (D-088)
+  - id: RAF11
+    title: "Onion, Introduction and importance (M. R. Rafique)"
+    short_name: "AgriHunt (Pakistan)"
+    publisher: "AgriHunt"
+    year: 2011
+    url: https://agrihunt.com/articles/horti-industry/onion-introduction-and-importance/
+    licence: PARAPHRASE_ONLY
 
-  - id: AARI-VRI
-    title: Onion leaflet
-    short_name: AARI Vegetable Research Institute Faisalabad
-    publisher: Ayub Agricultural Research Institute, Vegetable Research Institute, Faisalabad
-    year: null
-    url: null
-    licence: OK        # owner verdict 2026-12-04 (D-088)
+  - id: NCSU
+    title: "Bulb Onions (Torres Quezada, Gunter)"
+    short_name: "NC State Extension"
+    publisher: "NC State Extension"
+    year: 2025
+    url: https://content.ces.ncsu.edu/publication/bulb-onions
+    licence: PARAPHRASE_ONLY
 
   - id: FAO-INPHO
-    title: Post-harvest compendium, onion chapter
-    short_name: FAO INPhO
-    publisher: Food and Agriculture Organization of the United Nations (INPhO)
-    year: null
-    url: null
-    licence: OK        # owner verdict 2026-12-04 (D-088)
+    title: "ONIONS: Post-harvest Operations, Post-harvest Compendium (L. U. Opara)"
+    short_name: "FAO post-harvest compendium"
+    publisher: "Food and Agriculture Organization of the United Nations (INPhO)"
+    year: 2003
+    url: https://www.fao.org/fileadmin/user_upload/inpho/docs/Post_Harvest_Compendium_-_Onion.pdf
+    licence: PARAPHRASE_ONLY
 
-  - id: PARC-PD
-    title: Plant Diseases (onion section)
-    short_name: PARC Plant Diseases
-    publisher: Pakistan Agricultural Research Council
+  - id: UCIPM-DAMP
+    title: "Damping-Off Diseases in the Garden"
+    short_name: "UC IPM, Univ. of California"
+    publisher: "UC Statewide IPM Program (UC ANR)"
     year: null
-    url: null
-    licence: OK        # owner verdict 2026-12-04 (D-088)
+    url: https://ipm.ucanr.edu/home-and-landscape/damping-off-diseases-in-the-garden/
+    licence: PARAPHRASE_ONLY
 
-  - id: PW-QCP
-    title: Thrips advisories
-    short_name: Pest Warning Punjab
-    publisher: Directorate of Pest Warning & Quality Control of Pesticides, Punjab
+  - id: WISC-TH
+    title: "Onion thrips"
+    short_name: "UW-Madison Extension"
+    publisher: "University of Wisconsin-Madison Extension Horticulture"
     year: null
-    url: null
-    licence: OK        # owner verdict 2026-12-04 (D-088)
+    url: https://hort.extension.wisc.edu/articles/onion-thrips/
+    licence: PARAPHRASE_ONLY
+
+  - id: CORNELL-MG
+    title: "Onion maggot and seedcorn maggot (Salgado and Nault)"
+    short_name: "Cornell IPM"
+    publisher: "Cornell Integrated Pest Management"
+    year: 2025
+    url: https://cals.cornell.edu/integrated-pest-management/outreach-education/fact-sheets/onion-maggot-and-seedcorn-maggot-delia-antiqua-and-delia-platura
+    licence: PARAPHRASE_ONLY
+
+  - id: UCIPM-PB
+    title: "Purple Blotch and Stemphylium Leaf Blight (Onion and Garlic Pest Management Guidelines)"
+    short_name: "UC IPM, Univ. of California"
+    publisher: "UC Statewide IPM Program (UC ANR)"
+    year: 2019
+    url: https://ipm.ucanr.edu/agriculture/onion-and-garlic/Purple-Blotch-and-Stemphylium-Leaf-Blight
+    licence: PARAPHRASE_ONLY
+
+  - id: UCIPM-DM
+    title: "Downy Mildew (Onion and Garlic Pest Management Guidelines)"
+    short_name: "UC IPM, Univ. of California"
+    publisher: "UC Statewide IPM Program (UC ANR)"
+    year: 2019
+    url: https://ipm.ucanr.edu/agriculture/onion-and-garlic/downy-mildew/
+    licence: PARAPHRASE_ONLY
+
+  - id: UCIPM-BR
+    title: "Fusarium Basal Rot (Onion and Garlic Pest Management Guidelines)"
+    short_name: "UC IPM, Univ. of California"
+    publisher: "UC Statewide IPM Program (UC ANR)"
+    year: 2024
+    url: https://ipm.ucanr.edu/agriculture/onion-and-garlic/basal-rot/
+    licence: PARAPHRASE_ONLY

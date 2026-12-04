@@ -331,15 +331,21 @@ def parse(text: str, now: date | None = None, default_intent: str | None = None)
     return _finish(**x)
 
 
+# plan "not in scope" (handoff CQ table): variety picks and photo diagnosis get "maloomat nahi", never a near passage
+_NOT_COVERED = _kw("qisam", "qism", "variety", "varieties", "photo", "tasveer", "picture", "قسم", "تصویر", "فوٹو")
+
+
 def _crop_kind(text: str, crop_hits: list[tuple]) -> str:
     """CROP_INFO's reply kind, first match wins: DOSE (CQ-5 refusal), OTHER_CROP (CQ-6), ASK_CROP (CQ-7: a symptom, no
-    crop named, nothing onion's own), else ANSWER (search the onion passages)."""
+    crop named, nothing onion's own), NOT_COVERED (out of scope: "maloomat nahi"), else ANSWER (search the onion passages)."""
     n = norm(text)
     nt = n.split()
     if _has(n, nt, _DOSE):
         return "DOSE"
     if any("ONION" not in r.ids for _raw, r, _i in crop_hits):
         return "OTHER_CROP"
+    if _has(n, nt, _NOT_COVERED):
+        return "NOT_COVERED"
     if not crop_hits and _has(n, nt, _SYMPTOM) and not _has(n, nt, _ONION_TERMS):
         return "ASK_CROP"
     return "ANSWER"
