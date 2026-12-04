@@ -48,8 +48,9 @@ _ANDAZA = {norm(w) for w in ("andaza", "andaaza", "andazah", "andaze", "اندا
 _OUTLOOK_KW = _kw("outlook")
 _HELP = _kw("help", "madad", "kaise use", "kaise istemal")
 # WHERE_TO_SELL: a sell-verb stem, or a "where to sell" phrase. Adds "kahan milega" (T-MX-03/V24) which the handoff
-# keyword list misses (D-031 §2); the بیچ stem covers the Urdu-script T-UR-03.
-_SELL_STEMS = ("bech", "sell", "bhej", norm("بیچ"))
+# keyword list misses (D-031 §2); the بیچ stem covers the Urdu-script T-UR-03. بھیج is the Urdu-script "bhej": Scribe
+# writes the spoken "bechoon" as بھیجوں on some runs (D-088, rehearsal #3 s2).
+_SELL_STEMS = ("bech", "sell", "bhej", norm("بیچ"), norm("بھیج"))
 _WHERE_PHRASES = _kw("best mandi", "kis mandi", "kaun si mandi", "kaunsi mandi", "kahan le jaun", "kahan milega", "kithay",
                     "kidhar milega", "kidhar le jaun", "kidhar le ke jaun", "kahan le ke jaun")
 _FUTURE = {*_kw("hoga", "hogi", "hoge", "rahega", "rahegi", "will", "ہوگا", "ہوگی")}  # tense hint for "kal"/"parson"

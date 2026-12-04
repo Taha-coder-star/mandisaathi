@@ -1260,10 +1260,33 @@ File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)"
 - **No retry counts.** A rehearsal passes only if all 5 scenarios pass on the first attempt; a retry after STOP does not save it (the demo has no retry). A failed rehearsal resets the consecutive count.
 - **18.4 in the same sitting:** rehearsal #2 is screen-recorded as the 18.4 recordings; switch tests A and B run only after #4 passes (they edit `.env`), then both keys are restored and the VM is reset.
 
-**Results:** pending (filled in from the pasted outputs, per rehearsal: Scenario / Attempt / Result / Evidence).
+**Results (4 Dec, owner on the VM; consecutive count still 0):**
+
+| Rehearsal | Scenario | Attempt | Result | Evidence |
+|---|---|---|---|---|
+| #2 | s1 price now | 1st | FAIL (not run) | `message_log` row 1 is already the s2 voice note: s1 was not sent after the reset (17 s). |
+| #2 | s2 + s3 | 1st | PASS | `M4 (live): PASS`; voice reply 8.4 s; slots ONION / OKARA / 2,000 kg (via the LLM: turn job 1 `update_query`). |
+| #2 | s5 guardrails | 1st | FAIL (script) | 5d and 5e were spoken as voice notes and the silent note was not sent (rows 14, 16). The bot's replies to them were right (scope redirect; "data kaafi nahi" + Jhang rate). |
+| #2 | s4 alert | 1st | PASS | subscription row armed; trigger 1 `alerts=1`, trigger 2 `alerts=0`; 1 `alert_event` row; counts after STOP 0/0/0/1. Recording `18.4_s4_alert.mp4` kept. |
+| #3 | s1 price now | 1st | PASS | rows 1–2, 0.6 s. |
+| #3 | s2 + s3 | 1st | FAIL (bug) | Scribe wrote the spoken "bechoon" as `بھیجوں`; no intent word, so the voice note inherited s1's PRICE_NOW (rate card for Okara, 0.8 s, no LLM). s3a–s3c then had no F2 list ("Wo list ab maujood nahi"). Fixed by D-088. #3 stopped there. |
+
+## D-088 · 2026-12-04 · Ashna · PROPOSED (task 20.1 defect from rehearsal #3: Urdu-script "bhej" sell stem; hotfix tag `fyp1-demo-1a`)
+
+File 11 §10 rule: a rehearsal defect is fixed within a ½-day time box. Evidence: D-087 rehearsal #3, s2.
+
+**Defect.** The live Scribe transcript of the scenario-2 voice note was `میرے پاس پچاس من پیاز ہے، اوکاڑہ میں کہاں بھیجوں؟`. `mandi/parse.py` `_SELL_STEMS` had the Roman `bhej` and the Urdu-script `بیچ`, but not the Urdu-script `بھیج`. So the message had no intent word:
+- with no stored question (rehearsal #2) the rule parse was OTHER, the LLM ran and gave WHERE_TO_SELL (passed by luck);
+- after s1 (rehearsal #3, the demo order) the 14.2 follow-up path kept the stored PRICE_NOW and answered a rate card for Okara without the LLM, so s3 had no list to refer to.
+
+**Fix.** `norm("بھیج")` added to `_SELL_STEMS`; test `test_urdu_script_sell_verb_spellings_are_where_to_sell` (both spellings, stateless and with `default_intent="PRICE_NOW"`: WHERE_TO_SELL, ANSWER, ONION / OKARA / 2,000 kg). No golden, dump or params change, so the golden freeze hash stays `d20e23607caa…`.
+
+Caveat (as for the Roman `bhej` already): `بھیج` also means "send", so a message like "rate بھیج دیں" now reads as WHERE_TO_SELL. Acceptable for the scripted demo; revisit with real farmer messages in FYP-II.
+
+**Release.** New tag `fyp1-demo-1a` on the merge commit (18.2 / D-081 rule: a code fix is a new tag; `fyp1-demo` is never moved). The demo-date rebuild (CLAUDE.md) still cuts `fyp1-demo-2`. VM steps: `handoffs/2026-12-04_20.1_bhej_hotfix.md`. Rehearsals restart from a count of 0 as #4, on the new tag.
 
 ## D-089 · 2026-12-04 · Taha · PROPOSED (demo-date rebuild: S-DEMO ends 5 Dec 2026 for the 7 Dec demo; CONFIRMED after the VM reset)
-Replaces the D-065 / D-066 snapshot (S-DEMO day 2026-12-11, run R-20261211, `DEMO_AS_OF=2026-12-12T10:00+05:00`) with one that ends before the real demo day. Code: none. Changed: `demo/golden/*.json`, DECISIONS, CLAUDE.md, PENDING, handoff 20.1. D-088 is reserved by the open PR #106 (crop KB); this change is D-089.
+Replaces the D-065 / D-066 snapshot (S-DEMO day 2026-12-11, run R-20261211, `DEMO_AS_OF=2026-12-12T10:00+05:00`) with one that ends before the real demo day. Code: none. Changed: `demo/golden/*.json`, DECISIONS, CLAUDE.md, PENDING, handoff 20.1. D-088 is the Urdu-script `بھیج` fix (PR #107); `fyp1-demo-2` is cut on a main that already contains it, so it supersedes `fyp1-demo-1a` (skip deploying 1a if not done yet).
 - **Why.** The FYP-I evaluation moved to Mon 7 Dec 2026 (CLAUDE.md). The old snapshot ends Fri 11 Dec with `DEMO_AS_OF` 12 Dec, so the bot would show rates and forecasts dated after the real day.
 - **S-DEMO day is 2026-12-05 (Sat), not 2026-12-06 as CLAUDE.md planned.** A first rebuild to 2026-12-06 failed `check_demo_coverage 2026-12-06`: Sunday 6 Dec has only 2 late-reported rows for market date 5 Dec, the newest SYN market date is 2026-12-05, and the checker requires the newest run to be R-<newest SYN date>. The loop was redone from the dev-end dump to 12-05; the checker is unchanged.
 - **Rebuild.** `D:/fyp-dumps/proxy-devend-20251218.dump` restored into the scratch DB `mandi-sdemo-pg` (port 55433), `app.migrate` (007–009), then `docker run ... mandisaathi python -m mandi.batch --day $d --demo` for each day 2025-12-19 → 2026-12-05: 352 days, 1,612 s, 14 NO_DATA holiday runs, the rest OK; last run `R-20261205 status=OK loaded=38 eligible=36 forecast_rows=216`. `check_demo_coverage 2026-12-05`: OK (12 eligible per crop, 9 gated, distances 48/48, scenario-2 Okara list unchanged).
