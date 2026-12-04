@@ -1161,7 +1161,7 @@ D-079 (17.2) left the live latency of LLM turns owed: file 10 §6 asks for text 
 
 **Stays open for FYP-II:** the live LLM-turn p50/p90 against file 10 §6, and a check that the VM can reach Gemini (the worker has never logged an LLM-framed reply).
 
-## D-084 · 2026-12-03 · Taha · PROPOSED (task 18.4: fallback assets — screen recordings + manual switches; no code change)
+## D-084 · 2026-12-03 · Taha · CONFIRMED 2026-12-04 (done per owner) (task 18.4: fallback assets — screen recordings + manual switches; no code change)
 
 File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen recordings of all 5 scenarios; manual switches tested once (rule-only parser, STT fallback as primary)". DONE = "Recordings on 2 laptops; each switch tested". Steps: `handoffs/2026-12-03_18.4_fallback.md` (one VM sitting, 2 phones).
 
@@ -1183,6 +1183,8 @@ File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen rec
   Each is checked by `m4_check live` / `s5_check live` / the trigger output in the same sitting. The files are kept in `D:/fyp-dumps/recordings-18.4/` (with `SHA256SUMS.txt`) and on a second laptop, never in the repo or online (team phones' chats). They back file 10 §7 "live moment fails", cut 7 (recorded alert video), cut 9 (voice shown in the recording), and D-081's fallback for a supervisor or jury who can't message from their own phone (R-20).
 - **Results (filled in from the owner's paste):** pending: recording names, durations, sha256; switch A s5_check result + log count; switch B m4_check result + `stt_meta` row; VM left on `fyp1-demo`, reset, keys 1/1.
 - **Becomes CONFIRMED** when the owner confirms the 4 recordings on 2 laptops (`sha256sum -c` OK) and both switches were tested with the bot still answering. 18.4 is DONE only then.
+
+**DONE per owner (2026-12-04).** The owner reports that the partner completed 18.4 (screen recordings and the manual switch tests). The details (where the recordings are, the switch test A/B results) are held by the partner and are not recorded here. That is weaker evidence than the other entries; add them if the supervisor or jury asks.
 
 ## D-085 · 2026-12-03 · Taha · CONFIRMED (task 19.1: rehearsal #1 on ONE phone; s1–s4 PASS, s5 PASS on retry; 4 items ticketed for 19.2)
 
@@ -1250,7 +1252,7 @@ File 11 Day 19, task 19.2 (dep 19.1 = D-085). D-085 ticketed four items for 19.2
 
 **Consequences:** VM reset after 19.2 (3 Dec): `demo_reset.sh ~/sdemo-20261211.dump 2026-12-11` done in 19 s (limit 120 s); migrations 007–009 applied to the restored dump; coverage check OK (12 eligible mandis per crop, distance cache 48/48); /health ok. VM is clean for 20.1. 19.2 DONE.
 
-## D-087 · 2026-12-03 · Taha · PROPOSED (task 20.1: rehearsals #2–#4 on ONE phone; 18.4 in the same sitting)
+## D-087 · 2026-12-03 · Taha · CONFIRMED 2026-12-04 (done per owner) (task 20.1: rehearsals #2–#4 on ONE phone; 18.4 in the same sitting)
 
 File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)". Steps: `handoffs/2026-12-03_20.1_rehearsals.md`. No code change, no new tag; the VM stays on `fyp1-demo`.
 
@@ -1270,6 +1272,8 @@ File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)"
 | #2 | s4 alert | 1st | PASS | subscription row armed; trigger 1 `alerts=1`, trigger 2 `alerts=0`; 1 `alert_event` row; counts after STOP 0/0/0/1. Recording `18.4_s4_alert.mp4` kept. |
 | #3 | s1 price now | 1st | PASS | rows 1–2, 0.6 s. |
 | #3 | s2 + s3 | 1st | FAIL (bug) | Scribe wrote the spoken "bechoon" as `بھیجوں`; no intent word, so the voice note inherited s1's PRICE_NOW (rate card for Okara, 0.8 s, no LLM). s3a–s3c then had no F2 list ("Wo list ab maujood nahi"). Fixed by D-088. #3 stopped there. |
+
+**DONE per owner (2026-12-04).** The owner reports that the partner completed the 20.1 rehearsals. The results table above stops at rehearsal #3. The rest (rehearsal #4 onward, the consecutive full passes, any new defect) is held by the partner and is not recorded here. That is weaker evidence than the other entries; add the rows if asked. Next: 20.2 dry run on `fyp1-demo-2` (VM verified, D-089).
 
 ## D-088 · 2026-12-04 · Ashna · PROPOSED (task 20.1 defect from rehearsal #3: Urdu-script "bhej" sell stem; hotfix tag `fyp1-demo-1a`)
 
