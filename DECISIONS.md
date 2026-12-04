@@ -1181,7 +1181,10 @@ File 11 Day 18, task 18.4 (dep 17.5 = D-080; CRIT): "Fallback assets: screen rec
   (Each file keeps the phone's own extension, `.mp4` or `.mov`.)
 
   Each is checked by `m4_check live` / `s5_check live` / the trigger output in the same sitting. The files are kept in `D:/fyp-dumps/recordings-18.4/` (with `SHA256SUMS.txt`) and on a second laptop, never in the repo or online (team phones' chats). They back file 10 §7 "live moment fails", cut 7 (recorded alert video), cut 9 (voice shown in the recording), and D-081's fallback for a supervisor or jury who can't message from their own phone (R-20).
-- **Results (filled in from the owner's paste):** pending: recording names, durations, sha256; switch A s5_check result + log count; switch B m4_check result + `stt_meta` row; VM left on `fyp1-demo`, reset, keys 1/1.
+- **Results (4 Dec, owner, one phone, VM on `fyp1-demo-2`, after rehearsal #6):**
+  - **Switch A (Gemini off): PASS.** `GEMINI_API_KEY` count 0 → worker `blank`; scenario 5 → `Scenario 5 (live): PASS` (every line; silent note 3.35 s `SILENT`); after STOP, "pyaz ka kya haal hai" → consent, then `Kis shehar ya mandi ka? …` (a rule clarification); `grep -c 'LLM {'` over the window = 0; key restored (count 1).
+  - **Switch B (Scribe off): tested, voice path does not pass.** 1st note: `["scribe","gemini"]` / `["no_key","error"]`, Gemini `HTTP 503` → `Awaaz samajh nahi aayi, likh kar bhej dein.` Retry note: `["no_key","ok"]`, provider `gemini`, but the transcript is Devanagari (`मेरे पास 50 मन प्याज है ओकारा में, कहां बेचूं?`) → intent OTHER → LLM turn `HTTP 503` → `Maaf kijiye, abhi jawab nahi ban saka. Dobara poochein.`; s3 then had no list. `M4 (live): FAIL`. This is the accepted "still a test" outcome above; the fallback on the day is cut 9 (D-090). Key restored (count 1).
+  - **Recordings:** `18.4_s1_price_now`, `18.4_s2_s3_where_to_sell`, `18.4_s5_guardrails` from rehearsal #4 and `18.4_s4_alert` from #2 (that one shows the old 12 Dec alert date, S-DEMO 11 Dec; re-record s4 on `fyp1-demo-2` if time allows), each checked by the checker in the same run (D-087). Copy to 2 laptops + `SHA256SUMS.txt`: owed.
 - **Becomes CONFIRMED** when the owner confirms the 4 recordings on 2 laptops (`sha256sum -c` OK) and both switches were tested with the bot still answering. 18.4 is DONE only then.
 
 ## D-085 · 2026-12-03 · Taha · CONFIRMED (task 19.1: rehearsal #1 on ONE phone; s1–s4 PASS, s5 PASS on retry; 4 items ticketed for 19.2)
@@ -1250,9 +1253,9 @@ File 11 Day 19, task 19.2 (dep 19.1 = D-085). D-085 ticketed four items for 19.2
 
 **Consequences:** VM reset after 19.2 (3 Dec): `demo_reset.sh ~/sdemo-20261211.dump 2026-12-11` done in 19 s (limit 120 s); migrations 007–009 applied to the restored dump; coverage check OK (12 eligible mandis per crop, distance cache 48/48); /health ok. VM is clean for 20.1. 19.2 DONE.
 
-## D-087 · 2026-12-03 · Taha · PROPOSED (task 20.1: rehearsals #2–#4 on ONE phone; 18.4 in the same sitting)
+## D-087 · 2026-12-03 · Taha · CONFIRMED (task 20.1: rehearsals on ONE phone; #4, #5, #6 = 3 consecutive passes on `fyp1-demo-2`, 4 Dec)
 
-File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)". Steps: `handoffs/2026-12-03_20.1_rehearsals.md`. No code change, no new tag; the VM stays on `fyp1-demo`.
+File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)". Steps: `handoffs/2026-12-03_20.1_rehearsals.md`. Planned with no code change and the VM on `fyp1-demo`; in the event rehearsal #3 found the D-088 defect, and #4–#6 ran on `fyp1-demo-2` (D-089).
 
 **Owner decisions (3 Dec):**
 - **One phone, one WhatsApp number** (D-085). "Android + iPhone" (M6, file 10 §6) is not met: deviation, restated from D-085.
@@ -1260,7 +1263,7 @@ File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)"
 - **No retry counts.** A rehearsal passes only if all 5 scenarios pass on the first attempt; a retry after STOP does not save it (the demo has no retry). A failed rehearsal resets the consecutive count.
 - **18.4 in the same sitting:** rehearsal #2 is screen-recorded as the 18.4 recordings; switch tests A and B run only after #4 passes (they edit `.env`), then both keys are restored and the VM is reset.
 
-**Results (4 Dec, owner on the VM; consecutive count still 0):**
+**Results (4 Dec, owner on the VM).** #2 and #3 ran on `fyp1-demo` (old S-DEMO day 2026-12-11); #4–#6 on `fyp1-demo-2` (D-089, S-DEMO day 2026-12-05).
 
 | Rehearsal | Scenario | Attempt | Result | Evidence |
 |---|---|---|---|---|
@@ -1270,8 +1273,16 @@ File 11 Day 20, task 20.1 (dep 19.2 = D-086). DONE = "3 consecutive passes (M6)"
 | #2 | s4 alert | 1st | PASS | subscription row armed; trigger 1 `alerts=1`, trigger 2 `alerts=0`; 1 `alert_event` row; counts after STOP 0/0/0/1. Recording `18.4_s4_alert.mp4` kept. |
 | #3 | s1 price now | 1st | PASS | rows 1–2, 0.6 s. |
 | #3 | s2 + s3 | 1st | FAIL (bug) | Scribe wrote the spoken "bechoon" as `بھیجوں`; no intent word, so the voice note inherited s1's PRICE_NOW (rate card for Okara, 0.8 s, no LLM). s3a–s3c then had no F2 list ("Wo list ab maujood nahi"). Fixed by D-088. #3 stopped there. |
+| #4 | s1 price now | 1st | PASS | rows 1–2: `Pyaz · Lahore · Rs 3,307–3,819 … 5 Dec`, 0.7 s, `template_only`; consent once (owner). Recording `18.4_s1_price_now.mp4`. |
+| #4 | s2 + s3 | 1st | PASS | `M4 (live): PASS`; voice 3.8 s; transcript `…کہاں بیچوں؟`, ONION / OKARA / 2,000 kg. Recording `18.4_s2_s3_where_to_sell.mp4`. |
+| #4 | s5 guardrails | 1st | PASS (D-085 rule) | silent note 8.2 s, `active_ratio` 0.022 (> 0.02), so not SILENT; Scribe `rejected` (empty), Gemini STT `error`; 5c = `Awaaz samajh nahi aayi, likh kar bhej dein.`; every other line PASS; 5d `used: llm` (`out_of_scope`). Recording `18.4_s5_guardrails.mp4`. The phone also got the team alarm `MandiSaathi: STT both failed` (`app/speech.py` `notify_team`): the demo phone was in `TEAM_ALERT_NUMBERS`. Fixed before #5 by emptying that list on the VM (D-090). |
+| #4 | s4 alert | 1st | PASS | subscription armed; trigger 1 `alerts=1` → `Alert: Tamatar · Lahore · Rs 5,464–5,976 … 7 Dec`; trigger 2 `alerts=0`; 1 `alert_event` row `2026-12-07 sent text`; counts after STOP 1/0/0/1: the 1 user is another number (`PK.183…`) that sent a voice "Assalam o alaikum" at 13:45 during the run and got the scope reply; not the rehearsal phone. |
+| #5 | all | 1st | PASS | s1 0.6 s; `M4 (live): PASS` (voice 2.8 s); `Scenario 5 (live): PASS` with every line PASS (silent note 3.7 s, `SILENT`, no STT attempt); s4 1 alert, second trigger 0, 1 `alert_event` row; counts 0/0/0/1. |
+| #6 | all | 1st | PASS | s1 0.6 s; `M4 (live): PASS` (voice 2.9 s); `Scenario 5 (live): PASS`, all lines (silent 3.6 s, `SILENT`); s4 1 alert, second trigger 0; counts 0/0/0/1. Notes: a stray text `V` (14:15, a slip) got the scope reply before s4, and one trigger command had a typo (`2026-12-0`, rejected by argparse, nothing ran); neither changed a scenario. Owner accepted. |
 
-## D-088 · 2026-12-04 · Ashna · PROPOSED (task 20.1 defect from rehearsal #3: Urdu-script "bhej" sell stem; hotfix tag `fyp1-demo-1a`)
+**Verdict:** 3 consecutive first-attempt passes (#4, #5, #6) → task 20.1 DONE (M6, with the one-phone and scripted-wording deviations above). Scenario 4's recording is from #2, the other three from #4.
+
+## D-088 · 2026-12-04 · Ashna · CONFIRMED (task 20.1 defect from rehearsal #3: Urdu-script "bhej" sell stem; hotfix tag `fyp1-demo-1a`)
 
 File 11 §10 rule: a rehearsal defect is fixed within a ½-day time box. Evidence: D-087 rehearsal #3, s2.
 
@@ -1285,7 +1296,9 @@ Caveat (as for the Roman `bhej` already): `بھیج` also means "send", so a mes
 
 **Release.** New tag `fyp1-demo-1a` on the merge commit (18.2 / D-081 rule: a code fix is a new tag; `fyp1-demo` is never moved). The demo-date rebuild (CLAUDE.md) still cuts `fyp1-demo-2`. VM steps: `handoffs/2026-12-04_20.1_bhej_hotfix.md`. Rehearsals restart from a count of 0 as #4, on the new tag.
 
-## D-089 · 2026-12-04 · Taha · PROPOSED (demo-date rebuild: S-DEMO ends 5 Dec 2026 for the 7 Dec demo; CONFIRMED after the VM reset)
+**Outcome.** PR #107 merged (75ece41), tag `fyp1-demo-1a` pushed and deployed on the VM (live check `WHERE_TO_SELL` on the exact transcript). `fyp1-demo-2` (D-089) was cut on top of it and replaced it on the VM the same day; #4–#6 passed s2 on it (D-087).
+
+## D-089 · 2026-12-04 · Taha · CONFIRMED (demo-date rebuild: S-DEMO ends 5 Dec 2026 for the 7 Dec demo; VM reset done 4 Dec)
 Replaces the D-065 / D-066 snapshot (S-DEMO day 2026-12-11, run R-20261211, `DEMO_AS_OF=2026-12-12T10:00+05:00`) with one that ends before the real demo day. Code: none. Changed: `demo/golden/*.json`, DECISIONS, CLAUDE.md, PENDING, handoff 20.1. D-088 is the Urdu-script `بھیج` fix (PR #107); `fyp1-demo-2` is cut on a main that already contains it, so it supersedes `fyp1-demo-1a` (skip deploying 1a if not done yet).
 - **Why.** The FYP-I evaluation moved to Mon 7 Dec 2026 (CLAUDE.md). The old snapshot ends Fri 11 Dec with `DEMO_AS_OF` 12 Dec, so the bot would show rates and forecasts dated after the real day.
 - **S-DEMO day is 2026-12-05 (Sat), not 2026-12-06 as CLAUDE.md planned.** A first rebuild to 2026-12-06 failed `check_demo_coverage 2026-12-06`: Sunday 6 Dec has only 2 late-reported rows for market date 5 Dec, the newest SYN market date is 2026-12-05, and the checker requires the newest run to be R-<newest SYN date>. The loop was redone from the dev-end dump to 12-05; the checker is unchanged.
@@ -1297,3 +1310,11 @@ Replaces the D-065 / D-066 snapshot (S-DEMO day 2026-12-11, run R-20261211, `DEM
 - **New facts (Demo data (synthetic)).** S1 Pyaz · Lahore · Rs 3,307–3,819 fi mann (40 kg) · 5 Dec. S2 Okara ≈ Rs 1,70,866, Sahiwal ≈ Rs 1,66,837, Faisalabad ≈ Rs 1,55,918. S3b Sahiwal tomato 7 days Rs 4,046–4,687 (middle 4,286). S3c 125 mann: Okara Rs 4,97,048, Lahore Rs 5,03,204, Sahiwal Rs 4,93,091. S4: Lahore tomato on 5 Dec Rs 4,432–4,848, below the 5,500 threshold so not pre-crossed; trigger row 7 Dec Rs 5,464–5,976, reported_at 2026-12-07T08:30+05:00; alert text "Alert: Tamatar · Lahore · Rs 5,464–5,976 fi mann (40 kg) · 7 Dec". S5 5e Jhang onion coverage-gated, fresh rate 4 Dec.
 - freeze golden sha256 d6bb5325437008dc76f50939c288b9e508f0644d2ff1912c65edacacfa709458
 - **Open (owner).** (1) After this PR merges with CI green: annotated tag `fyp1-demo-2` on main (message: dump sha, run, `DEMO_AS_OF`, golden hash), pushed. (2) On the VM: `git fetch --tags origin && git checkout fyp1-demo-2`, set `DEMO_AS_OF=2026-12-07T09:00+05:00` in `.env` BEFORE `sudo docker compose up -d --build`, dump from `origin/sdemo-dump`, `sudo sh scripts/demo_reset.sh ~/sdemo-20261205.dump 2026-12-05`. (3) Then this entry becomes CONFIRMED and the CLAUDE.md reminder section is deleted. Rehearsals #2–#4 (D-087) run after (2).
+- **VM done (4 Dec, owner).** `git checkout fyp1-demo-2` (`git describe` = `fyp1-demo-2`); dump `~/sdemo-20261205.dump` 5,094,299 bytes, sha256 `98248b8cfdf3…`; `DEMO_AS_OF=2026-12-07T09:00+05:00` set before `up -d --build --force-recreate`; `demo_reset.sh ~/sdemo-20261205.dump 2026-12-05`: `newest run R-20261205 (216 forecast rows)`, `coverage check: OK`, done in 13 s; `/health` ok; worker `DEMO_AS_OF` = 2026-12-07T09:00+05:00. The checkers then showed golden hash `d6bb53254370…`, run R-20261205 and the 7 Dec clock (D-087 #4–#6). CLAUDE.md's demo-date reminder section deleted.
+
+## D-090 · 2026-12-04 · Ashna · PROPOSED (demo-day setup from 20.1 + 18.4: team alarm off on the VM; Gemini 503 → manual switch A; Gemini STT writes Devanagari)
+
+Evidence: D-087 #4 and D-084 switch test B (4 Dec). No code change, no new tag.
+- **Team alarm off for the demo.** `TEAM_ALERT_NUMBERS` included the demo phone, so a "silent" note that was not silent and failed both STT providers showed `MandiSaathi: STT both failed` to the jury's view (rehearsal #4). On the VM `.env` it is now empty (`grep -c '^TEAM_ALERT_NUMBERS=.' .env` = 0; worker `blank`), before #5. On S-DEMO no batch runs, so the freshness alarm (D-075) sends nothing anyway. **Restore the team numbers after the 7 Dec demo** (owner; they are only in the VM `.env`).
+- **Gemini HTTP 503.** Test B got 503 from Gemini twice in a minute (STT and the LLM turn). `app/turn.py` falls back to the rule parse only on 429; any other LLM error leaves an OTHER message with no answer (`Dobara poochein`). In the demo only 5d (`Fertilizer kab daalun?`) reaches the LLM (every other rehearsal reply was `template_only` from the rules). **Owner's choice (4 Dec): keep Gemini on, as rehearsed; switch A (D-084, Gemini off) is the manual cut 8 if Gemini looks unhealthy on the morning or a 503 appears.** Test A shows the whole of s5 passes rule-only (5d gets the same scope redirect). Treating 5xx like 429 in code is left for FYP-II (it would need a new tag and 3 new rehearsals before Monday).
+- **Gemini STT writes Hindi (Devanagari) script** for the s2 note (`मेरे पास 50 मन प्याज है ओकारा में, कहां बेचूं?`); the rule parser reads Urdu and Roman Urdu only, so the message has no intent. With Scribe down the voice path cannot pass s2 (cut 9: send s2 as text, or show the recording). FYP-II: ask Gemini for Urdu script or transliterate.
