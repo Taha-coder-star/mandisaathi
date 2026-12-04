@@ -220,6 +220,19 @@ def test_rate_phrasings_have_an_intent_of_their_own(text, intent):
     assert has_intent_word([text])  # so a stored FORECAST is not inherited (handlers._turn)
 
 
+# D-088: the live scenario-2 Scribe transcript of rehearsal #3 spelt "bechoon" as بھیجوں. Without the stem the message had
+# no intent word, so after s1 it inherited the stored PRICE_NOW (a rate card for Okara, no F2 list for s3).
+@pytest.mark.parametrize("text", ["میرے پاس پچاس من پیاز ہے، اوکاڑہ میں کہاں بھیجوں؟",
+                                  "میرے پاس پچاس من پیاز ہے، اوکاڑہ میں کہاں بیچوں؟"])
+def test_urdu_script_sell_verb_spellings_are_where_to_sell(text):
+    from mandi.parse import has_intent_word
+    assert has_intent_word([text])
+    for default in (None, "PRICE_NOW"):
+        p = parse(text, NOW, default_intent=default)
+        assert p["intent"] == "WHERE_TO_SELL" and p["outcome"] == "ANSWER"
+        assert p["tool"]["args"] == {"crop": "ONION", "origin": "OKARA", "quantity_kg": 2000}
+
+
 @pytest.mark.parametrize("text", ["kitne din", "kitne mann", "salam kya haal hai", "kaise hain aap", "aaj kya haal hai",
                                   "aaj?", "Sahiwal mein?", "lahore tamatar"])
 def test_answers_greetings_and_bare_follow_ups_have_no_intent_word(text):
