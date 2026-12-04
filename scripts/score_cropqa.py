@@ -8,7 +8,7 @@ licence forced on), so scoring works before the owner's T2.4 review; it is never
 dev = tests/test_crop_kb.py DEV_QUESTIONS (the T6.3 tuning list, all in-corpus); eval = data/crop_kb/eval_onion.yaml,
 run once after the owner froze it (never tune on it).
 
-Each question takes the bot's real route in crop mode (D-090): parse(crop=True) -> (CROP_INFO) handlers._crop: search, MIN_SCORE,
+Each question takes the bot's real route in crop mode (D-091): parse(crop=True) -> (CROP_INFO) handlers._crop: search, MIN_SCORE,
 validate_cropqa. Counting:
 - route MARKET = the parser gave a market intent (PRICE_NOW, FORECAST, WHERE_TO_SELL, OUTLOOK, ALERT); OTHER / HELP
   are their own route; for CROP_INFO the route is DOSE, OTHER_CROP, ANSWER:<chunk> or UNKNOWN ("maloomat nahi").

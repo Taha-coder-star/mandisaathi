@@ -53,7 +53,7 @@ _HELP = _kw("help", "madad", "kaise use", "kaise istemal")
 _SELL_STEMS = ("bech", "sell", "bhej", norm("بیچ"), norm("بھیج"))
 _WHERE_PHRASES = _kw("best mandi", "kis mandi", "kaun si mandi", "kaunsi mandi", "kahan le jaun", "kahan milega", "kithay",
                     "kidhar milega", "kidhar le jaun", "kidhar le ke jaun", "kahan le ke jaun")
-# CROP_INFO (onion Q&A agent, D-090; crop mode only: parse(crop=True)): a farming-topic word and no mandi word. A curated list, not the
+# CROP_INFO (onion Q&A agent, D-091; crop mode only: parse(crop=True)): a farming-topic word and no mandi word. A curated list, not the
 # corpus keywords: those hold everyday words (waqt, pani, bed, seed) that would take out-of-scope messages. Matching: _has.
 _TOPIC = _kw(
     "paneeri", "paneri", "pneeri", "nursery", "kasht", "bijai", "bijaai", "beej", "sowing",  # nursery, sowing
@@ -224,7 +224,7 @@ def _has(n: str, nt: list[str], words: list[str]) -> bool:
 
 def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, has_number: bool, crop: bool = False) -> str:
     """First match wins (file 05 §3.3): STOP (handled earlier) -> ALERT -> WHERE_TO_SELL -> OUTLOOK -> FORECAST
-    -> PRICE_NOW -> CROP_INFO (crop mode only, D-090) -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
+    -> PRICE_NOW -> CROP_INFO (crop mode only, D-091) -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
     AMBIGUOUS "kal" stays PRICE_NOW."""
     if direction and has_number:
         return "ALERT"
@@ -308,7 +308,7 @@ def parse(text: str, now: date | None = None, default_intent: str | None = None,
     """Parse a whole farmer message into the benchmark gold shape (SPEC §2.1/§2.5). Pure; no DB/LLM/network.
     default_intent (follow-ups, 14.2, D-064): the stored question's intent, used when the message has no intent word of
     its own ("aur tamatar?"), so its slots are read as under that intent. None = the stateless parse (benchmark, D9).
-    crop: the farmer is in the crop agent's mode (D-090), the only time CROP_INFO can fire; False = the market agent."""
+    crop: the farmer is in the crop agent's mode (D-091), the only time CROP_INFO can fire; False = the market agent."""
     if norm(text) in _STOP_NORM:  # whole normalised message is a stop keyword
         return {"intent": "STOP", "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
                 "tool": {"name": "stop", "args": {}}, "outcome": "ANSWER", "clarify_slot": None}
@@ -321,7 +321,7 @@ def parse(text: str, now: date | None = None, default_intent: str | None = None,
         # price question (as the benchmark labels T-OOS-01/02), so it ends OUT_OF_COVERAGE: the fixed "Abhi sirf Punjab…"
         # reply, no LLM turn. A covered bare question ("Lahore mein pyaz?") stays OTHER (the LLM may route it).
         x["intent"] = "PRICE_NOW"
-    if x["intent"] == "CROP_INFO":  # the crop agent (D-090): no slots, so no state patch; the handler searches the KB
+    if x["intent"] == "CROP_INFO":  # the crop agent (D-091): no slots, so no state patch; the handler searches the KB
         return {"intent": "CROP_INFO", "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
                 "tool": {"name": "crop_kb", "args": {"kind": _crop_kind(text, x["crop_hits"]), "q": text}},
                 "outcome": "ANSWER", "clarify_slot": None}

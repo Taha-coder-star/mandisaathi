@@ -167,7 +167,7 @@ def _echo_body(msg: dict) -> str:
 
 
 STOP_NORM = {norm(w) for w in STOP_WORDS}  # norm also folds Urdu letter variants an STT may return (13.2)
-# the two agents on one number (D-090, CROP_QA=1 only): a whole message switches the farmer's mode (state["agent"])
+# the two agents on one number (D-091, CROP_QA=1 only): a whole message switches the farmer's mode (state["agent"])
 SALAHKAR = {norm(w) for w in ("salahkar", "salahkaar", "piyaz salahkar", "pyaz salahkar", "fasal agent", "صلاح کار",
                               "سلاحکار", "صلاحکار")}
 MANDI_CMD = {norm(w) for w in ("mandi", "mandi agent", "منڈی")}
@@ -308,7 +308,7 @@ def _answer(conn, intent: str, a: dict, lang: str, now: datetime) -> tuple[rende
 def _facts(conn, parsed: dict, lang: str, now: datetime, crop: bool = False) -> tuple[render.Reply, set[str], dict | None]:
     """The template reply for this turn's parse, the place ids it may name (validator `allowed`) and the first F2 payload
     (its ranking goes to answer_shown; with two crops the first block's, like render.join's buttons). crop: the crop
-    agent's mode (D-090), for HELP's extra line."""
+    agent's mode (D-091), for HELP's extra line."""
     outcome, intent = parsed["outcome"], parsed["intent"]
     if outcome == "OUT_OF_COVERAGE":
         return render.out_of_coverage(lang), set(), None
@@ -451,7 +451,7 @@ def _plain(conn, job, to: str, msgs: list[dict], reply: render.Reply, now: datet
 
 
 def _switch(state: dict, text: str) -> render.Reply | None:
-    """The agent switch (D-090; CROP_QA=1 only), the whole message after norm: "salahkar" -> crop mode, "mandi" in crop
+    """The agent switch (D-091; CROP_QA=1 only), the whole message after norm: "salahkar" -> crop mode, "mandi" in crop
     mode -> back to the market agent (in market mode "mandi" is an ordinary message). Changes state; None = no switch."""
     if not crop_qa():
         return None
@@ -489,7 +489,7 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
     for i, p in enumerate(texts):  # the reference words are cut out before parsing ("wali" is not a place)
         if r := followup.find_ref(p):
             ref, texts[i] = r, r.rest
-    crop = crop_qa() and state.get("agent") == "crop"  # D-090: CROP_INFO only in the crop agent's mode
+    crop = crop_qa() and state.get("agent") == "crop"  # D-091: CROP_INFO only in the crop agent's mode
     rule, won = parse_burst(texts, today, crop=crop)
     stored = (state.get("intent") or {}).get("value")
     ask = qstate.pending(conn, u, now)
@@ -837,7 +837,7 @@ def _turn(conn, job, supersede: bool):
     elif ref_hold and text and _only_horizon(text):  # its answer: the kept position message + this time phrase, that mandi
         state, patches = _text_turn(conn, job, to, msgs, [(f"{ref_hold['text']} {text}", any(v for _, v in parts))], voice, cut,
                                     state, now, supersede, ref_mandi=ref_hold["mandi"])
-    elif text and (switched := _switch(state, text)):  # the agent switch (D-090): no tool, no slot patch
+    elif text and (switched := _switch(state, text)):  # the agent switch (D-091): no tool, no slot patch
         _plain(conn, job, to, msgs, switched, now, supersede, intent="AGENT_SWITCH")
     elif text:
         state, patches = _text_turn(conn, job, to, msgs, parts, voice, cut, state, now, supersede)

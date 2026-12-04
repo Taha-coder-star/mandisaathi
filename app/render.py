@@ -444,23 +444,23 @@ def retry(lang: str) -> Reply:
 
 def help_text(lang: str, crop: bool = False) -> Reply:
     """HELP: what the bot does, one example question and how to stop (10.1, D-047). No number. crop: the farmer is in
-    the crop agent's mode (D-090), which adds one line."""
+    the crop agent's mode (D-091), which adds one line."""
     ex = {"ru": 'Maslan likhein: "Lahore mein pyaz ka rate". Band karne ke liye STOP likhein.',
           "en": 'For example: "onion rate in Lahore". To stop, send STOP.',
           "ur": 'مثلاً لکھیں: "لاہور میں پیاز کا ریٹ"۔ بند کرنے کے لیے STOP لکھیں۔'}[lang]
     return _reply(f"{SCOPE[lang]} {ex}" + (f"\n{CROP_HELP[lang]}" if crop else ""))
 
 
-# --- onion Q&A agent (D-090; CROP_QA=1 and crop mode only): Roman Urdu like the passages, whatever the farmer's language ---
+# --- onion Q&A agent (D-091; CROP_QA=1 and crop mode only): Roman Urdu like the passages, whatever the farmer's language ---
 
 def crop_mode_on() -> Reply:
-    """The switch to the crop agent ("salahkar", D-090)."""
+    """The switch to the crop agent ("salahkar", D-091)."""
     return _reply("Piyaz Salahkar (fasal agent) shuru. Piyaz ki kasht, keeron aur bimariyon ke baare mein poochein. Mandi ke"
                   " rate ke liye 'mandi' likhein.")
 
 
 def market_mode_on() -> Reply:
-    """The switch back to the market agent ("mandi" in crop mode, D-090)."""
+    """The switch back to the market agent ("mandi" in crop mode, D-091)."""
     return _reply("Mandi agent shuru: rate, andaza aur kahan bechna hai. Fasal ke sawal ke liye 'salahkar' likhein.")
 
 

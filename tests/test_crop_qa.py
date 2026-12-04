@@ -1,6 +1,6 @@
 """Onion Q&A agent end to end (D-088; handoff T4.6): CROP_QA flag identity, routing (CQ-10), the fixed replies (CQ-4..7),
 logging (CQ-11), no LLM, and the reply validator. The KB is the reviewed() copy (the real corpus waits on T2.4).
-Two agents on one number (D-090): the crop agent answers only after "salahkar" (the farmer's mode, state["agent"]); in
+Two agents on one number (D-091): the crop agent answers only after "salahkar" (the farmer's mode, state["agent"]); in
 the default market mode every reply is the flag-off reply."""
 import re
 from datetime import UTC, datetime
@@ -25,7 +25,7 @@ from tests.test_parser import NOW
 from tests.test_turn import FakeGemini
 
 # In crop mode the benchmark's agronomy item ("fertilizer kab dalun?", gold OUT_OF_SCOPE) is the crop agent's by design
-# (CQ-2 nutrition); in market mode (the default, and the benchmark's parse) it is unchanged (D-090).
+# (CQ-2 nutrition); in market mode (the default, and the benchmark's parse) it is unchanged (D-091).
 CROP_MODE_CHANGES = {"T-OOS-03"}
 
 
@@ -238,7 +238,7 @@ def test_out_of_scope_topics_are_not_covered(text):  # variety picks, photo diag
     assert parse(text, crop=True)["tool"]["args"]["kind"] == "NOT_COVERED"
 
 
-# --- the agent switch (D-090) -----------------------------------------------------------------------------------------
+# --- the agent switch (D-091) -----------------------------------------------------------------------------------------
 
 def agent(conn, user):
     return conn.execute("SELECT state FROM query_state WHERE user_key = %s", (user,)).fetchone()[0].get("agent")

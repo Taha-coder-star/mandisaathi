@@ -1298,7 +1298,7 @@ Replaces the D-065 / D-066 snapshot (S-DEMO day 2026-12-11, run R-20261211, `DEM
 - freeze golden sha256 d6bb5325437008dc76f50939c288b9e508f0644d2ff1912c65edacacfa709458
 - **Open (owner).** (1) After this PR merges with CI green: annotated tag `fyp1-demo-2` on main (message: dump sha, run, `DEMO_AS_OF`, golden hash), pushed. (2) On the VM: `git fetch --tags origin && git checkout fyp1-demo-2`, set `DEMO_AS_OF=2026-12-07T09:00+05:00` in `.env` BEFORE `sudo docker compose up -d --build`, dump from `origin/sdemo-dump`, `sudo sh scripts/demo_reset.sh ~/sdemo-20261205.dump 2026-12-05`. (3) Then this entry becomes CONFIRMED and the CLAUDE.md reminder section is deleted. Rehearsals #2–#4 (D-087) run after (2).
 
-## D-090 · 2026-12-04 · Taha · PROPOSED (onion Q&A agent "Piyaz Salahkar", FYP-II preview; T1 + T3 of `handoffs/2026-12-04_CQ_onion_qa_plan.md`)
+## D-091 · 2026-12-04 · Taha · PROPOSED (onion Q&A agent "Piyaz Salahkar", FYP-II preview; T1 + T3 of `handoffs/2026-12-04_CQ_onion_qa_plan.md`)
 
 _Renumbered from D-088 when main was merged into `task-cq-onion-qa` (main's D-088 is the 20.1 "bhej" hotfix). Every "D-088" inside this entry, in `handoffs/2026-12-04_CQ_*`, `handoffs/2026-12-05_CQ_*` and the crop-KB code comments means this entry._
 
