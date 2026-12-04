@@ -58,19 +58,19 @@
     "mandi_id": "JHANG",
     "message": "Jhang mein pyaz ka agle hafte ka andaza?",
     "price": {
-      "age_trading_days": 1,
+      "age_trading_days": 2,
       "crop_id": "ONION",
       "mandi_id": "JHANG",
-      "market_date": "2026-12-11",
+      "market_date": "2026-12-04",
       "per_mann": {
-        "avg": 3721,
-        "max": 4036,
-        "min": 3407
+        "avg": 3841,
+        "max": 4161,
+        "min": 3521
       },
       "pkr100kg": {
-        "avg": "9303.05",
-        "max": "10089.80",
-        "min": "8516.30"
+        "avg": "9602.91",
+        "max": "10402.32",
+        "min": "8803.50"
       },
       "source": "SYN",
       "stale": false
@@ -81,19 +81,19 @@
         "F2",
         "ALERT"
       ],
-      "text": "Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:\nPyaz · Jhang · Rs 3,407–4,036 fi mann (40 kg) · 11 Dec · Demo data (synthetic)"
+      "text": "Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:\nPyaz · Jhang · Rs 3,521–4,161 fi mann (40 kg) · 4 Dec · Demo data (synthetic)"
     },
     "template": "no_forecast"
   },
   "meta": {
-    "as_of": "2026-12-12T10:00:00+05:00",
+    "as_of": "2026-12-07T09:00:00+05:00",
     "decision": "D-072",
-    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_sha256": "98248b8cfdf389dc9deac360de0fe388ca0df4f2636bb984e5400c52afd06ae4",
     "dump_tag": "s-demo",
     "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
     "lang": "ru",
     "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
-    "run_id": "R-20261211",
+    "run_id": "R-20261205",
     "source_label": "Demo data (synthetic)"
   },
   "scenario": "s5"

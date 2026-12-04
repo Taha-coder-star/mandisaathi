@@ -5,7 +5,7 @@
     "channel": "text",
     "reply": {
       "buttons": [],
-      "text": "Alert: Tamatar · Lahore · Rs 5,383–6,057 fi mann (40 kg) · 12 Dec · Demo data (synthetic)\nRate aap ki had Rs 5,500 fi mann se upar chala gaya."
+      "text": "Alert: Tamatar · Lahore · Rs 5,464–5,976 fi mann (40 kg) · 7 Dec · Demo data (synthetic)\nRate aap ki had Rs 5,500 fi mann se upar chala gaya."
     }
   },
   "already_above_threshold": false,
@@ -19,16 +19,16 @@
     "age_trading_days": 1,
     "crop_id": "TOMATO",
     "mandi_id": "LAHORE",
-    "market_date": "2026-12-11",
+    "market_date": "2026-12-05",
     "per_mann": {
-      "avg": 4847,
-      "max": 5133,
-      "min": 4561
+      "avg": 4640,
+      "max": 4848,
+      "min": 4432
     },
     "pkr100kg": {
-      "avg": "12117.88",
-      "max": "12832.56",
-      "min": "11403.19"
+      "avg": "11599.53",
+      "max": "12118.82",
+      "min": "11080.24"
     },
     "source": "SYN",
     "stale": false
@@ -38,32 +38,32 @@
   "mandi_id": "LAHORE",
   "message": "Jab Lahore mein tamatar 5500 se upar jaye to mujhe batana",
   "meta": {
-    "as_of": "2026-12-12T10:00:00+05:00",
+    "as_of": "2026-12-07T09:00:00+05:00",
     "decision": "D-072",
-    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_sha256": "98248b8cfdf389dc9deac360de0fe388ca0df4f2636bb984e5400c52afd06ae4",
     "dump_tag": "s-demo",
     "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
     "lang": "ru",
     "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
-    "run_id": "R-20261211",
+    "run_id": "R-20261205",
     "source_label": "Demo data (synthetic)"
   },
   "scenario": "s4",
   "threshold_per_mann": 5500,
   "threshold_pkr100kg": 13750,
   "trigger_row": {
-    "market_date": "2026-12-12",
+    "market_date": "2026-12-07",
     "per_mann": {
       "avg": 5720,
-      "max": 6057,
-      "min": 5383
+      "max": 5976,
+      "min": 5464
     },
     "pkr100kg": {
       "avg": "14300.00",
-      "max": "15143.38",
-      "min": "13456.61"
+      "max": "14940.19",
+      "min": "13659.81"
     },
     "qc": "OK",
-    "reported_at": "2026-12-12T09:30:00+05:00"
+    "reported_at": "2026-12-07T08:30:00+05:00"
   }
 }
