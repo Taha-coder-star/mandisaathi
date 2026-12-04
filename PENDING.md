@@ -63,6 +63,7 @@ No code change; the VM stays on `fyp1-demo`. One sitting per `handoffs/2026-12-0
 - Run the `message_log` listing before the final STOP.
 - Do not tap the reply buttons; any reply not caused by a sent message is a fail.
 - If Gemini fails in a rehearsal (a `fallback ... HTTP 429` worker log line), 5d still passes; switch A (D-084 §2) is the manual cut 8 for the demo. Gemini free-tier quota resets 13:00 PKT.
+- Jury talking point (D-089): the rate card shows **5 Dec** on Mon 7 Dec because the bot clock is 09:00 and the newest published market day is Sat 5 Dec (Sunday closed). Say: "Rates show the latest published market day; Monday's rates come in the afternoon. The forecast shows the coming week."
 
 ## 3. Next plan tasks (critical path)
 Day 8 onward per file 11.
