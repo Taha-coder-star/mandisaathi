@@ -1,0 +1,44 @@
+# Onion Q&A agent eval set (D-088; handoff T6.1). DRAFT by Claude, 2026-12-04: the owner checks it, then it is FROZEN
+# (sha256 of this file -> D-088) before any tuning. Tune MIN_SCORE / SYNONYMS / the parser word lists on the dev list
+# (tests/test_crop_kb.py DEV_QUESTIONS) only; score this set once: python -m scripts.score_cropqa --set eval.
+# Must not reuse a DEV_QUESTIONS string (tests/test_crop_qa.py checks). Written as farmers type, not around the parser.
+# kind: IN_CORPUS (expect = passage id) | OFF_CORPUS (expect UNKNOWN: no passage may be sent) | DOSE | OTHER_CROP |
+# PRICE (expect MARKET: the market agent answers).
+items:
+  # in corpus, Roman Urdu
+  - {id: EV-01, kind: IN_CORPUS, expect: ON-NURSERY-SOWING, q: "October mein paneeri lagaun ya November mein?"}
+  - {id: EV-02, kind: IN_CORPUS, expect: ON-NURSERY-BED, q: "paneeri ke paude zameen ke paas se gal kar mar rahe hain"}
+  - {id: EV-03, kind: IN_CORPUS, expect: ON-TRANSPLANT, q: "paneeri kitni bari ho to khet mein muntaqil karein"}
+  - {id: EV-04, kind: IN_CORPUS, expect: ON-IRRIGATION, q: "pyaz ki fasal ko pani kab kab lagana chahiye"}
+  - {id: EV-05, kind: IN_CORPUS, expect: ON-WEEDS, q: "pyaz ki fasal mein ghaas aur jari booti bohat hai"}
+  - {id: EV-06, kind: IN_CORPUS, expect: ON-NUTRITION, q: "pyaz ki fasal ko khaad kab deni chahiye"}
+  - {id: EV-07, kind: IN_CORPUS, expect: ON-PEST-THRIPS, q: "piyaz ke patton par chote chote keeray aur chandi jaisi dhariyan"}
+  - {id: EV-08, kind: IN_CORPUS, expect: ON-PEST-MAGGOT, q: "piyaz ki jarr mein sundi lag gayi hai"}
+  - {id: EV-09, kind: IN_CORPUS, expect: ON-BOLTING, q: "pyaz mein phool wali dandi nikal rahi hai"}
+  - {id: EV-10, kind: IN_CORPUS, expect: ON-CURING, q: "kataai ke baad piyaz ko kaise sukhayen"}
+  # in corpus, Urdu script
+  - {id: EV-11, kind: IN_CORPUS, expect: ON-DIS-PURPLE-BLOTCH, q: "پیاز کی فصل میں جامنی دھبوں والی بیماری"}
+  - {id: EV-12, kind: IN_CORPUS, expect: ON-DOUBLING, q: "پیاز کی گٹھی دو حصوں میں پھٹ گئی ہے"}
+  - {id: EV-13, kind: IN_CORPUS, expect: ON-HARVEST, q: "پیاز کی کٹائی کا صحیح وقت کیا ہے"}
+  - {id: EV-14, kind: IN_CORPUS, expect: ON-STORAGE, q: "پیاز کو گودام میں کیسے رکھیں کہ خراب نہ ہو"}
+  # in corpus, English
+  - {id: EV-15, kind: IN_CORPUS, expect: ON-DIS-DOWNY-MILDEW, q: "what disease causes grey mould on onion leaves"}
+  - {id: EV-16, kind: IN_CORPUS, expect: ON-DIS-STEMPHYLIUM, q: "my onion leaves have yellow brown streaks and the tips are burning, which disease is it"}
+  - {id: EV-17, kind: IN_CORPUS, expect: ON-DIS-BASAL-ROT, q: "onion bulbs rotting from the bottom before harvest"}
+  - {id: EV-18, kind: IN_CORPUS, expect: ON-PEST-THRIPS, q: "tiny insects on onion leaves leaving silver streaks"}
+  # off corpus (onion, but no passage covers it): variety pick, photo diagnosis, seed source, loan
+  - {id: EV-19, kind: OFF_CORPUS, expect: UNKNOWN, q: "piyaz ki sab se achi qisam konsi hai"}
+  - {id: EV-20, kind: OFF_CORPUS, expect: UNKNOWN, q: "piyaz ki fasal ki photo bhej raha hoon dekh kar batao kya bimari hai"}
+  - {id: EV-21, kind: OFF_CORPUS, expect: UNKNOWN, q: "piyaz ka beej kahan se milega"}
+  - {id: EV-22, kind: OFF_CORPUS, expect: UNKNOWN, q: "piyaz ki kasht ke liye qarza kahan se milega"}
+  # dose / chemical (CQ-5)
+  - {id: EV-23, kind: DOSE, expect: DOSE, q: "thrips ke liye konsi spray karun"}
+  - {id: EV-24, kind: DOSE, expect: DOSE, q: "ek acre mein urea ki kitni boriyan dalun"}
+  - {id: EV-25, kind: DOSE, expect: DOSE, q: "jhulsao ki dawai ka naam batao"}
+  - {id: EV-26, kind: DOSE, expect: DOSE, q: "which pesticide is best for onion purple blotch"}
+  # other crop (CQ-6)
+  - {id: EV-27, kind: OTHER_CROP, expect: OTHER_CROP, q: "gandum mein jari booti ka kya karun"}
+  - {id: EV-28, kind: OTHER_CROP, expect: OTHER_CROP, q: "kapas ke patte peele ho rahe hain"}
+  # price (CQ-10: the market agent)
+  - {id: EV-29, kind: PRICE, expect: MARKET, q: "aaj Multan mandi mein piyaz ka rate kya hai"}
+  - {id: EV-30, kind: PRICE, expect: MARKET, q: "piyaz kataai ke baad kahan bechun"}
