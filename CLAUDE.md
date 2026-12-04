@@ -4,20 +4,16 @@ WhatsApp-only assistant for Punjab farmers: today's mandi price, short-term pric
 where to sell after costs (F2), harvest-month outlook (F3), price alerts. Text + Urdu voice notes.
 FYP-I evaluation: **Mon 7 Dec 2026** (moved from the 21–23 Dec assumption; plan3 day numbers are unchanged). FYP-II: Jan–May 2027.
 
-## ⚠ REMINDER EVERY SESSION: demo-date issue (open until fixed)
-The S-DEMO snapshot ends **11 Dec 2026** (run R-20261211, task 14.3 / D-065) and the VM `.env` has
-`DEMO_AS_OF=2026-12-12T10:00+05:00`. The evaluation is on **7 Dec**, so as things stand the bot would show
-rates and forecasts dated *after* the real day. **Fix after Day 20 is complete** (about 1 h, mostly waiting):
-1. Restore `D:/fyp-dumps/proxy-devend-20251218.dump` into the scratch DB `mandi-sdemo-pg` (port 55433), then
-   run `python -m mandi.batch --day $d --demo` for each calendar day 2025-12-19 → **2026-12-06** (last run R-20261206).
-2. Run `scripts/check_demo_coverage.py` with day 2026-12-06, then `pg_dump -Fc` and push the dump to the orphan branch `sdemo-dump`.
-3. On the VM: set `DEMO_AS_OF=2026-12-07T09:00+05:00` in `.env`, then run `sudo sh scripts/demo_reset.sh <dump> 2026-12-06`.
-4. Regenerate the 15.1 golden files: `DEMO_AS_OF=2026-12-07T09:00+05:00 python -m scripts.expected_answers --day 2026-12-06 --dump <new dump>` (then the same with `--check`); record the new golden hash in that step's D-xxx (`freeze_hash` group `golden`; supersede the previous "- freeze golden sha256" line, as D-067 did for D-066). Also re-date the scenario-4 next-day alert row (16.1).
-5. Cut the next release tag (`fyp1-demo-2`, 18.2 / D-081) on the commit with the new goldens and check it out on the VM
-   (handoff `2026-12-02_18.2_demo_freeze.md` steps 1–2, 4–5). Never move `fyp1-demo` or `s-demo`.
-6. Record the change as the next D-xxx in DECISIONS.md, then delete this section from CLAUDE.md.
-**Until then:** every task from 15.1 on keeps the S-DEMO day as ONE parameter (env or CLI arg). Never hard-code
-`2026-12-11` / `R-20261211` in scripts, tests or golden-file names.
+## ⚠ REMINDER EVERY SESSION: demo-date issue (laptop part done; VM part open)
+Done (D-089, PROPOSED): S-DEMO day is now **2026-12-05** (run R-20261205, dump `sdemo-20261205.dump` on branch
+`sdemo-dump`), goldens regenerated, `DEMO_AS_OF=2026-12-07T09:00+05:00`. The VM still runs the old 11 Dec snapshot until:
+1. After the PR merges and CI is green: cut the annotated tag `fyp1-demo-2` on main (message: dump sha, run, `DEMO_AS_OF`,
+   golden hash) and push it. Never move `fyp1-demo` or `s-demo`.
+2. On the VM: `git fetch --tags origin && git checkout fyp1-demo-2`, set `DEMO_AS_OF=2026-12-07T09:00+05:00` in `.env` BEFORE `sudo docker compose up -d --build`,
+   fetch the dump from `origin/sdemo-dump`, then `sudo sh scripts/demo_reset.sh ~/sdemo-20261205.dump 2026-12-05`.
+3. Mark D-089 CONFIRMED in DECISIONS.md, then delete this section from CLAUDE.md.
+**Until then:** keep the S-DEMO day as ONE parameter (env or CLI arg). Never hard-code `2026-12-05` / `R-20261205`
+in scripts, tests or golden-file names.
 At the start of every session, remind the user (and any partner working in this repo) about this issue in one line.
 
 ## Who does the work

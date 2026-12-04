@@ -14,69 +14,69 @@
         "gain_vs_nearest": 0,
         "km": 0.0,
         "mandi_id": "OKARA",
-        "net": 170498,
-        "net_p10": 168491,
+        "net": 170866,
+        "net_p10": 166401,
         "per_mann": {
-          "p10": 3606,
-          "p50": 3649,
-          "p90": 3734
+          "p10": 3562,
+          "p50": 3657,
+          "p90": 3760
         },
         "pkr100kg": {
-          "p10": "9015.50",
-          "p50": "9122.22",
-          "p90": "9335.82"
+          "p10": "8904.32",
+          "p50": "9141.79",
+          "p90": "9400.82"
         }
       },
       {
-        "gain_vs_nearest": -4010,
+        "gain_vs_nearest": -4029,
         "km": 38.6,
         "mandi_id": "SAHIWAL",
-        "net": 166488,
-        "net_p10": 163429,
+        "net": 166837,
+        "net_p10": 160775,
         "per_mann": {
-          "p10": 3630,
-          "p50": 3695,
-          "p90": 3765
+          "p10": 3573,
+          "p50": 3702,
+          "p90": 3780
         },
         "pkr100kg": {
-          "p10": "9074.76",
-          "p50": "9237.47",
-          "p90": "9412.55"
+          "p10": "8933.57",
+          "p50": "9256.03",
+          "p90": "9449.74"
         }
       },
       {
-        "gain_vs_nearest": -13076,
-        "km": 80.3,
-        "mandi_id": "PAKPATTAN",
-        "net": 157422,
-        "net_p10": 152985,
+        "gain_vs_nearest": -14948,
+        "km": 102.6,
+        "mandi_id": "FAISALABAD",
+        "net": 155918,
+        "net_p10": 149498,
         "per_mann": {
-          "p10": 3588,
-          "p50": 3683,
-          "p90": 3797
+          "p10": 3590,
+          "p50": 3728,
+          "p90": 3832
         },
         "pkr100kg": {
-          "p10": "8969.51",
-          "p50": "9208.06",
-          "p90": "9493.56"
+          "p10": "8973.87",
+          "p50": "9319.02",
+          "p90": "9580.16"
         }
       }
     ],
-    "run_id": "R-20261211",
+    "run_id": "R-20261205",
     "transport_per_mann": 0
   },
   "input": "voice",
   "intent": "WHERE_TO_SELL",
   "message": "Mere paas pachaas mann pyaz hai, Okara mein. Kahan bechoon?",
   "meta": {
-    "as_of": "2026-12-12T10:00:00+05:00",
+    "as_of": "2026-12-07T09:00:00+05:00",
     "decision": "D-072",
-    "dump_sha256": "8543841d7975dec2f5b23a8df1413e67bdb1df70242f09d73eccfc0d359f4ffa",
+    "dump_sha256": "98248b8cfdf389dc9deac360de0fe388ca0df4f2636bb984e5400c52afd06ae4",
     "dump_tag": "s-demo",
     "f3_outlook": "not_available (F3 offline in FYP-I, D-058)",
     "lang": "ru",
     "ps_v1_sha256": "eec4ef215b018c092cf1e67b29509f5722054e4ee787f449177456c7c325c922",
-    "run_id": "R-20261211",
+    "run_id": "R-20261205",
     "source_label": "Demo data (synthetic)"
   },
   "reply": {
@@ -85,7 +85,7 @@
       "TRANSPORT",
       "ALERT"
     ],
-    "text": "Pyaz · 50 mann · Okara se\n1. Okara: Rs 3,606–3,734 fi mann · kharche ke baad ≈ Rs 1,70,498\n2. Sahiwal: Rs 3,630–3,765 fi mann · kharche ke baad ≈ Rs 1,66,488\n3. Pakpattan: Rs 3,588–3,797 fi mann · kharche ke baad ≈ Rs 1,57,422\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+    "text": "Pyaz · 50 mann · Okara se\n1. Okara: Rs 3,562–3,760 fi mann · kharche ke baad ≈ Rs 1,70,866\n2. Sahiwal: Rs 3,573–3,780 fi mann · kharche ke baad ≈ Rs 1,66,837\n3. Faisalabad: Rs 3,590–3,832 fi mann · kharche ke baad ≈ Rs 1,55,918\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
   },
   "scenario": "s2"
 }
