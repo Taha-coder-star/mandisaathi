@@ -3,7 +3,8 @@ name = "mandisaathi"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.115",
+    "fastapi>=0.115,<0.143",  # fastapi 0.165.1 + opentelemetry-api 1.46.0 crash on startup (get_logger TypeError); pinned to the local known-good pair
+    "opentelemetry-api<1.46",
     "uvicorn>=0.30",
     "psycopg[binary]>=3.2",
     "pyyaml>=6",
