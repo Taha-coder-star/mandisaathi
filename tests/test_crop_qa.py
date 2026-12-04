@@ -1,5 +1,7 @@
 """Onion Q&A agent end to end (D-088; handoff T4.6): CROP_QA flag identity, routing (CQ-10), the fixed replies (CQ-4..7),
-logging (CQ-11), no LLM, and the reply validator. The KB is the reviewed() copy (the real corpus waits on T2.4)."""
+logging (CQ-11), no LLM, and the reply validator. The KB is the reviewed() copy (the real corpus waits on T2.4).
+Two agents on one number (D-090): the crop agent answers only after "salahkar" (the farmer's mode, state["agent"]); in
+the default market mode every reply is the flag-off reply."""
 import re
 from datetime import UTC, datetime
 
@@ -11,19 +13,20 @@ from app import handlers, render
 from app import state as qstate
 from app.migrate import migrate
 from mandi.gazetteer import load_gazetteer
+from mandi.kb import crop_qa
 from mandi.kb import load as kb_load
 from mandi.kb.search import search
 from mandi.parse import parse
 from scripts import score_cropqa
 from scripts.score_parser import _items
 from tests.test_crop_kb import DEV_QUESTIONS, SOURCES, reviewed
-from tests.test_handlers import ENC_KEY, StubGateway, put_price, seed_turn
+from tests.test_handlers import ENC_KEY, StubGateway, by_voice, put_price, seed_turn
 from tests.test_parser import NOW
 from tests.test_turn import FakeGemini
 
-# With the flag on, the benchmark's agronomy item ("fertilizer kab dalun?", gold OUT_OF_SCOPE) is the crop agent's by
-# design (CQ-2 nutrition); every other item parses as with the flag off. Owner decision pending (D-088), see the report.
-FLAG_ON_CHANGES = {"T-OOS-03"}
+# In crop mode the benchmark's agronomy item ("fertilizer kab dalun?", gold OUT_OF_SCOPE) is the crop agent's by design
+# (CQ-2 nutrition); in market mode (the default, and the benchmark's parse) it is unchanged (D-090).
+CROP_MODE_CHANGES = {"T-OOS-03"}
 
 
 def _lint(text: str) -> list[str]:  # validate_cropqa's text checks, without the DB
@@ -32,48 +35,48 @@ def _lint(text: str) -> list[str]:  # validate_cropqa's text checks, without the
 
 # --- flag identity (no DB) --------------------------------------------------------------------------------------------
 
-def test_flag_on_parses_the_benchmark_as_flag_off(monkeypatch):
+def test_market_mode_parses_the_benchmark_as_flag_off(monkeypatch):
     items = list(_items())
     assert len(items) == 70
     monkeypatch.delenv("CROP_QA", raising=False)
     off = {i: parse(t, NOW) for i, _s, t, _g in items}
-    monkeypatch.setenv("CROP_QA", "1")
-    on = {i: parse(t, NOW) for i, _s, t, _g in items}
-    assert {i for i in off if off[i] != on[i]} == FLAG_ON_CHANGES
-    assert all(on[i]["intent"] == "CROP_INFO" and on[i]["tool"]["args"]["kind"] == "ANSWER" for i in FLAG_ON_CHANGES)
+    monkeypatch.setenv("CROP_QA", "1")  # the parser reads no flag: the mode is its argument
+    assert {i: parse(t, NOW) for i, _s, t, _g in items} == off
+    crop = {i: parse(t, NOW, crop=True) for i, _s, t, _g in items}
+    assert {i for i in off if off[i] != crop[i]} == CROP_MODE_CHANGES
+    assert all(crop[i]["intent"] == "CROP_INFO" and crop[i]["tool"]["args"]["kind"] == "ANSWER" for i in CROP_MODE_CHANGES)
 
 
-@pytest.mark.parametrize("value", ["0", "", "true", " 1x"])
-def test_only_exactly_1_turns_the_flag_on(monkeypatch, value):
-    monkeypatch.delenv("CROP_QA", raising=False)
-    unset = [render.help_text(lang) for lang in render.LANGS], parse("piyaz ki kataai kab karun", NOW)
+@pytest.mark.parametrize("value, on", [("0", False), ("", False), ("true", False), (" 1x", False), ("1", True), (" 1 ", True)])
+def test_only_1_turns_the_flag_on(monkeypatch, value, on):
     monkeypatch.setenv("CROP_QA", value)
-    assert ([render.help_text(lang) for lang in render.LANGS], parse("piyaz ki kataai kab karun", NOW)) == unset
-    assert unset[1]["intent"] == "OTHER"
+    assert crop_qa() is on
 
 
-def test_help_gets_one_extra_line_with_the_flag(monkeypatch):
+def test_help_gets_one_extra_line_in_crop_mode(monkeypatch):
     monkeypatch.delenv("CROP_QA", raising=False)
     off = {lang: render.help_text(lang).text for lang in render.LANGS}
     monkeypatch.setenv("CROP_QA", "1")
     for lang in render.LANGS:
         head, synth = off[lang].rsplit("\n", 1)
-        assert render.help_text(lang).text == f"{head}\n{render.CROP_HELP[lang]}\n{synth}"
+        assert render.help_text(lang).text == off[lang]
+        assert render.help_text(lang, crop=True).text == f"{head}\n{render.CROP_HELP[lang]}\n{synth}"
 
 
 @pytest.mark.parametrize("text, kind", [
     ("spray kitni karun", "DOSE"), ("konsi dawai lagaun", "DOSE"), ("gandum ki kasht kab karun", "OTHER_CROP"),
     ("patte peele ho rahe hain", "ASK_CROP"), ("ganthi neeche se gal rahi hai", "ANSWER"),
     ("piyaz ki kataai kab karun", "ANSWER"), ("تھرپس کا حملہ", "ANSWER")])
-def test_crop_kinds(monkeypatch, text, kind):
-    monkeypatch.setenv("CROP_QA", "1")
-    p = parse(text, NOW)
+def test_crop_kinds(text, kind):
+    assert parse(text, NOW)["intent"] != "CROP_INFO"  # market mode
+    p = parse(text, NOW, crop=True)
     assert (p["intent"], p["outcome"], p["tool"]) == ("CROP_INFO", "ANSWER", {"name": "crop_kb", "args": {"kind": kind, "q": text}})
     assert p["slots"] == {"crop": None, "place": None, "quantity": None, "horizon": None}  # nothing for the state
 
 
 def test_fixed_strings_pass_the_validator():
     fixed = [render.crop_dose().text, render.crop_other().text, render.crop_ask().text, render.CROP_DISCLOSURE,
+             render.crop_mode_on().text, render.market_mode_on().text,
              *(f"Zariya: {s['short_name']}" for s in SOURCES["sources"]), *render.CROP_HELP.values()]
     assert [(t, _lint(t)) for t in fixed if _lint(t)] == []
     assert not any(re.search(r"\d", t) for t in fixed)
@@ -91,19 +94,21 @@ def test_eval_set_does_not_reuse_dev_questions():
 # --- handler (DB) -----------------------------------------------------------------------------------------------------
 
 @pytest.fixture
-def kb(db, monkeypatch):
+def gw(monkeypatch):
+    return StubGateway(monkeypatch)
+
+
+@pytest.fixture
+def kb(db, monkeypatch, gw):
+    """The KB loaded, CROP_QA=1, and farmer US.C switched to the crop agent ("salahkar")."""
     migrate(db)
     monkeypatch.setenv("WA_NUMBER_ENC_KEY", ENC_KEY)
     monkeypatch.setenv("CROP_QA", "1")
     with psycopg.connect(db, autocommit=True) as c:
         load_gazetteer(c)
         kb_load.load(c, *reviewed())
+        say(c, gw, "salahkar")
         yield c
-
-
-@pytest.fixture
-def gw(monkeypatch):
-    return StubGateway(monkeypatch)
 
 
 def say(conn, gw, text, user="US.C"):
@@ -229,6 +234,53 @@ def test_score_cropqa_dev_list_passes(kb):
 
 
 @pytest.mark.parametrize("text", ["paneeri ki konsi qisam behtar rahegi", "ganthi ki tasveer dekh kar bimari batao"])
-def test_out_of_scope_topics_are_not_covered(monkeypatch, text):  # variety picks, photo diagnosis (plan: not in scope)
-    monkeypatch.setenv("CROP_QA", "1")
-    assert parse(text)["tool"]["args"]["kind"] == "NOT_COVERED"
+def test_out_of_scope_topics_are_not_covered(text):  # variety picks, photo diagnosis (plan: not in scope)
+    assert parse(text, crop=True)["tool"]["args"]["kind"] == "NOT_COVERED"
+
+
+# --- the agent switch (D-090) -----------------------------------------------------------------------------------------
+
+def agent(conn, user):
+    return conn.execute("SELECT state FROM query_state WHERE user_key = %s", (user,)).fetchone()[0].get("agent")
+
+
+@pytest.mark.parametrize("text", ["Fertilizer kab daalun?", "help", "piyaz ki aabpashi kaise karein", "mandi"])
+def test_market_mode_is_the_flag_off_bot(kb, gw, monkeypatch, text):  # 5d, HELP, a crop question: today's reply
+    assert say(kb, gw, text, user="US.M") == flag_off_reply(kb, gw, monkeypatch, text)
+    assert last_out(kb, "US.M")[0] != "CROP_INFO" and agent(kb, "US.M") is None
+
+
+def test_salahkar_then_mandi_switches_the_agent(kb, gw, monkeypatch):
+    q, u = "piyaz ki aabpashi kaise karein", "US.S"
+    assert say(kb, gw, "Salahkar!", user=u) == render.crop_mode_on().text and agent(kb, u) == "crop"
+    assert last_out(kb, u) == ("AGENT_SWITCH", [], {"used": "template_only", "attempts": []})
+    assert say(kb, gw, q, user=u) == passage(kb, "ON-IRRIGATION")
+    assert say(kb, gw, "madad", user=u).endswith(f"\n{render.CROP_HELP['ru']}\n{render.SYNTH}")
+    assert say(kb, gw, "mandi", user=u) == render.market_mode_on().text and agent(kb, u) is None
+    assert last_out(kb, u)[0] == "AGENT_SWITCH"
+    assert say(kb, gw, q, user=u) == flag_off_reply(kb, gw, monkeypatch, q) == render.out_of_scope("ru").text
+
+
+def test_flag_off_has_no_switch(kb, gw, monkeypatch):
+    monkeypatch.delenv("CROP_QA")
+    assert say(kb, gw, "salahkar", user="US.O") == render.out_of_scope("ru").text
+    assert last_out(kb, "US.O")[0] != "AGENT_SWITCH" and agent(kb, "US.O") is None
+    assert say(kb, gw, "madad") == render.help_text("ru").text  # US.C's stale crop mode is ignored
+
+
+def test_crop_mode_survives_turns_and_takes_voice(kb, gw, monkeypatch, tmp_path):
+    put_price(kb, "ONION", "LAHORE", 7000)
+    say(kb, gw, "piyaz ki aabpashi kaise karein")
+    say(kb, gw, "Lahore mein pyaz ka rate")  # a market turn in crop mode (CQ-10) keeps the mode
+    by_voice(monkeypatch, tmp_path, DEV_QUESTIONS["ON-HARVEST"])
+    handlers.handle_turn(kb, seed_turn(kb, mtype="audio", user="US.C"))
+    assert gw.sends[-1][1] == passage(kb, "ON-HARVEST") and agent(kb, "US.C") == "crop"
+    by_voice(monkeypatch, tmp_path, "mandi")  # a spoken switch, the same rule
+    handlers.handle_turn(kb, seed_turn(kb, mtype="audio", user="US.C"))
+    assert gw.sends[-1][1] == render.market_mode_on().text and agent(kb, "US.C") is None
+
+
+def test_stop_forgets_the_mode(kb, gw):  # the query_state row goes with wa_user (_forget): back to the market agent
+    assert say(kb, gw, "stop") == handlers.STOP_TEXT
+    assert kb.execute("SELECT 1 FROM query_state WHERE user_key = 'US.C'").fetchone() is None
+    assert say(kb, gw, "madad") == render.help_text("ru").text
