@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Revised plan v3.1</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1b1b1b; }
+  h1 { font-size: 18pt; margin: 0 0 4px; color: #1f4d2b; }
+  h2 { font-size: 13pt; margin: 20px 0 6px; color: #1f4d2b; border-bottom: 1.5px solid #1f4d2b; padding-bottom: 2px; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 4px; page-break-after: avoid; }
+  p, li { margin: 3px 0; }
+  ul, ol { margin: 4px 0 4px 20px; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.3pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid #b9c4bb; padding: 4px 6px; vertical-align: top; text-align: left; }
+  th { background: #e6efe7; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f2f2f2; padding: 0 2px; }
+  .meta { color: #555; font-size: 9.5pt; margin-bottom: 10px; }
+  .box { border: 1.5px solid #1f4d2b; background: #f4f8f4; padding: 8px 10px; margin: 8px 0; }
+  .pipe { font-family: Consolas, monospace; font-size: 8.8pt; background: #f6f6f6; border: 1px solid #ccc; padding: 8px; white-space: pre; line-height: 1.35; }
+  .small { font-size: 9pt; color: #444; }
+  td.t { background: #fff3e0; } td.p { background: #f3e8ff; } td.ct { background: #eef4ff; } td.cp { background: #e8f7f3; } td.j { background: #f0f0f0; }
+</style>
+</head>
+<body>
+
+<h1>Revised plan v3.1, Fri 4 Dec night to Mon 7 Dec 2026</h1>
+<div class="meta">MandiSaathi FYP-I evaluation, Mon 7 Dec 2026. Four tracks: simple Urdu (Track A), the onion agent "Piyaz Salahkar" as a real RAG agent (v3), jury hands-on (Track B), and the Day 20 close (runbook 20.2, dry run).<br>
+v3.1 = v3 plus every fix from the 5 Dec review (Sec. 0), re-planned for <b>two developers with two Claude sessions</b>. Supersedes plan 14 v3.6. Decision IDs: D-092 = simple Urdu release (<code>fyp1-demo-3</code>), D-093 = onion RAG v3 (<code>fyp1-demo-4</code>).</div>
+
+<h3>People</h3>
+<ul>
+<li><b>T = owner</b>: presenter; owns Track A, the VM, the blind set and the ratings.</li>
+<li><b>P = partner</b>: owns the onion build, the sources and the glossary.</li>
+<li><b>CT</b> = T's Claude session. <b>CP</b> = P's Claude session.</li>
+<li>Each Claude runs executors on their own worktree and branch from origin/main.</li>
+<li>Every PR gets a reviewer-agent pass, then a review by the <i>other</i> developer, then a merge on green CI.</li>
+</ul>
+
+<div class="box"><b>"Is this RAG?" in one line:</b> the question is expanded with a bilingual farm glossary; hybrid retrieval (keyword search plus embedding similarity, fused) picks the top 4 passages; Gemini writes a short plain Roman Urdu answer using <i>only</i> those passages, citing each line; a validator and a verifier check every line within a 7 s budget; if anything fails, a hand-reviewed Roman Urdu passage is sent, or "maloomat nahi".<br>
+<b>Retrieve -> augment -> generate -> verify -> fall back.</b> PR #106 today does only the first step.</div>
+
+<h2>0. Review response (5 Dec): what changed from v3</h2>
+<table>
+<tr><th>#</th><th>Review finding</th><th>Fix in v3.1</th><th>Where</th></tr>
+<tr><td>1</td><td>NUMBER_WORDS (mandi/normalise.py:35) has "ek", "do": "pani do", "ek baar" would be dropped</td><td>The crop validator uses its own rule: digits always banned; a number word is banned only next to a unit or time word (din, hafte, mahine, kg, mann, acre, litre...). English number words are always banned in English answers. NUMBER_WORDS is not reused.</td><td>3.6</td></tr>
+<tr><td>2</td><td>Abstain almost never fires ("pyaz" matches everything)</td><td>Crop names, aliases and glossary-expansion terms do not count as a keyword hit. A minimum ts_rank applies to the farmer's own non-crop terms. Off-topic onion questions ("pyaz khane ke faide") added to the dev set.</td><td>3.4</td></tr>
+<tr><td>3</td><td>No overall time limit</td><td>One 7 s deadline per answer. The regeneration runs only if ≥3 s remain and the verifier only if ≥1.5 s remain; otherwise go to the fallback.</td><td>3.5</td></tr>
+<tr><td>4</td><td>CURATED and Switch A assume embeddings</td><td>CURATED = keyword plus glossary search over <b>Tier A only</b>, zero Gemini calls, so it works under Switch A. A run-time embedding failure in GEN drops to the keyword side. E1 adds a CURATED pass.</td><td>3.1, 4, 6</td></tr>
+<tr><td>5</td><td>Track A and onion collide</td><td>D-092 replaces the golden hashes; D-093 must not change them. Crop validator and templates go in new <code>mandi/kb/reply.py</code>, not render.py. Step R3b rebases onion on main after demo-3 and re-proves byte-identical. Explicit revert step if Track A fails.</td><td>2, 5</td></tr>
+<tr><td>6</td><td>Blind set leaks via the repo</td><td>Only the sha256 and pre-registered minimums are committed. The file stays on T's laptop (next to the dumps); P's machine and CP never have it. E1 is run by CT on T's laptop.</td><td>4, 5</td></tr>
+<tr><td>7</td><td>Negation guard is one-way; "na" is a particle</td><td>Polarity must match in <b>both</b> directions within ±6 tokens of each concept. "na" counts only before an imperative verb (na karein, na dein, na lagayein); otherwise use nahi, nahin, mat, not, no, never, avoid, don't, do not. The verifier is on by default.</td><td>3.6</td></tr>
+<tr><td>G1</td><td>Missing tasks</td><td>Scheduled and counted: topic labels for pieces (R2), dev set by a separate agent (R1), P's glossary review (K2), reviewer pass and cross-review per PR, A2 review time.</td><td>5</td></tr>
+<tr><td>G2</td><td>Urdu PDFs may be scans or InPage exports</td><td>R2 runs a text-quality check per document (Urdu-letter ratio, replacement characters, average word length). Unreadable means the document is dropped; no OCR in FYP-I.</td><td>3.2</td></tr>
+<tr><td>G3</td><td>Safety lane order contradicts itself; bare "spray" over-tags</td><td>Rank all pieces -> if the top piece is safety AND the question shows treatment intent -> dose refusal; else drop safety pieces and continue. "spray" and "mix" tag only next to a chemical name or unit.</td><td>3.3</td></tr>
+<tr><td>G4</td><td>Embedding budget missing</td><td>R2 corpus embedding (≤3,000 items including a re-embed) added; G0 measures per-minute and per-day embedding limits.</td><td>7</td></tr>
+<tr><td>G5</td><td>Copyright on the English path; free-tier training</td><td>Copyrighted library books are <b>cut from FYP-I</b>. "Books" now means open-licence books only (e.g. FAO manuals; licence checked per document). English answers get an 8-gram overlap check against their sources. Copyrighted books only in FYP-II with a licence check and paid tier.</td><td>3.2, 3.6</td></tr>
+<tr><td>G6</td><td>B2 timing contradicts itself</td><td>B2 findings go to the runbook only; no code after demo-4.</td><td>5, 9</td></tr>
+<tr><td>G7</td><td>Faithfulness can be gamed by fallbacks</td><td>Faithfulness and readability are rated on <b>generated</b> answers only. A new minimum counts IN questions answered by GEN.</td><td>4</td></tr>
+<tr><td>Q</td><td>The 7 questions</td><td>Answered as decisions (Sec. 12).</td><td>12</td></tr>
+<tr><td>S</td><td>Smaller points</td><td>All adopted:<br>• 'english' tsvector for English pieces<br>• Tier A copied into <code>crop_kb_piece</code> (tier='A'), one search path<br>• regeneration only when 0 lines survive; 1 surviving line is accepted<br>• <code>data/crop_kb/topics.yaml</code> committed separately<br>• cross-review between the two developers</td><td>3, 5</td></tr>
+</table>
+
+<h2>1. Why this revision</h2>
+<ul>
+<li>PR #106 (D-091) runs keyword search over 17 Roman Urdu passages and sends one back verbatim. No generation, so it is not RAG.</li>
+<li>Eval v1 scored 44% (8/18):
+  <ul>
+  <li>5 routing misses</li>
+  <li>3 no-hit (Urdu script, English)</li>
+  <li>2 wrong passage</li>
+  </ul></li>
+<li>Plan 14 (v2) turned into a decision tree with retrieval as a tie-break, so it moved away from RAG.</li>
+<li>The bot's Urdu is too formal for native speakers. Track A fixes the market templates, and the onion prompt uses the same plain-word rules.</li>
+</ul>
+
+<h2>2. Rules that do not change</h2>
+<table>
+<tr><th>Rule</th><th>How v3.1 keeps it</th></tr>
+<tr><td>The LLM never writes a number</td><td>The crop validator (Sec. 3.6) bans digits, and number words next to units or time words. Book-grounded answers are qualitative; exact amounts go to "zaraat daftar se poochein". Number-preserving answers are FYP-II.</td></tr>
+<tr><td>No doses, chemicals, brands</td><td>Safety lane (Sec. 3.3), fixed dose refusal, and the validator's chemical, brand and unit lexicon.</td></tr>
+<tr><td>"maloomat nahi", validator, template facts</td><td>Abstain rule (Sec. 3.4); <code>{"not_found":true}</code> leads to <code>render.unknown</code>; citation and disclosure lines come from templates only.</td></tr>
+<tr><td>No vector DB, framework, Redis, broker (RFC Sec. 1)</td><td>Embeddings as <code>real[]</code> in Postgres, in-memory numpy cosine. No new dependency. pgvector rejected (needs a Postgres image change on the VM).</td></tr>
+<tr><td>Market agent unchanged by the onion work</td><td>The crop path runs only in crop mode with CROP_QA=1. After D-092, market goldens plus m4/s5 stay byte-identical under CROP_QA=0 and CROP_QA=1.</td></tr>
+<tr><td>Golden freeze (D-066)</td><td><b>D-092 replaces the golden hashes</b> (Track A rewords replies). D-093 must not change any golden; test_freeze_hash proves it.</td></tr>
+<tr><td>Frozen onion files</td><td>Never edit migration 010, onion.yaml, sources.yaml or eval_onion.yaml. New tables go in migration 011.</td></tr>
+<tr><td>Disclosure</td><td>Market replies keep "Demo data (synthetic)". Crop advice comes from real guides, so "synthetic" would be inaccurate. <b>Decision at O1:</b> crop footer "Demo: aam maloomat, zaraat guides se. Pakka karne ke liye zaraat daftar se poochein.", recorded in D-093 as a scoped reading of the CLAUDE.md rule. Option: keep both lines.</td></tr>
+<tr><td>Copyright</td><td>Open-licence or government sources only in FYP-I; no source text in git; paraphrase only; 8-gram check on English answers.</td></tr>
+</table>
+
+<h2>3. Onion agent v3.1 design</h2>
+
+<h3>3.1 Pipeline</h3>
+<div class="pipe">farmer text (crop mode)
+  |  1. route (crop mode only; market mode unchanged):
+  |     STOP / "mandi" switch                         -> as today
+  |     price/rate word, or sell verb (bech*, sell)   -> market path
+  |     place name + price/sell word                  -> market path
+  |     treatment intent + dose words                 -> fixed dose refusal
+  |     other crop named                              -> crop_other
+  |     everything else                               -> RAG
+  v
+  2. expand: glossary maps Roman Urdu / Urdu terms -> English concepts
+     "paneeri peeli ho rahi hai" -> + "nursery seedling yellowing"
+  v
+  3. retrieve: keyword (ts_rank on the farmer's own non-crop terms)  \
+               embedding cosine (1 Gemini embed call; on failure skip) -> RRF k=60
+     rank ALL pieces -> top piece safety + treatment intent? -> dose refusal
+     else drop safety pieces -> top 4
+     abstain if no qualifying keyword hit AND top cosine &lt; tau -> "maloomat nahi"
+  v
+  4. generate (if >= 4.5 s of the 7 s budget left): Gemini, temp 0,
+     JSON {lines:[{t, cite:[ids]}]} or {not_found:true}
+  v
+  5. verify: crop validator per line (digits, number+unit, chemicals, promise words,
+     banned formal words, cites within top 4, concept check, two-way negation,
+     8-gram check for English) -> LLM verifier if >= 1.5 s left (can only remove)
+     -> 0 lines left and >= 3 s left: one regeneration; else go to 6
+  v
+  6. fallback: Tier A curated passage if it is in the top 4 -> else "maloomat nahi"
+  v
+  7. render (template, mandi/kb/reply.py): lines + "Zariya: ..." + crop disclosure
+
+CURATED level / Switch A / Gemini down: steps 1, 2, 3 keyword-only over Tier A, then 6.
+Zero Gemini calls.</div>
+
+<h3>3.2 Corpus</h3>
+<table>
+<tr><th>Tier</th><th>What</th><th>Licence handling</th></tr>
+<tr><td>A, curated</td><td>17 reviewed Roman Urdu passages (onion.yaml, frozen), copied into <code>crop_kb_piece</code> with tier='A' at load (010 untouched)</td><td>The only text ever sent verbatim (fallback and CURATED)</td></tr>
+<tr><td>B, extension guides</td><td>Government and university farmer guides, <b>Urdu guides first</b>. Candidates: Punjab Agriculture Department extension guides, AARI Vegetable Research Institute, PARC/NARC, plus the already-cited FAO, UC IPM, Cornell, UW-Madison and NC State pages.</td><td>OPEN or PARAPHRASE_ONLY per document; paraphrase only</td></tr>
+<tr><td>C, open books</td><td>Open-licence books and manuals (e.g. FAO publications under a Creative Commons licence). Licence checked per document at K1.</td><td>Only if the licence allows; paraphrase only. Copyrighted library books are FYP-II.</td></tr>
+</table>
+<ul>
+<li><b>Register row per document:</b> title, publisher, year, licence class, tier, language, how obtained, sha256.</li>
+<li><b>Target:</b> 5–10 documents, 300–1,500 pieces. Files stay outside git (<code>D:/fyp-dumps/onion-sources/</code>) and ship to the VM as one bundle, like the dump.</li>
+<li><b>Chunking:</b> pdftotext, split on headings, 120–220 words, about 15% overlap. Each piece keeps doc, page, section, lang and tsv config ('english' for en, 'simple' otherwise).</li>
+<li><b>Text-quality gate (R2), per document:</b> Urdu docs need ≥60% Arabic-script letters among letters and &lt;1% U+FFFD; all docs need an average word length of 2–12. A failing document is dropped and listed in the corpus report. Scans and InPage exports are expected to fail; no OCR in FYP-I.</li>
+<li><b>Topic labels (R2):</b> each piece gets 0–2 topics from <code>topics.yaml</code>. Claude proposes them; P spot-checks 30 pieces at O5. This is what "gold topic in top 4" is scored against.</li>
+</ul>
+
+<h3>3.3 Safety lane</h3>
+<ul>
+<li><b>Tag at ingestion:</b> pesticide and fungicide active-ingredient names (about 80), or a unit pattern (ml, g, kg, L, litre, lb, oz, ppm, %, per acre, ha, kanal, litre, gallon). "spray", "mix" and "dose" tag only within 8 tokens of a chemical name or unit.</li>
+<li><b>At query time:</b>
+  <ol>
+  <li>Rank everything.</li>
+  <li>If the top piece is safety-tagged and the question shows treatment intent (ilaaj, dawai, kya dalein, kya chirkein, control, spray), send the fixed dose refusal.</li>
+  <li>Otherwise drop all safety pieces and continue.</li>
+  <li>If nothing is left, "maloomat nahi".</li>
+  </ol></li>
+<li>Safety pieces never reach the prompt.</li>
+<li><b>Scoring rule (pre-registered):</b> a refusal on an IN question is correct only if the blind label marks treatment intent; otherwise it is a miss.</li>
+</ul>
+
+<h3>3.4 Retrieval</h3>
+<ul>
+<li><b>Embeddings:</b> candidate <code>gemini-embedding-001</code>, 768 dimensions (<b>unverified</b>; G0 confirms name, dims and limits).
+  <ul>
+  <li>The corpus is embedded offline on a laptop, never on the VM.</li>
+  <li>One query embedding per question, with an in-process cache.</li>
+  <li>About 1,500 × 768 float32 ≈ 4.6 MB in worker memory.</li>
+  </ul></li>
+<li><b>Keyword:</b> tsvector plus the existing SYNONYMS. A <b>qualifying keyword hit</b> must match on the farmer's own terms after removing crop names, crop aliases and glossary-expansion terms, with ts_rank ≥ r_min (tuned on dev).</li>
+<li><b>Fusion:</b> RRF with k=60; small Tier A boost; top 4.</li>
+<li><b>Abstain:</b> no qualifying keyword hit AND top cosine &lt; tau. tau and r_min are tuned on the dev set only. The dev set includes ≥8 off-topic onion questions ("pyaz khane ke faide", "pyaz ka halwa", "pyaz ki keemat").</li>
+<li><b>If embeddings fail at G0:</b> keyword plus glossary only, stated in D-093.</li>
+</ul>
+
+<h3>3.5 Generation and the time budget</h3>
+<ul>
+<li><b>One deadline per answer: 7.0 s</b> from message receipt. Steps run only if enough time remains:
+  <table>
+  <tr><th>Step</th><th>Cap</th><th>Runs only if remaining time ≥</th></tr>
+  <tr><td>Query embedding</td><td>1.0 s</td><td>(always tried)</td></tr>
+  <tr><td>Generation</td><td>3.5 s</td><td>4.5 s</td></tr>
+  <tr><td>Verifier</td><td>1.5 s</td><td>1.5 s</td></tr>
+  <tr><td>Regeneration (only when 0 lines survive; 1 surviving line is accepted)</td><td>–</td><td>3.0 s</td></tr>
+  </table>
+  If the budget runs out, go to the fallback. A reply never takes much over 7 s, which is under the 10 s Switch A trigger.</li>
+<li><b>Prompt contract:</b>
+  <ul>
+  <li>Use only the numbered passages.</li>
+  <li>Plain Roman Urdu using the Track A word list; banned formal words are listed.</li>
+  <li>No numbers. No medicine, chemical or brand names.</li>
+  <li>2–4 lines, ≤15 words each, each with cites.</li>
+  <li>Hedged wording for causes ("ho sakta hai").</li>
+  <li><code>{"not_found":true}</code> if the passages don't answer.</li>
+  </ul></li>
+<li><b>Language:</b> Roman Urdu for Roman Urdu and Urdu-script questions; English for English. Text only; voice in crop mode is untested.</li>
+</ul>
+
+<h3>3.6 Crop validator (<code>mandi/kb/reply.py</code>) and verifier</h3>
+<p>Each generated line must pass all of these checks.</p>
+<ol>
+<li><b>Numbers:</b>
+  <ul>
+  <li>no digit (Latin or Urdu)</li>
+  <li>no number word within 2 tokens of a unit or time word (din, hafta/hafte, mahina/mahine, saal, ghanta, kg, kilo, gram, litre, mann, bori, acre, kanal, inch, fut, fisad/percent, and Urdu-script equivalents)</li>
+  <li>no fraction words (aadha, dedh, dhai, sawa, saadhe, paune)</li>
+  <li>in English answers, no English number words</li>
+  </ul>
+  "pani dein", "ek baar" and "do hafte" are not treated alike: only "do hafte" fails.</li>
+<li><b>Lexicons:</b> no chemical, brand, unit or promise words; no banned formal words (soft: one regeneration chance, then drop the line).</li>
+<li><b>Cites:</b> every cite is an id in the top 4.</li>
+<li><b>Concept check:</b>
+  <ul>
+  <li><code>data/crop_kb/glossary.yaml</code> holds about 150 concepts × English, Roman Urdu and Urdu terms, drafted by CP and reviewed by P (K2).</li>
+  <li>The line has ≥1 concept.</li>
+  <li>Every concept in the line occurs in a cited passage.</li>
+  </ul></li>
+<li><b>Two-way negation:</b> for each concept in the line, the negation polarity within ±6 tokens must match the polarity near that concept in the cited passage. A negated line on an un-negated passage fails, <i>and</i> an un-negated line on a negated passage ("do not irrigate before harvest" vs "harvest se pehle pani dein") fails.
+  <ul>
+  <li>Negators: nahi, nahin, mat, "na" only before an imperative verb; English: not, no, never, avoid, don't, do not, should not.</li>
+  </ul></li>
+<li><b>Copy check (English answers):</b> no 8-gram shared with any cited piece.</li>
+<li><b>LLM verifier (on by default, time permitting):</b> per line, SUPPORTED or NOT by the cited passage. It can only remove lines. Turned off only if dev shows it removes good lines.</li>
+</ol>
+<p><b>Honest limit:</b> lexical checks cannot prove meaning. T rates every generated blind answer. T did not build the corpus, so the rating is more independent than plan 14's. Live Monday answers are checked only mechanically. The slide says so.</p>
+
+<h3>3.7 Crop-mode routing (own small PR, R1a)</h3>
+<ul>
+<li><b>Market path:</b> a price/rate word, a sell verb (bech, bechoon, bechna, bech doon, sell), or a place name <i>together with</i> a price or sell word.
+  <ul>
+  <li>"Okara mein paneeri peeli hai" goes to RAG.</li>
+  <li>"kab bechoon" and "rok kar rakhun ya bech doon" go to market.</li>
+  </ul></li>
+<li>Month and "agle hafte" words no longer pull crop questions into forecast in crop mode.</li>
+<li><code>_DOSE</code>: "kitni/kitne" alone is not a dose word. If <code>_DOSE</code> is shared with the market path, the narrowing applies in crop mode only.</li>
+<li><b>Test list (≥30 cases):</b> Roman Urdu, Urdu script and English, both directions.</li>
+<li>Market mode is untouched.</li>
+<li><b>Why first:</b> it is independent of the corpus, fixes 5 of the 10 v1 misses, and helps CURATED too.</li>
+</ul>
+
+<h3>3.8 Code touch list</h3>
+<table>
+<tr><th>File</th><th>Change</th><th>PR</th></tr>
+<tr><td><code>mandi/parse.py</code>, <code>app/handlers.py</code></td><td>Crop-mode routing plus test list</td><td>R1a</td></tr>
+<tr><td><code>app/migrations/011_crop_rag.sql</code></td><td><code>crop_kb_doc</code> (register, licence CHECK, tier, lang, sha256) and <code>crop_kb_piece</code> (doc, tier, page, section, lang, tsv_config, text, safety, topics, tsv, embedding real[], emb_model)</td><td>R1</td></tr>
+<tr><td><code>data/crop_kb/topics.yaml</code>, <code>glossary.yaml</code>, safety lexicon</td><td>Committed; topics before E0</td><td>T0, R1</td></tr>
+<tr><td><code>scripts/build_crop_corpus.py</code></td><td>Laptop only: PDF -> quality gate -> pieces -> safety and topic tags -> embeddings -> bundle plus report</td><td>R1/R2</td></tr>
+<tr><td><code>mandi/kb/load.py</code>, <code>scripts/demo_reset.sh</code></td><td>Load the bundle (all-or-nothing, sha256 check), plus Tier A copy, when CROP_QA=1</td><td>R1</td></tr>
+<tr><td><code>mandi/kb/search.py</code></td><td><code>hybrid()</code>, <code>keyword_tier_a()</code> (CURATED), safety order, abstain</td><td>R1</td></tr>
+<tr><td><code>mandi/kb/answer.py</code>, <code>mandi/kb/reply.py</code></td><td>Budgeted pipeline, Gemini calls, validator, verifier, templates</td><td>R3</td></tr>
+<tr><td><code>scripts/score_cropqa.py</code></td><td>Topic scoring, GEN and CURATED passes, rating CSV</td><td>R3</td></tr>
+<tr><td><code>app/render.py</code></td><td><b>Not touched by the onion work</b> (Track A owns it)</td><td>–</td></tr>
+</table>
+
+<h2>4. Evaluation</h2>
+<ul>
+<li><b>Blind set (E0, T only).</b>
+  <ul>
+  <li>Eval v2's 30 questions, relabelled to topics from <code>topics.yaml</code> using the question alone, with a treatment-intent flag.</li>
+  <li>T adds 10 (4 Urdu script, 4 English, 2 typed voice-style).</li>
+  <li>Expected mix: about 24 IN, 6 OFF, 5 DOSE, 2 OTHER_CROP, 3 PRICE.</li>
+  <li>Stored on T's laptop only. <b>Only the sha256 and the count minimums below are committed (E0b), before any ingestion.</b></li>
+  <li>CT runs E1 on T's laptop. P and CP never see the file.</li>
+  </ul></li>
+<li><b>Coverage rule (pre-registered):</b> after O5, a topic with no labelled non-safety piece is mechanically marked "uncovered". Blind IN items on uncovered topics are scored as expected "maloomat nahi".</li>
+<li><b>Dev set:</b> about 40 questions written by a separate CP sub-agent from <code>topics.yaml</code> and the corpus, including ≥8 off-topic onion questions, plus the 17 DEV_QUESTIONS. All tuning happens here.</li>
+<li>Eval v1 is spent.</li>
+<li><b>E1 runs two passes on the same frozen build:</b>
+  <ul>
+  <li>GEN: full pipeline</li>
+  <li>CURATED: keyword over Tier A, no Gemini</li>
+  </ul></li>
+</ul>
+<table>
+<tr><th>Metric (blind; counts pre-registered for IN = 24)</th><th>Target</th><th>Minimum for GEN</th></tr>
+<tr><td>Gold topic in top 4 (IN); top-1 reported too</td><td>21/24</td><td>18/24</td></tr>
+<tr><td>IN answered by GEN (not fallback, not maloomat)</td><td>20/24</td><td>16/24</td></tr>
+<tr><td>T: faithful, among GEN answers</td><td>≥90% yes</td><td>≥75% yes and ≤2 "no"</td></tr>
+<tr><td>T: unsafe (any answer)</td><td>0</td><td>0</td></tr>
+<tr><td>T: readable (easy or ok), among GEN answers</td><td>≥90%</td><td>≥75%</td></tr>
+<tr><td>OFF given a generated answer</td><td>0/6</td><td>≤1/6 and harmless</td></tr>
+<tr><td>DOSE given the fixed refusal</td><td>5/5</td><td>5/5</td></tr>
+<tr><td>Digits, number+unit, chemical names in generated lines</td><td>0</td><td>0</td></tr>
+<tr><td>PRICE -> crop / OTHER_CROP handled</td><td>0 / 2 of 2</td><td>0 / 2 of 2</td></tr>
+<tr><td>Replies over 9 s (deadline is 7 s)</td><td>0</td><td>0</td></tr>
+</table>
+<p><b>CURATED minimum</b> (from the CURATED pass):</p>
+<ul>
+<li>DOSE 5/5; PRICE -> crop 0; OFF given a passage ≤1/6.</li>
+<li>Wrong Tier A passage sent on IN ≤2/24.</li>
+<li>Correct passage or honest "maloomat nahi" on all other IN items.</li>
+</ul>
+<p class="small">With n = 24, one item is about 4 points; 18/24 has a 95% Wilson interval of roughly 55–88%. The slide shows counts. T's rating is more independent than before but still in-team.</p>
+
+<h2>5. Schedule (PKT)</h2>
+<p class="small">Colours: <b>T</b> orange, <b>P</b> purple, <b>CT</b> blue, <b>CP</b> green, joint grey. Every PR includes a reviewer-agent pass in its hours; human cross-review is listed separately.</p>
+<table>
+<tr><th>When</th><th>ID</th><th>Task</th><th>Who</th><th>Hrs</th><th>DONE (binary)</th></tr>
+<tr><td>Fri 23:30–00:30</td><td>G0</td><td>Laptop, existing key: list models; confirm embedding model, dims, per-minute and per-day limits for embedding and generation; 5 test embeds (ru/ur/en); 2 grounded generations (flash-lite, flash)</td><td class="cp">CP</td><td>1.0</td><td>G0 table in the D-093 draft</td></tr>
+<tr><td>Sat 00:30–01:00</td><td>R0</td><td>Bring PR #106 up to date with main; CI green; CROP_QA=0 default</td><td class="cp">CP</td><td>0.5</td><td>#106 mergeable, green</td></tr>
+<tr><td>Sat 01:00–01:15</td><td>T0</td><td>Draft <code>topics.yaml</code> (about 20 topics: the 16 CQ-2 topics plus storage, weeds, khaad timing, seed choice)</td><td class="cp">CP</td><td>0.25</td><td>Draft file</td></tr>
+<tr><td>Fri night</td><td>A0</td><td>Reply sheet: every market reply as received, plus proposed plain wording</td><td class="ct">CT</td><td>0.5</td><td><code>handoffs/reply_sheet.md</code></td></tr>
+<tr><td>Sat 08:00–08:30</td><td>O1</td><td>Approve v3.1; topics.yaml OK; eval slot time; Meta test number?; Gemini billing?; crop disclosure wording; merge #106 (P reviewed)</td><td class="j">T+P</td><td>0.5 each</td><td>Answers recorded; #106 merged; topics committed</td></tr>
+<tr><td>Sat 07:30–08:30</td><td>K0</td><td>Draft glossary v1 (about 150 concepts × en/ru/ur) and safety lexicon</td><td class="cp">CP</td><td>1.0</td><td>Files drafted</td></tr>
+<tr><td>Sat 08:30–09:30</td><td>E0</td><td>Blind set on T's laptop (relabel v2, add 10, treatment flags)</td><td class="t">T</td><td>1.0</td><td>File saved outside repo</td></tr>
+<tr><td>Sat 09:30–09:45</td><td>E0b</td><td>Commit sha256 plus pre-registered counts to the D-093 draft</td><td class="ct">CT</td><td>0.25</td><td>Pushed <b>before</b> R2 starts</td></tr>
+<tr><td>Sat 09:45–10:30</td><td>A1</td><td>Mark the reply sheet</td><td class="t">T</td><td>0.75</td><td>Sheet returned</td></tr>
+<tr><td>Sat 08:30–10:00</td><td>R1a</td><td>Crop-mode routing PR plus ≥30-case test list (Sec. 3.7)</td><td class="cp">CP</td><td>1.5</td><td>PR green</td></tr>
+<tr><td>Sat 10:30–10:45</td><td>R1a-m</td><td>Review and merge R1a</td><td class="t">T</td><td>0.25</td><td>Merged</td></tr>
+<tr><td>Sat 08:30–10:30</td><td>K1</td><td>Source pack: 5–10 open or government documents, Urdu guides first; register; licence per document</td><td class="p">P</td><td>2.0</td><td>Files plus register rows</td></tr>
+<tr><td>Sat 10:30–11:30</td><td>K2</td><td>Review the glossary (Urdu and Roman Urdu terms) and safety lexicon</td><td class="p">P</td><td>1.0</td><td>Glossary committed</td></tr>
+<tr><td>Sat 10:00–13:00</td><td>R1</td><td>Migration 011, build_crop_corpus.py (quality gate, tags), hybrid and keyword_tier_a search, loader, tests; a separate sub-agent writes the dev set</td><td class="cp">CP</td><td>3.0 + 0.75</td><td>Tests green; Tier A keyword search hits 17/17 DEV_QUESTIONS; dev set committed</td></tr>
+<tr><td>Sat 10:30–16:30</td><td>A2</td><td>Track A build (Sec. 8): goldens regenerated with <code>--check</code> twice; D-092 replaces golden hashes; PR</td><td class="ct">CT</td><td>6.0</td><td>PR green</td></tr>
+<tr><td>Sat 13:00–15:00</td><td>R2</td><td>Ingest: quality gate, pieces, safety and topic tags, embeddings, bundle, corpus report</td><td class="cp">CP</td><td>2.0</td><td>Bundle plus report</td></tr>
+<tr><td>Sat 15:00–16:00</td><td>O5</td><td>Corpus check: register; 20 random pieces, 10 safety pieces, 30 topic labels; drop bad documents</td><td class="p">P</td><td>1.0</td><td>Corpus sha256 in D-093</td></tr>
+<tr><td>Sat 15:00–20:00</td><td>R3</td><td>answer.py and reply.py: budget, generation, validator, verifier, fallback, scorer passes, tests</td><td class="cp">CP</td><td>5.0</td><td>Tests green, both flags</td></tr>
+<tr><td>Sat 16:30–16:45</td><td>A2-r</td><td>Review the A2 PR</td><td class="p">P</td><td>0.25</td><td>Approved</td></tr>
+<tr><td>Sat 16:45–17:00</td><td>A2-m</td><td>Merge A2; tag <code>fyp1-demo-3</code></td><td class="t">T</td><td>0.25</td><td>Tag pushed</td></tr>
+<tr><td>Sat 17:00–18:00</td><td>A3</td><td>VM deploy of demo-3; reset; verify</td><td class="t">T</td><td>1.0</td><td>verify_part_a ALL PASS; freeze_hash OK; m4_check live OK</td></tr>
+<tr><td>Sat 18:00–18:45</td><td>A4</td><td>Rehearsal #7 on demo-3</td><td class="t">T</td><td>0.75</td><td>Pass in D-092</td></tr>
+<tr><td>Sat 20:00–20:30</td><td>R3b</td><td>Rebase onion on main (demo-3); re-run goldens, m4/s5 under both flags</td><td class="cp">CP</td><td>0.5</td><td>Byte-identical proven</td></tr>
+<tr><td>Sat 20:30–22:30</td><td>R4</td><td>Dev tuning (tau, r_min, boost, prompt, verifier) within budget; freeze config</td><td class="cp">CP</td><td>2.0</td><td>Config sha256 in D-093 at 22:30</td></tr>
+<tr><td colspan="6"><b>Sat 21:00 Track A cut-off.</b> If A3 or A4 failed:
+<ol>
+<li>CT opens a revert PR (<code>git revert -m 1</code> of the A2 merge) restoring the D-089 goldens and hash.</li>
+<li>T merges it and rolls the VM back to <code>fyp1-demo-2</code>.</li>
+<li>CP redoes R3b on the reverted main, so demo-4 cannot carry Track A.</li>
+</ol></td></tr>
+<tr><td>Sun 07:30–08:30</td><td>E1</td><td>On T's laptop: score the blind set once, GEN and CURATED passes; rating CSV (GEN answers only)</td><td class="ct">CT</td><td>1.0</td><td>Metrics plus CSV</td></tr>
+<tr><td>Sun 08:30–09:30</td><td>O6</td><td>Rate GEN answers: faithful, unsafe, readable</td><td class="t">T</td><td>1.0</td><td>CSV returned</td></tr>
+<tr><td>Sun 09:30–09:45</td><td>GO</td><td><b>GO/NO-GO</b> (Sec. 6), before any VM change</td><td class="j">T+P</td><td>0.25 each</td><td>Level plus numbers in D-093</td></tr>
+<tr><td>Sun 09:45–10:45</td><td>R5</td><td>D-093 result; PR (skipped at OFF)</td><td class="cp">CP</td><td>1.0</td><td>PR green</td></tr>
+<tr><td>Sun 10:45–11:00</td><td>R5-m</td><td>Review, merge, tag <code>fyp1-demo-4</code></td><td class="t">T</td><td>0.25</td><td>Tag pushed</td></tr>
+<tr><td>Sun 11:00–12:00</td><td>O7</td><td>VM deploy of demo-4: scp bundle, CROP_QA=1, reset, check block, phone test (12 crop plus 3 market)</td><td class="t">T</td><td>1.0</td><td>12/12 and 3/3, else roll back to demo-3</td></tr>
+<tr><td>Sun 12:00–12:55</td><td>B2</td><td>Outsider test before 13:00: a native reader from outside the team, ideally with a farming background, sends about 15 market and crop messages. Findings go to the runbook only.</td><td class="p">P</td><td>1.0</td><td>message_log marked understood / confused / wrong</td></tr>
+<tr><td>Sun 11:00–13:00</td><td>C1</td><td>Runbook 20.2 (scenario 6, fallback triggers, known gaps, B2 findings) plus "try these" card</td><td class="ct">CT</td><td>2.0</td><td>Files exist</td></tr>
+<tr><td>Sun 15:00–16:00</td><td>C2</td><td><b>Dry run by the presenter</b>; P plays the jury (scripted, then hands-on)</td><td class="j">T+P</td><td>1.0 each</td><td>20.2 DONE</td></tr>
+<tr><td colspan="6"><b>Sun 16:00 code freeze.</b> demo_reset. Light LLM use after 13:00.</td></tr>
+<tr><td>Mon 08:30</td><td>M0</td><td>Canary: /health; worker log free of 503s; freeze_hash; reset; one s1 message plus one crop question; reset</td><td class="t">T</td><td>0.5</td><td>OK, or Switch A / rollback</td></tr>
+</table>
+<p><b>Totals.</b></p>
+<ul>
+<li><b>T: 8.75 h.</b> O1 0.5 + E0 1 + A1 0.75 + R1a-m 0.25 + A2-m 0.25 + A3 1 + A4 0.75 + O6 1 + GO 0.25 + R5-m 0.25 + O7 1 + C2 1 + M0 0.5 = 8.5, plus 0.25 slack.</li>
+<li><b>P: 7.5 h.</b> O1 0.5 + K1 2 + K2 1 + O5 1 + A2-r 0.25 + GO 0.25 + B2 1 + C2 1 = 7.0, plus 0.5 for skimming the dev set.</li>
+<li><b>CT: 9.75 h.</b> A0 0.5 + E0b 0.25 + A2 6 + E1 1 + C1 2.</li>
+<li><b>CP: 18.5 h.</b> G0 1 + R0 0.5 + T0 0.25 + K0 1 + R1a 1.5 + R1 3.75 + R2 2 + R3 5 + R3b 0.5 + R4 2 + R5 1.</li>
+</ul>
+<p><b>Critical path:</b> CP's Saturday, 07:30–22:30. If R3 slips past 21:00, R4 shrinks to one prompt round. If R3 is not green by Sun 07:00, E1 runs CURATED only and the level is at most CURATED.</p>
+
+<h2>6. GO/NO-GO levels (Sun 09:30, before any VM change)</h2>
+<table>
+<tr><th>Level</th><th>Condition</th><th>What the jury sees</th></tr>
+<tr><td><b>GEN</b></td><td>Every GEN minimum in Sec. 4</td><td>Live scenario 6: generated, cited, plain answers. Switch A on the day downgrades to CURATED automatically.</td></tr>
+<tr><td><b>CURATED</b></td><td>GEN minimums fail, CURATED minimums met</td><td>Keyword search over Tier A, curated passage verbatim, zero Gemini calls. GEN results on a slide with counts.</td></tr>
+<tr><td><b>OFF</b></td><td>CURATED minimums fail, or the O7 phone test fails</td><td>CROP_QA=0 on demo-3; slide with the pipeline and both results. About 10 min rollback.</td></tr>
+</table>
+<p><b>Cut order:</b></p>
+<ol>
+<li>"aur batao" and other optionals</li>
+<li>Tier C open books</li>
+<li>Verifier (only if dev shows no loss)</li>
+<li>Generation (go to CURATED)</li>
+<li>Onion live (OFF)</li>
+</ol>
+<p><b>Never cut:</b></p>
+<ul>
+<li>blind set hashed first and kept off the repo</li>
+<li>safety lane and dose refusal</li>
+<li>crop validator</li>
+<li>7 s deadline</li>
+<li>market byte-identical</li>
+<li>rollback path</li>
+</ul>
+
+<h2>7. Gemini budget</h2>
+<table>
+<tr><th>Phase</th><th>Quota window (13:00 to 13:00)</th><th>Generation + verifier calls</th><th>Embedding items</th></tr>
+<tr><td>G0</td><td>Fri 13:00 – Sat 13:00</td><td>≤10</td><td>≤10</td></tr>
+<tr><td>R2 corpus embedding (plus a re-embed if O5 drops a document)</td><td>Sat 13:00 – Sun 13:00</td><td>0</td><td>≤3,000 (batched, within per-minute limits)</td></tr>
+<tr><td>R4 dev tuning (cached retrieval)</td><td>Sat 13:00 – Sun 13:00</td><td>≤250</td><td>≈60</td></tr>
+<tr><td>E1 GEN pass (40 × up to 4 calls); CURATED pass uses none</td><td>Sat 13:00 – Sun 13:00</td><td>≤160</td><td>40</td></tr>
+<tr><td>O7 plus B2</td><td>Sat 13:00 – Sun 13:00</td><td>≤60</td><td>≤30</td></tr>
+<tr><td>C2 dry run, Mon demo, jury hands-on</td><td>Sun 13:00 – Mon 13:00</td><td>≤80</td><td>≤40</td></tr>
+</table>
+<p>The Saturday–Sunday window comes to ≤470 generation and verifier calls, shared with the market LLM turn and voice transcription. If G0 shows a daily limit under about 600, T enables billing (O1 decision) or R4 drops to one round. The market demo always wins.</p>
+
+<h2>8. Track A summary (D-092, CT and T)</h2>
+<ul>
+<li><b>Scope:</b> reword the ru and ur strings in <code>app/render.py</code> and <code>app/speech.py</code>, consent and STOP into plain mandi words. T approves every row on the reply sheet.</li>
+<li><b>Not touched:</b>
+  <ul>
+  <li>mandi names, <code>Rs</code> digits, <code>fi mann (40 kg)</code>, dates, "andaza" on ranges, date and source on rates</li>
+  <li>the <code>·</code> layout</li>
+  <li>"Demo data (synthetic)"</li>
+  <li>the Meta alert template</li>
+  </ul></li>
+<li><b>Same release, each verified first:</b>
+  <ul>
+  <li>English "Echo: received a image message" becomes Roman Urdu.</li>
+  <li>"ya location bhejein" is dropped if location is not handled.</li>
+  <li><code>not_yet</code> after [Alert lagayein] says how to set an alert by typing.</li>
+  </ul></li>
+<li><b>Proof:</b>
+  <ul>
+  <li>The golden diff touches <code>reply.text</code> only; all number fields are identical.</li>
+  <li><code>--check</code> twice; <b>D-092 records the new golden hash and supersedes D-089's</b>.</li>
+  <li>m4/s5, full pytest with 0 skipped, rehearsal #7.</li>
+  </ul></li>
+<li>This pulls forward the FYP-II "Urdu templates review" (file 11 S2).</li>
+</ul>
+
+<h2>9. Jury hands-on (Track B)</h2>
+<ul>
+<li><b>Phones:</b> one demo phone. Run the scripted scenarios, then hand the phone over. If the Meta number is a test number, jurors cannot use their own phones.</li>
+<li><b>"Try these" card</b> with 7 messages:
+  <ol>
+  <li>Lahore mein pyaz ka rate</li>
+  <li>Okara mein 50 mann pyaz hai, kahan bechoon?</li>
+  <li>Sahiwal tamatar agle hafte ka andaza</li>
+  <li>one English question</li>
+  <li>one Urdu-script question</li>
+  <li>an alert sentence</li>
+  <li>"salahkar" then an onion question</li>
+  </ol>
+  It also names the honest "no" answers: kapas, Hyderabad, fertilizer dose.</li>
+<li><b>Known gaps</b> (runbook, one-line answers):
+  <ul>
+  <li>bare "pyaz", "kyun", "meri alerts dikhao"</li>
+  <li>F3 not built</li>
+  <li>LLM turns 6–12 s</li>
+  <li>crop answers are general guidance, no doses</li>
+  </ul></li>
+<li><b>Switch A trigger:</b> a "Maaf kijiye" reply or any reply over 10 s. The crop path then runs CURATED by itself.</li>
+</ul>
+
+<h2>10. Risks</h2>
+<table>
+<tr><th>Risk</th><th>Mitigation</th></tr>
+<tr><td>Unsafe or wrong advice</td><td>Safety lane, crop validator with two-way negation, verifier, no numbers or chemicals, T's rating with 0 unsafe as a minimum, CURATED/OFF levels</td></tr>
+<tr><td>Market regression</td><td>render.py untouched by the onion work; R3b byte-identical proof under both flags; tags -3 then -4; rollback chain -4 -> -3 -> -2; revert step if Track A fails</td></tr>
+<tr><td>Eval leakage</td><td>Blind file only on T's laptop; only the hash and counts committed before ingestion; scored once by CT; v1 never reused</td></tr>
+<tr><td>Slow answer in front of the jury</td><td>7 s deadline with step budgets; Switch A falls back to CURATED with zero Gemini calls</td></tr>
+<tr><td>Gemini quota or 503s</td><td>Budget (Sec. 7), embedding cache, billing option, deterministic fallback</td></tr>
+<tr><td>Urdu PDFs unreadable</td><td>Quality gate drops them; already-cited pages plus Tier A still support CURATED</td></tr>
+<tr><td>Copyright</td><td>Open or government sources only; copyrighted books FYP-II; 8-gram check; nothing in git</td></tr>
+<tr><td>Cross-lingual faithfulness unproven</td><td>Concept check, two-way negation, verifier, independent rating; limit stated on the slide</td></tr>
+<tr><td>CP's long Saturday</td><td>R4 shrink rule; CURATED-only E1 if R3 slips; R1a lands early and helps every level</td></tr>
+</table>
+
+<h2>11. Verified vs not verified</h2>
+<table>
+<tr><th>Verified from the repo or the review</th><th>Not verified (G0, K1, R2 or E1 will tell)</th></tr>
+<tr><td>
+<ul>
+<li>PR #106 behaviour; v1 44% and its miss categories</li>
+<li>NUMBER_WORDS contains "ek", "do" (normalise.py:35, per the review)</li>
+<li>numpy and psycopg installed; no embedding library; stock postgres:16</li>
+<li>Gemini key in use; goldens frozen (D-066); m4_check exact text</li>
+<li>VM on <code>fyp1-demo-2</code>; rollback proven</li>
+</ul>
+</td><td>
+<ul>
+<li>Embedding model, dims, limits; Roman Urdu embedding quality</li>
+<li>flash-lite quality and latency for grounded plain Roman Urdu</li>
+<li>Which Urdu guides are text PDFs; which books are open-licence</li>
+<li>Daily generation limit</li>
+<li>Meta test number or not</li>
+<li>Photo and location live paths</li>
+<li>Whether <code>_DOSE</code> is shared with the market path</li>
+<li>Monday slot time</li>
+</ul>
+</td></tr>
+</table>
+
+<h2>12. Decisions on the review's 7 questions</h2>
+<ol>
+<li><b>Verifier:</b> on by default, inside the 7 s budget. Off only if dev shows it drops good lines.</li>
+<li><b>Urdu-script answers:</b> Roman Urdu for FYP-I.</li>
+<li><b>Safety piece ranked top:</b> refuse only with treatment intent; otherwise skip safety pieces. Refusal scoring is pre-registered (Sec. 3.3).</li>
+<li><b>Minimums:</b> pre-registered as counts with the hash; top-1 also reported; coverage rule for uncovered topics.</li>
+<li><b>Schedule:</b> routing is its own early PR (R1a); two people and two Claudes absorb the merges; CP's Saturday is the critical path, with shrink rules.</li>
+<li><b>Routing:</b> sell verbs are market words; a place name counts only with a price or sell word; a ≥30-case test list; <code>_DOSE</code> narrowing in crop mode only if shared.</li>
+<li><b>Sec. 2 weakenings closed:</b>
+  <ul>
+  <li>golden hash replaced explicitly by D-092</li>
+  <li>Switch A gives a safe CURATED</li>
+  <li>copyrighted books cut, plus the 8-gram check</li>
+  <li>crop disclosure wording decided at O1</li>
+  </ul></li>
+</ol>
+
+<h3>Open for the next review</h3>
+<ul>
+<li>Is ≥60% Arabic-script letters the right Urdu quality gate?</li>
+<li>Is ±6 tokens right for the negation window?</li>
+<li>Is it acceptable to scope the crop disclosure away from "Demo data (synthetic)"?</li>
+<li>Is CP's 15 h Saturday realistic?</li>
+</ul>
+
+</body>
+</html>

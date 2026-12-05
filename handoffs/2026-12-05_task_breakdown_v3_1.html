@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task breakdown v3.1</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm 12mm; }
+  body { font-family: Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1b1b1b; }
+  h1 { font-size: 17pt; margin: 0 0 4px; color: #1f4d2b; }
+  h2 { font-size: 12.5pt; margin: 16px 0 5px; color: #fff; background: #1f4d2b; padding: 4px 8px; page-break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 10px 0 3px; color: #1f4d2b; page-break-after: avoid; }
+  p, li { margin: 2px 0; }
+  ul { margin: 3px 0 3px 18px; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; font-size: 8.9pt; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid #b9c4bb; padding: 3px 5px; vertical-align: top; text-align: left; }
+  th { background: #e6efe7; }
+  tr.main td { background: #f4f8f4; font-weight: bold; }
+  td.id { white-space: nowrap; font-family: Consolas, monospace; }
+  code { font-family: Consolas, monospace; font-size: 8.5pt; background: #f2f2f2; padding: 0 2px; }
+  .meta { color: #555; font-size: 9pt; margin-bottom: 8px; }
+  .crit { color: #a10000; font-weight: bold; } .par { color: #00579a; font-weight: bold; } .opt { color: #666; font-weight: bold; }
+  .who-T { background: #fff3e0; } .who-P { background: #f3e8ff; } .who-CT { background: #eef4ff; } .who-CP { background: #e8f7f3; } .who-J { background: #f0f0f0; }
+  .rule { border: 1.5px solid #9a5b00; background: #fff7ea; padding: 5px 8px; margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<h1>Task breakdown, plan v3.1 (Fri 4 Dec night to Mon 7 Dec 2026)</h1>
+<div class="meta">Companion to <code>2026-12-05_revised_plan_onion_rag_v3_1.pdf</code>. That PDF explains <i>why</i> and <i>how</i>; this one says <i>who does what, in what order, and when it counts as done</i>, in the same style as file 11.<br>
+Decision IDs: D-092 = simple Urdu (tag <code>fyp1-demo-3</code>), D-093 = onion RAG v3 (tag <code>fyp1-demo-4</code>).</div>
+
+<table>
+<tr><th>Code</th><th>Who</th><th>Code</th><th>Who</th></tr>
+<tr><td class="who-T">T</td><td>Owner and presenter: Track A, VM, blind set, ratings, merges</td><td class="who-CT">CT</td><td>T's Claude session (executors on their own worktree and branch)</td></tr>
+<tr><td class="who-P">P</td><td>Partner: onion sources, glossary, corpus check, outsider test</td><td class="who-CP">CP</td><td>P's Claude session (the onion build)</td></tr>
+<tr><td class="who-J">T+P</td><td>Joint</td><td colspan="2"><b>Tags:</b> <span class="crit">CRIT</span> = on the critical path; <span class="par">PAR</span> = runs in parallel and can slip a little; <span class="opt">OPT</span> = first to cut</td></tr>
+</table>
+
+<div class="rule"><b>Rules for every task:</b>
+<ul>
+<li><b>Order:</b> start a task only when everything in its "Depends" column is DONE. A task is DONE only when its DONE condition is literally true.</li>
+<li><b>Code:</b> fresh worktree and branch from origin/main → PR → reviewer-agent pass → review by the <i>other</i> developer → merge on green CI.</li>
+<li><b>Tests:</b> pytest with <code>TEST_DATABASE_URL</code> (mandi-test-pg :55432), 0 skipped. No Co-Authored-By or "Generated with" lines.</li>
+<li><b>Blind set:</b> lives only on T's laptop (<code>D:/fyp-dumps/blind/</code>). P and CP never see it; only its sha256 enters the repo.</li>
+<li><b>Never touch:</b> migration 010, onion.yaml, sources.yaml, eval_onion.yaml. The onion work never edits <code>app/render.py</code>.</li>
+</ul></div>
+
+<h2>Block 0: Fri 4 Dec night (CP, CT)</h2>
+<table>
+<tr><th style="width:6%">ID</th><th style="width:36%">Task</th><th style="width:5%">Who</th><th style="width:9%">Depends</th><th style="width:5%">Hrs</th><th style="width:31%">DONE when</th><th style="width:5%">Tag</th></tr>
+<tr class="main"><td class="id">G0</td><td>Gemini capability check (laptop, existing key)</td><td class="who-CP">CP</td><td>–</td><td>1.0</td><td>G0 table in the D-093 draft</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">G0.1</td><td>List the models on the key; record the generation and embedding model names (candidate <code>gemini-embedding-001</code>)</td><td class="who-CP">CP</td><td>–</td><td>0.25</td><td>Model names written down</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">G0.2</td><td>Record per-minute and per-day limits for embedding and generation on this key</td><td class="who-CP">CP</td><td>G0.1</td><td>0.25</td><td>Limits table filled (or "unknown" with how it was checked)</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">G0.3</td><td>5 test embeds (Roman Urdu, Urdu, English); compare cosine of matching pairs (paneeri / nursery) against unrelated pairs</td><td class="who-CP">CP</td><td>G0.1</td><td>0.25</td><td>Table shows matching pairs score above unrelated pairs, or a note that they don't</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">G0.4</td><td>2 grounded generations (flash-lite and flash) on 2 sample passages; time each</td><td class="who-CP">CP</td><td>G0.1</td><td>0.25</td><td>Both outputs plus latencies recorded; model picked for R3</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">R0</td><td>Make PR #106 mergeable</td><td class="who-CP">CP</td><td>–</td><td>0.5</td><td>PR #106 mergeable, CI green</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R0.1</td><td>Merge main into <code>task-cq-onion-qa</code>; resolve DECISIONS/PENDING conflicts; check CROP_QA=0 is the default</td><td class="who-CP">CP</td><td>–</td><td>0.25</td><td>No conflicts left</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R0.2</td><td>Full pytest under both flags, ruff, push</td><td class="who-CP">CP</td><td>R0.1</td><td>0.25</td><td>CI green</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">T0</td><td>Draft <code>data/crop_kb/topics.yaml</code>: about 20 topics (the 16 CQ-2 topics plus storage, weeds, khaad timing, seed choice), each with a one-line definition and one example question</td><td class="who-CP">CP</td><td>–</td><td>0.25</td><td>Draft file on the branch</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">A0</td><td>Reply sheet for Track A</td><td class="who-CT">CT</td><td>–</td><td>0.5</td><td><code>handoffs/reply_sheet.md</code> exists</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A0.1</td><td>List every ru and ur reply string (render.py, speech.py, consent, STOP, echo) plus the 7 golden reply texts, exactly as received</td><td class="who-CT">CT</td><td>–</td><td>0.25</td><td>Sheet has the "now" column filled</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A0.2</td><td>Add a "proposed plain wording" column and an empty "T decides" column</td><td class="who-CT">CT</td><td>A0.1</td><td>0.25</td><td>Every row has a proposal</td><td class="crit">CRIT</td></tr>
+</table>
+
+<h2>Block 1: Sat 5 Dec, morning (08:00–13:00)</h2>
+<table>
+<tr><th style="width:6%">ID</th><th style="width:36%">Task</th><th style="width:5%">Who</th><th style="width:9%">Depends</th><th style="width:5%">Hrs</th><th style="width:31%">DONE when</th><th style="width:5%">Tag</th></tr>
+<tr class="main"><td class="id">O1</td><td>Morning decisions (08:00–08:30)</td><td class="who-J">T+P</td><td>R0, T0</td><td>0.5 each</td><td>All answers recorded in the D-093 draft; #106 merged; topics.yaml committed</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O1.1</td><td>Approve plan v3.1 and this breakdown</td><td class="who-J">T+P</td><td>–</td><td>–</td><td>"Approved" in chat</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O1.2</td><td>Approve topics.yaml (edit if needed); commit</td><td class="who-J">T+P</td><td>T0</td><td>–</td><td>Committed</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O1.3</td><td>Decide:
+  <ul>
+  <li>Monday slot time</li>
+  <li>whether the Meta number is a test number</li>
+  <li>Gemini billing for the weekend</li>
+  <li>crop footer wording</li>
+  </ul></td><td class="who-J">T+P</td><td>G0</td><td>–</td><td>4 answers written</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O1.4</td><td>P reviews PR #106; T merges</td><td class="who-J">T+P</td><td>R0</td><td>–</td><td>#106 merged</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">K0</td><td>Glossary and safety lexicon drafts (07:30–08:30)</td><td class="who-CP">CP</td><td>T0</td><td>1.0</td><td>Both files drafted</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">K0.1</td><td><code>glossary.yaml</code>: about 150 farm concepts, each with English, Roman Urdu and Urdu-script terms (extend SYNONYMS and passage keywords)</td><td class="who-CP">CP</td><td>T0</td><td>0.75</td><td>≥150 concepts, every one with all 3 languages</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">K0.2</td><td>Safety lexicon: about 80 active ingredients, unit regex, treatment-intent words (ilaaj, dawai, kya dalein, chirkein, control, spray)</td><td class="who-CP">CP</td><td>–</td><td>0.25</td><td>File drafted, with a unit test of 10 tag and 10 no-tag examples</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">E0</td><td>Blind set (08:30–09:30), on T's laptop only</td><td class="who-T">T</td><td>O1.2</td><td>1.0</td><td>File saved in <code>D:/fyp-dumps/blind/</code></td><td class="crit">CRIT</td></tr>
+<tr><td class="id">E0.1</td><td>Relabel eval v2's 30 questions with topics from topics.yaml, using only the question; add a treatment-intent flag</td><td class="who-T">T</td><td>O1.2</td><td>0.5</td><td>30 rows labelled</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">E0.2</td><td>Write 10 new questions: 4 Urdu script, 4 English, 2 typed voice-style</td><td class="who-T">T</td><td>E0.1</td><td>0.5</td><td>40 rows: about 24 IN, 6 OFF, 5 DOSE, 2 OTHER_CROP, 3 PRICE</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">E0b</td><td>Commit only the blind set's sha256 plus the pre-registered count minimums (plan Sec. 4) to the D-093 draft</td><td class="who-CT">CT</td><td>E0</td><td>0.25</td><td>Pushed <b>before R2 starts</b>; the file itself is not in git</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">A1</td><td>T marks the reply sheet: keep, edit or accept each row ("would someone in my village get this?") (09:45–10:30)</td><td class="who-T">T</td><td>A0</td><td>0.75</td><td>Every row has a T decision</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">R1a</td><td>Crop-mode routing PR (08:30–10:00)</td><td class="who-CP">CP</td><td>O1.4</td><td>1.5</td><td>PR green</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1a.1</td><td>Write the ≥30-case routing test list first, in Roman Urdu, Urdu script and English, both directions. Includes:
+  <ul>
+  <li>"Okara mein paneeri peeli hai" → RAG</li>
+  <li>"kab bechoon" → market</li>
+  <li>"rok kar rakhun ya bech doon" → market</li>
+  <li>"October mein paneeri" → RAG</li>
+  </ul></td><td class="who-CP">CP</td><td>O1.4</td><td>0.5</td><td>Tests written and failing for the right reason</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1a.2</td><td>Crop-mode rules:
+  <ul>
+  <li>sell verbs and price words count as market words</li>
+  <li>a place name counts only with a price or sell word</li>
+  <li>horizon and month words are off in crop mode</li>
+  <li><code>_DOSE</code>: "kitni/kitne" alone is not a dose word (crop mode only, if shared)</li>
+  </ul></td><td class="who-CP">CP</td><td>R1a.1</td><td>0.75</td><td>All routing tests pass</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1a.3</td><td>Market goldens plus m4/s5 byte-identical under both flags; full pytest; reviewer pass; open PR</td><td class="who-CP">CP</td><td>R1a.2</td><td>0.25</td><td>PR open, CI green</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">R1a-m</td><td>Review and merge R1a (10:30–10:45)</td><td class="who-T">T</td><td>R1a</td><td>0.25</td><td>Merged</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">K1</td><td>Source pack (08:30–10:30, hard time-box)</td><td class="who-P">P</td><td>O1.1</td><td>2.0</td><td>5–10 files in <code>D:/fyp-dumps/onion-sources/</code> plus register rows</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">K1.1</td><td>Urdu extension guides first (Punjab Agriculture Department, AARI, PARC). Open each PDF and check the text can be selected (not a scan)</td><td class="who-P">P</td><td>–</td><td>0.75</td><td>Files saved, or "none usable" noted</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">K1.2</td><td>English extension pages plus open-licence books (e.g. FAO manuals). No copyrighted books</td><td class="who-P">P</td><td>–</td><td>0.75</td><td>Files saved</td><td class="par">PAR</td></tr>
+<tr><td class="id">K1.3</td><td>Register row per document: title, publisher, year, licence class, tier, language, how obtained, sha256</td><td class="who-P">P</td><td>K1.1, K1.2</td><td>0.5</td><td>Every file has a row with its licence checked</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">K2</td><td>P reviews the glossary and safety lexicon (10:30–11:30)</td><td class="who-P">P</td><td>K0</td><td>1.0</td><td>Both files committed</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">K2.1</td><td>Glossary: fix wrong or unnatural Roman Urdu and Urdu terms; add terms farmers actually use</td><td class="who-P">P</td><td>K0.1</td><td>0.75</td><td>Glossary marked "reviewed: P"</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">K2.2</td><td>Safety lexicon: add missing local medicine words</td><td class="who-P">P</td><td>K0.2</td><td>0.25</td><td>Lexicon marked "reviewed: P"</td><td class="par">PAR</td></tr>
+<tr class="main"><td class="id">R1</td><td>Corpus pipeline and search (10:00–13:00)</td><td class="who-CP">CP</td><td>R1a, K0</td><td>3.75</td><td>Tests green; Tier A keyword search hits 17/17 DEV_QUESTIONS; dev set committed</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1.1</td><td>Migration <code>011_crop_rag.sql</code>: <code>crop_kb_doc</code> and <code>crop_kb_piece</code> (with tier, lang, tsv_config, safety, topics, embedding real[]); migration test</td><td class="who-CP">CP</td><td>–</td><td>0.5</td><td>Migrates on a fresh DB; test green</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1.2</td><td><code>scripts/build_crop_corpus.py</code>:
+  <ul>
+  <li>pdftotext extraction</li>
+  <li>text-quality gate: Urdu ≥60% Arabic-script letters, &lt;1% U+FFFD, average word length 2–12</li>
+  <li>chunking: 120–220 words, about 15% overlap, page and section kept</li>
+  </ul></td><td class="who-CP">CP</td><td>R1.1</td><td>1.0</td><td>Unit tests for the gate (garbled sample rejected) and the chunker</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1.3</td><td>Safety tagger ("spray", "mix" and "dose" only within 8 tokens of a chemical or unit) and topic tagger (0–2 topics per piece)</td><td class="who-CP">CP</td><td>R1.2, K0</td><td>0.5</td><td>Tests: 10 tag and 10 no-tag examples pass</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1.4</td><td>Loader: bundle (all-or-nothing, sha256 check) plus Tier A copy into crop_kb_piece; <code>demo_reset.sh</code> step 8 loads it when CROP_QA=1</td><td class="who-CP">CP</td><td>R1.1</td><td>0.5</td><td>Bad sha256 refuses to load (test)</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1.5</td><td><code>hybrid()</code> (keyword plus cosine, RRF k=60, Tier A boost) and <code>keyword_tier_a()</code> (CURATED). Rank-all, then the safety rule. Abstain rule (crop names and expansion terms don't count as hits; r_min, tau)</td><td class="who-CP">CP</td><td>R1.3, R1.4</td><td>0.5</td><td>Tier A keyword search 17/17 on DEV_QUESTIONS; abstain test on 3 off-topic questions</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R1.6</td><td>A separate sub-agent writes the dev set: about 40 questions from topics.yaml, including ≥8 off-topic onion questions, Urdu script and English; it never sees the blind file</td><td class="who-CP">CP</td><td>O1.2</td><td>0.75</td><td><code>tests/crop_dev_set.yaml</code> committed</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">A2</td><td>Track A build (10:30–16:30)</td><td class="who-CT">CT</td><td>A1</td><td>6.0</td><td>PR green</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A2.1</td><td>Verify the 3 hazards on the live code path: photo or sticker gets the English "Echo"; is location handled; what <code>not_yet</code> says after a tap</td><td class="who-CT">CT</td><td>–</td><td>0.5</td><td>Each hazard confirmed or ruled out, in notes</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A2.2</td><td>Edit the ru and ur strings exactly as T decided. Fix the confirmed hazards (Roman Urdu echo, drop "ya location bhejein" if unsupported, <code>not_yet</code> says how to type an alert)</td><td class="who-CT">CT</td><td>A2.1</td><td>1.5</td><td>Every T-approved row applied; fixed tokens untouched</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A2.3</td><td>Update the ~28 text-asserting test lines</td><td class="who-CT">CT</td><td>A2.2</td><td>1.0</td><td>Those tests pass</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A2.4</td><td>Restore <code>sdemo-20261205.dump</code> on the laptop plus the distance cache; regenerate goldens (DEMO_AS_OF 2026-12-07T09:00+05:00); <code>--check</code> twice</td><td class="who-CT">CT</td><td>A2.2</td><td>1.0</td><td>Two byte-identical regenerations</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A2.5</td><td>Facts-unchanged check: the golden diff touches only <code>reply.text</code>; new freeze hash in D-092, superseding D-089's</td><td class="who-CT">CT</td><td>A2.4</td><td>0.5</td><td>Script output shows 0 number-field changes; freeze_hash verify OK</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A2.6</td><td>m4/s5 sims, full pytest 0 skipped, ruff</td><td class="who-CT">CT</td><td>A2.3, A2.5</td><td>0.75</td><td>All green</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A2.7</td><td>Reviewer pass; D-092 entry; PENDING; open PR</td><td class="who-CT">CT</td><td>A2.6</td><td>0.75</td><td>PR open, CI green</td><td class="crit">CRIT</td></tr>
+</table>
+
+<h2>Block 2: Sat 5 Dec, afternoon and evening (13:00–22:30)</h2>
+<table>
+<tr><th style="width:6%">ID</th><th style="width:36%">Task</th><th style="width:5%">Who</th><th style="width:9%">Depends</th><th style="width:5%">Hrs</th><th style="width:31%">DONE when</th><th style="width:5%">Tag</th></tr>
+<tr class="main"><td class="id">R2</td><td>Ingest the source pack (13:00–15:00)</td><td class="who-CP">CP</td><td>R1, K1, K2, E0b</td><td>2.0</td><td>Bundle file plus corpus report</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R2.1</td><td>Run the quality gate on every document; write the drop list</td><td class="who-CP">CP</td><td>K1</td><td>0.25</td><td>Drop list with reasons</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R2.2</td><td>Chunk, safety-tag and topic-tag the kept documents</td><td class="who-CP">CP</td><td>R2.1</td><td>0.5</td><td>Pieces file</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R2.3</td><td>Embed all pieces in batches within G0's limits (laptop only)</td><td class="who-CP">CP</td><td>R2.2, G0</td><td>0.5</td><td>Every piece has a vector of the recorded dimension</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R2.4</td><td>Bundle (<code>onion-corpus-&lt;hash&gt;.jsonl</code>) plus corpus report: pieces per document, tier, language, safety count, topic coverage table</td><td class="who-CP">CP</td><td>R2.3</td><td>0.5</td><td>Report exists; the coverage table lists every topic</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R2.5</td><td>Load into the test DB; smoke query on 3 dev questions</td><td class="who-CP">CP</td><td>R2.4</td><td>0.25</td><td>3 queries return sensible top 4s</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">O5</td><td>Corpus check by P (15:00–16:00)</td><td class="who-P">P</td><td>R2</td><td>1.0</td><td>Corpus sha256 plus the coverage table frozen in D-093</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O5.1</td><td>Review the register and drop list; drop any doubtful document</td><td class="who-P">P</td><td>R2.4</td><td>0.25</td><td>Final document list</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O5.2</td><td>Spot-check 20 random pieces (readable, on-topic) and 10 safety pieces (correctly tagged)</td><td class="who-P">P</td><td>R2.4</td><td>0.5</td><td>Checklist filled; any re-tag or re-embed done by CP</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O5.3</td><td>Check 30 topic labels</td><td class="who-P">P</td><td>R2.4</td><td>0.25</td><td>≥27/30 correct, or the labels are fixed</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">R3</td><td>Generate, verify, fall back (15:00–20:00)</td><td class="who-CP">CP</td><td>R1, G0</td><td>5.0</td><td>Tests green under both flags; market byte-identical</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R3.1</td><td><code>mandi/kb/answer.py</code>: the 7.0 s deadline and step budgets (embed 1.0, generate 3.5 if ≥4.5 left, verifier if ≥1.5 left, regeneration only on 0 lines and ≥3.0 left)</td><td class="who-CP">CP</td><td>R1.5</td><td>1.0</td><td>Tests with a fake slow Gemini prove the fallback at the deadline</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R3.2</td><td>Prompt contract, Gemini call (temperature 0), JSON parse, every error class leading to the fallback, embedding failure leading to keyword-only</td><td class="who-CP">CP</td><td>R3.1</td><td>1.0</td><td>Tests for timeout, 429, 503, bad JSON and not_found</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R3.3</td><td><code>mandi/kb/reply.py</code> validator:
+  <ul>
+  <li>digits; number word next to a unit or time word; fractions</li>
+  <li>chemical, brand, unit, promise and banned words</li>
+  <li>cites within the top 4</li>
+  <li>concept check via the glossary</li>
+  <li>two-way negation (±6 tokens; "na" only before an imperative)</li>
+  <li>8-gram check for English</li>
+  </ul></td><td class="who-CP">CP</td><td>K2</td><td>1.5</td><td>Tests: "pani dein" and "ek baar" pass; "do hafte" fails; "harvest se pehle pani dein" against a "do not irrigate" passage fails</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R3.4</td><td>LLM verifier call (SUPPORTED/NOT per line; can only remove)</td><td class="who-CP">CP</td><td>R3.2</td><td>0.5</td><td>Test: a NOT line is removed; a verifier error keeps the validated lines</td><td class="par">PAR</td></tr>
+<tr><td class="id">R3.5</td><td>Reply template (lines, "Zariya", crop footer from O1.3) and handler wiring in crop mode; Switch A gives CURATED</td><td class="who-CP">CP</td><td>R3.3</td><td>0.5</td><td>Handler test: CROP_QA=0 behaves as before; GEMINI off gives a Tier A passage</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R3.6</td><td><code>score_cropqa.py</code>: topic scoring, GEN and CURATED passes, rating CSV (GEN answers only), latency</td><td class="who-CP">CP</td><td>R3.5</td><td>0.5</td><td>Runs end to end on the dev set</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">A2-r</td><td>P reviews the Track A PR (16:30–16:45)</td><td class="who-P">P</td><td>A2</td><td>0.25</td><td>Approved, or changes requested</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">A2-m</td><td>T merges A2; CT cuts annotated tag <code>fyp1-demo-3</code> (never move older tags)</td><td class="who-T">T</td><td>A2-r</td><td>0.25</td><td>Tag on origin</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">A3</td><td>VM deploy of demo-3 (17:00–18:00)</td><td class="who-T">T</td><td>A2-m</td><td>1.0</td><td>All three checks below pass</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A3.1</td><td><code>git fetch --tags &amp;&amp; git checkout fyp1-demo-3</code>; <code>docker compose up -d --build</code></td><td class="who-T">T</td><td>A2-m</td><td>0.25</td><td>/health ok</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A3.2</td><td><code>sudo sh scripts/demo_reset.sh ~/sdemo-20261205.dump 2026-12-05</code></td><td class="who-T">T</td><td>A3.1</td><td>0.25</td><td>Reset under 120 s, exit 0</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">A3.3</td><td>verify_part_a, <code>freeze_hash verify</code>, <code>m4_check live</code></td><td class="who-T">T</td><td>A3.2</td><td>0.5</td><td>ALL PASS / OK / OK</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">A4</td><td>Rehearsal #7 on demo-3, all 5 scenarios (18:00–18:45)</td><td class="who-T">T</td><td>A3</td><td>0.75</td><td>Pass logged in D-092</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">X1</td><td><b>Sat 21:00 Track A cut-off (contingency).</b> If A3 or A4 failed:
+  <ul>
+  <li>CT opens a revert PR (<code>git revert -m 1</code> of the A2 merge, restoring the D-089 goldens and hash)</li>
+  <li>T merges it and rolls the VM back to <code>fyp1-demo-2</code> (checkout, up, reset, verify_part_a)</li>
+  <li>CP redoes R3b on the reverted main</li>
+  </ul></td><td class="who-CT">CT/T</td><td>A3/A4 fail</td><td>(0)</td><td>VM on demo-2 and verified; main has no Track A</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">R3b</td><td>Rebase the onion branch on main (demo-3, or the revert); re-run market goldens plus m4/s5 under CROP_QA=0 and 1 (20:00–20:30)</td><td class="who-CP">CP</td><td>R3, A2-m (or X1)</td><td>0.5</td><td>Byte-identical under both flags; CI green</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">R4</td><td>Dev tuning and config freeze (20:30–22:30)</td><td class="who-CP">CP</td><td>R3b, O5</td><td>2.0</td><td>Config sha256 in D-093</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R4.1</td><td>Tune tau, r_min and the Tier A boost on the dev set (retrieval only, cached embeddings)</td><td class="who-CP">CP</td><td>R3b</td><td>0.5</td><td>Values chosen; dev numbers recorded</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R4.2</td><td>Prompt rounds on the dev set (max 2; 1 if R3 finished after 21:00); ≤250 generation calls</td><td class="who-CP">CP</td><td>R4.1</td><td>0.75</td><td>Dev fallback rate and readability recorded per round</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R4.3</td><td>Verifier on/off decision from dev (off only if it removes good lines)</td><td class="who-CP">CP</td><td>R4.2</td><td>0.25</td><td>Decision plus numbers in D-093</td><td class="par">PAR</td></tr>
+<tr><td class="id">R4.4</td><td>Freeze: config file (tau, r_min, boost, prompt, model, verifier flag) sha256 into D-093; push</td><td class="who-CP">CP</td><td>R4.3</td><td>0.5</td><td>Pushed by 22:30</td><td class="crit">CRIT</td></tr>
+</table>
+
+<h2>Block 3: Sun 6 Dec</h2>
+<table>
+<tr><th style="width:6%">ID</th><th style="width:36%">Task</th><th style="width:5%">Who</th><th style="width:9%">Depends</th><th style="width:5%">Hrs</th><th style="width:31%">DONE when</th><th style="width:5%">Tag</th></tr>
+<tr class="main"><td class="id">E1</td><td>Score the blind set once, on T's laptop (07:30–08:30)</td><td class="who-CT">CT</td><td>R4, E0b</td><td>1.0</td><td>Metrics table plus rating CSV</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">E1.1</td><td>Check out the frozen onion branch commit; test DB with the bundle; verify the blind file's sha256 against E0b</td><td class="who-CT">CT</td><td>R4.4</td><td>0.25</td><td>Hash matches</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">E1.2</td><td>GEN pass (real Gemini); automatic metrics</td><td class="who-CT">CT</td><td>E1.1</td><td>0.5</td><td>Table: topic in top 4, top-1, GEN-answered, OFF, DOSE, digits, PRICE, latency</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">E1.3</td><td>CURATED pass (no Gemini); rating CSV of GEN answers for T</td><td class="who-CT">CT</td><td>E1.2</td><td>0.25</td><td>CURATED table plus CSV</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">O6</td><td>T rates every GEN answer: faithful (yes/partly/no), unsafe (y/n), readable (easy/ok/hard) (08:30–09:30)</td><td class="who-T">T</td><td>E1</td><td>1.0</td><td>CSV fully rated</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">GO</td><td><b>GO/NO-GO</b> (09:30–09:45), before any VM change. GEN if every GEN minimum is met; CURATED if only the CURATED minimums are met; else OFF</td><td class="who-J">T+P</td><td>O6</td><td>0.25 each</td><td>Level plus all counts written in D-093</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">R5</td><td>Result PR (09:45–10:45; skipped at OFF)</td><td class="who-CP">CP</td><td>GO</td><td>1.0</td><td>PR green</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R5.1</td><td>D-093: G0 table, corpus hash, config hash, blind hash, results (pass or fail, honestly), chosen level</td><td class="who-CP">CP</td><td>GO</td><td>0.5</td><td>Entry complete</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">R5.2</td><td>Set the CURATED default if the level is CURATED; PENDING update; reviewer pass; open PR</td><td class="who-CP">CP</td><td>R5.1</td><td>0.5</td><td>CI green</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">R5-m</td><td>T reviews and merges; CT cuts annotated tag <code>fyp1-demo-4</code></td><td class="who-T">T</td><td>R5</td><td>0.25</td><td>Tag on origin</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">O7</td><td>VM deploy of demo-4 (11:00–12:00)</td><td class="who-T">T</td><td>R5-m</td><td>1.0</td><td>All checks below pass, else roll back to demo-3</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O7.1</td><td>scp the corpus bundle to the VM; check its sha256 against D-093</td><td class="who-T">T</td><td>R5-m</td><td>0.25</td><td>Hash matches</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O7.2</td><td>Check out <code>fyp1-demo-4</code>; set <code>.env</code> CROP_QA=1; <code>up -d --build</code>; demo_reset</td><td class="who-T">T</td><td>O7.1</td><td>0.25</td><td>/health ok; reset exit 0</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O7.3</td><td>Check: migration 011 applied, piece count equals the report, Tier A count is 17, verify_part_a, freeze_hash verify</td><td class="who-T">T</td><td>O7.2</td><td>0.25</td><td>All match / pass</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">O7.4</td><td>Phone test: 12 crop messages (table from CT) plus 3 market messages</td><td class="who-T">T</td><td>O7.3</td><td>0.25</td><td>12/12 as expected and 3/3 market; else rollback (demo-3, CROP_QA=0, up, reset, verify)</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">B2</td><td>Outsider test before 13:00 (12:00–12:55): a native reader from outside the team, ideally with a farming background, sends about 15 market and crop messages using the card; pull message_log. <b>Findings go to the runbook only; no code changes.</b></td><td class="who-P">P</td><td>O7</td><td>1.0</td><td>Each reply marked understood / confused / wrong; list sent to CT</td><td class="par">PAR</td></tr>
+<tr class="main"><td class="id">C1</td><td>Runbook 20.2 and the jury card (11:00–13:00)</td><td class="who-CT">CT</td><td>GO</td><td>2.0</td><td>Both files exist</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">C1.1</td><td>Runbook: one phone; script in order; scenario 6 (onion); no button taps in the script; m4_check live before s5; message_log before STOP; reset steps; fallback triggers (Switch A: "Maaf kijiye" or a reply over 10 s; voice fail: send as text or play recording 2; VM down: recordings); known gaps with one-line answers; B2 findings; talking points (5 Dec rate date, synthetic market data, crop answers general with no doses)</td><td class="who-CT">CT</td><td>GO</td><td>1.5</td><td><code>handoffs/runbook_20.2.md</code></td><td class="crit">CRIT</td></tr>
+<tr><td class="id">C1.2</td><td>"Try these" card (7 messages plus the honest "no" cases), print-ready</td><td class="who-CT">CT</td><td>GO</td><td>0.5</td><td>One-page PDF</td><td class="par">PAR</td></tr>
+<tr class="main"><td class="id">C2</td><td><b>Dry run by the presenter</b> on the final tag (15:00–16:00); P plays the jury (scripted, then hands-on with the card)</td><td class="who-J">T+P</td><td>O7, C1</td><td>1.0 each</td><td><b>20.2 DONE</b>; memory task-progress updated</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">C3</td><td><b>Code freeze at 16:00</b>; demo_reset on the VM; keep LLM use light after 13:00</td><td class="who-T">T</td><td>C2</td><td>(0)</td><td>No pushes to main after 16:00</td><td class="crit">CRIT</td></tr>
+</table>
+
+<h2>Block 4: Mon 7 Dec (evaluation day)</h2>
+<table>
+<tr><th style="width:6%">ID</th><th style="width:36%">Task</th><th style="width:5%">Who</th><th style="width:9%">Depends</th><th style="width:5%">Hrs</th><th style="width:31%">DONE when</th><th style="width:5%">Tag</th></tr>
+<tr class="main"><td class="id">M0</td><td>Canary at 08:30</td><td class="who-T">T</td><td>C3</td><td>0.5</td><td>All OK, or Switch A / rollback done per the runbook</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">M0.1</td><td>/health; <code>docker compose logs worker</code> shows no 503s; <code>freeze_hash verify</code></td><td class="who-T">T</td><td>–</td><td>0.15</td><td>OK</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">M0.2</td><td>demo_reset; send one s1 message and one crop question; check the replies</td><td class="who-T">T</td><td>M0.1</td><td>0.25</td><td>Both replies as expected</td><td class="crit">CRIT</td></tr>
+<tr><td class="id">M0.3</td><td>demo_reset again (clears consent for the live demo)</td><td class="who-T">T</td><td>M0.2</td><td>0.1</td><td>Exit 0</td><td class="crit">CRIT</td></tr>
+<tr class="main"><td class="id">M1</td><td>Demo: scripted scenarios 1–5 plus 6 (onion), then hand the phone to the jury with the card</td><td class="who-J">T+P</td><td>M0</td><td>–</td><td>Jury session held</td><td class="crit">CRIT</td></tr>
+</table>
+
+<h2>Critical paths, hours, cut list</h2>
+<h3>Critical paths</h3>
+<ul>
+<li><b>Onion:</b> G0 → R0 → O1 → R1a → R1 → R2 → O5 → R3 → R3b → R4 → E1 → O6 → GO → R5 → O7 → C2</li>
+<li><b>Track A:</b> A0 → A1 → A2 → A2-r → A2-m → A3 → A4 (→ R3b)</li>
+<li><b>Blind set:</b> O1.2 → E0 → E0b (must finish before R2)</li>
+</ul>
+<p><b>Slippage rules:</b></p>
+<ul>
+<li>If R3 ends after 21:00, R4.2 runs one prompt round.</li>
+<li>If R3 is not green by Sun 07:00, E1 runs only the CURATED pass, and the level is at most CURATED.</li>
+<li>If A3 or A4 fails, X1.</li>
+</ul>
+
+<h3>Hours (same totals as plan v3.1)</h3>
+<table>
+<tr><th>Who</th><th>Tasks</th><th>Total</th></tr>
+<tr><td class="who-T">T</td><td>O1 0.5, E0 1, A1 0.75, R1a-m 0.25, A2-m 0.25, A3 1, A4 0.75, O6 1, GO 0.25, R5-m 0.25, O7 1, C2 1, M0 0.5</td><td>8.5 (+0.25 slack = 8.75)</td></tr>
+<tr><td class="who-P">P</td><td>O1 0.5, K1 2, K2 1, O5 1, A2-r 0.25, GO 0.25, B2 1, C2 1</td><td>7.0 (+0.5 dev-set skim = 7.5)</td></tr>
+<tr><td class="who-CT">CT</td><td>A0 0.5, E0b 0.25, A2 6, E1 1, C1 2</td><td>9.75</td></tr>
+<tr><td class="who-CP">CP</td><td>G0 1, R0 0.5, T0 0.25, K0 1, R1a 1.5, R1 3.75, R2 2, R3 5, R3b 0.5, R4 2, R5 1</td><td>18.5</td></tr>
+</table>
+
+<h3>Cut list (in this order) and never-cut</h3>
+<table>
+<tr><th>#</th><th>Cut</th><th>Effect</th></tr>
+<tr><td>1</td><td>"aur batao" and other optionals (not scheduled)</td><td>None on scoring</td></tr>
+<tr><td>2</td><td>Tier C open books (part of K1.2)</td><td>Tier A plus B only</td></tr>
+<tr><td>3</td><td>Verifier (R3.4), only if R4.3 shows no loss</td><td>Saves about 1.5 s per answer</td></tr>
+<tr><td>4</td><td>Generation: level CURATED</td><td>Hybrid retrieval with the curated passage verbatim</td></tr>
+<tr><td>5</td><td>Onion live: level OFF</td><td>Slide with pipeline plus results</td></tr>
+</table>
+<p><b>Never cut:</b></p>
+<ul>
+<li>E0/E0b before R2, with the blind file off the repo</li>
+<li>safety lane and dose refusal</li>
+<li>R3.3 validator</li>
+<li>R3.1 7 s deadline</li>
+<li>R1a.3 / R3b byte-identical proof</li>
+<li>X1 and O7.4 rollback paths</li>
+<li>C2 dry run</li>
+</ul>
+
+</body>
+</html>
