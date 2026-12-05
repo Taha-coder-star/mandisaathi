@@ -1,5 +1,6 @@
 # Owner review sheet: onion PK passages (D-093), source UAF-PIYAZ (Zarai University Faisalabad booklet, 6-page PDF).
 # Check each passage against the book page. Every passage may reach a farmer word for word.
+Owner 2026-12-05: SEED_CHOICE-1 and NURSERY-2 shortened to fit the 80-word lint in tests/test_crop_kb.py (owner approved).
 # Pre-review by Claude against the PDF (pages read as images). Page refs: PDF page + R/L half of the spread. Owner to confirm.
 # Owner review completed 2026-12-05: owner accepted the verdicts and fixes below. None dropped.
 
