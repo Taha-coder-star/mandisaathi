@@ -29,7 +29,7 @@ from mandi.kb.safety import is_safety
 
 GLOSSARY = Path(__file__).resolve().parents[2] / "data" / "crop_kb" / "glossary.yaml"
 MAX_GROUPS = 20  # a long message stays one bounded query (each group is one tsquery per passage)
-R_MIN = 0.05  # a floor under every dev answer (lowest right one 0.069); on dev the group rules below decide, not R_MIN
+R_MIN = 0.05  # a floor under every dev answer (lowest 0.059 over the 27 passages); on dev the group rules decide
 DF_MAX = 2  # a single-group hit must be specific (matches <= 2 passages: "gandal") ...
 COVER_MIN = 0.5  # ... or explain >= half the farmer's words: "aabpashi kaise karein" yes, "aankhon mein pani ... aata" no
 

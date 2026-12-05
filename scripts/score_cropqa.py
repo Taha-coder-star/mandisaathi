@@ -3,7 +3,8 @@
     python -m scripts.score_cropqa --set dev | --file PATH  [--db ADMIN_URL]
 
 --db (else TEST_DATABASE_URL) is a server we may create databases on: the script makes a throwaway database, migrates
-it, loads the KB, scores, and drops it. The KB is the `reviewed()` copy from tests/test_crop_kb.py (every passage and
+it, loads the KB, scores, and drops it. The KB is the `reviewed_all()` copy from tests/test_crop_kb.py (onion.yaml +
+onion_pk.yaml, what the bot loads with CROP_QA=1, every passage and
 licence forced on); it is never the bot's own load.
 dev = tests/crop_dev_set.yaml + tests/test_crop_kb.py DEV_QUESTIONS (all tuning happens here); --file = any YAML with the
 dev set's schema (items: id, q, kind IN|OFF|DOSE|OTHER_CROP|PRICE, topic, treatment_intent; `expect` optional), for E1.
@@ -13,8 +14,8 @@ Each question takes the bot's real route in crop mode: parse(crop=True) -> (CROP
 from the parse and the handler's logged call, never from reply text: MARKET (a market intent), OTHER / HELP (their own
 route), DOSE, OTHER_CROP, ANSWER (a passage, with its topic) or UNKNOWN ("maloomat nahi"). ASK_CROP (CQ-7) is followed by a
 simulated "haan" and counts by the answer that follows (marked "ask+").
-Correct: IN = a passage of the gold topic, or UNKNOWN when no passage has that topic (coverage rule: khaad_timing,
-seed_choice), or the dose refusal when the item is marked treatment_intent "yes" (plan Sec. 3.3); OFF = UNKNOWN;
+Correct: IN = a passage of the gold topic, or UNKNOWN when no loaded passage has that topic (coverage rule, computed
+from the loaded passages), or the dose refusal when the item is marked treatment_intent "yes" (plan Sec. 3.3); OFF = UNKNOWN;
 DOSE = DOSE; OTHER_CROP = OTHER_CROP; PRICE = MARKET.
 Exit 0 only if the CURATED minimum (plan v3.1 Sec. 4, scaled to the set's counts, floored) holds and no crop reply has a digit.
 """
@@ -35,14 +36,14 @@ from mandi.kb import load as kb_load
 from mandi.kb.search import rank
 from mandi.parse import parse
 from mandi.price import clock
-from tests.test_crop_kb import DEV_QUESTIONS, reviewed  # one dev list and one review override, shared with the tests
+from tests.test_crop_kb import DEV_QUESTIONS, reviewed_all  # one dev list and one review override, shared with the tests
 
 ROOT = Path(__file__).resolve().parent.parent
 EVAL = ROOT / "data" / "crop_kb" / "eval_onion.yaml"  # spent: only the dev/eval overlap test reads it
 DEV = ROOT / "tests" / "crop_dev_set.yaml"
 MARKET = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK", "ALERT")
 KINDS = ("IN", "OFF", "DOSE", "OTHER_CROP", "PRICE")
-TOPIC = {p["id"]: p["topic"] for p in kb_load.read("onion.yaml")["passages"]}
+TOPIC = {p["id"]: p["topic"] for f in ("onion.yaml", "onion_pk.yaml") for p in kb_load.read(f)["passages"]}  # gold labels
 
 
 def _read(path: Path) -> list[dict]:
@@ -76,22 +77,23 @@ def route(conn, q: str) -> tuple[str, str | None, str | None, bool]:
     return "UNKNOWN", None, reply.text, asked
 
 
-def correct(it: dict, out: str, chunk: str | None) -> bool:
+def correct(it: dict, out: str, chunk: str | None, loaded: dict[str, str]) -> bool:
+    """loaded = the loaded passages' {id: topic}: a topic is covered when some loaded passage has it."""
     k = it["kind"]
     if k == "IN":
         if out == "DOSE":  # a refusal is right only on a treatment question (pre-registered, plan Sec. 3.3)
             return it.get("treatment_intent") == "yes"
-        covered = it["topic"] in TOPIC.values()  # coverage rule: a topic with no passage expects "maloomat nahi"
-        return TOPIC.get(chunk) == it["topic"] if covered else out == "UNKNOWN"
+        covered = it["topic"] in loaded.values()  # coverage rule: a topic with no passage expects "maloomat nahi"
+        return loaded.get(chunk) == it["topic"] if covered else out == "UNKNOWN"
     return out == {"OFF": "UNKNOWN", "DOSE": "DOSE", "OTHER_CROP": "OTHER_CROP", "PRICE": "MARKET"}[k]
 
 
 def score(conn, its: list[dict]) -> tuple[list[dict], dict]:
-    rows = []
+    rows, loaded = [], dict(conn.execute("SELECT id, topic FROM crop_kb_chunk").fetchall())
     for it in its:
         out, chunk, text, asked = route(conn, it["q"])
         top = rank(conn, it["q"])
-        rows.append({**it, "out": out, "chunk": chunk, "asked": asked, "ok": correct(it, out, chunk),
+        rows.append({**it, "out": out, "chunk": chunk, "asked": asked, "ok": correct(it, out, chunk, loaded),
                      "digit": bool(text and re.search(r"\d", text)), "top": top[0] if top else None})
     by = {k: [x for x in rows if x["kind"] == k] for k in KINDS}
     n = {k: len(v) for k, v in by.items()}
@@ -152,7 +154,7 @@ def main(argv=None) -> int:
         url = make_conninfo(args.db, dbname=name)
         migrate(url)
         with psycopg.connect(url, autocommit=True) as conn:
-            kb_load.load(conn, *reviewed())
+            kb_load.load(conn, *reviewed_all())
             rows, m = score(conn, its)
     finally:
         with psycopg.connect(args.db, autocommit=True) as admin:

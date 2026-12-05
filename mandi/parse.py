@@ -80,8 +80,9 @@ _TOPIC = _kw(
 _TOPIC_R1 = _kw("ilaaj", "ilaj", "elaj", "treatment", "control", "علاج",
                 "pani dena", "pani dein", "pani do", "pani lagana", "pani lagayen", "pani kab", "water", "watering",
                 "godi", "gudai", "godai", "ghaas", "ghas", "jarh", "jarein", "جڑ", "جڑیں",
-                "khodna", "khodni", "khodein", "کھودنا", "کھودنی", "کھودیں", "leaves", "streaks", "rot", "rotting")
-# (_NOT_COVERED words, variety or photo, also route here: the crop agent answers them "maloomat nahi")
+                "khodna", "khodni", "khodein", "کھودنا", "کھودنی", "کھودیں", "leaves", "streaks", "rot", "rotting",
+                "qisam", "qism", "variety", "varieties", "قسم")  # seed choice has a passage now (onion_pk.yaml)
+# (_NOT_COVERED words, photo diagnosis, also route here: the crop agent answers them "maloomat nahi")
 # crop mode's market words match only at a word start ("karate" is no rate). "chal raha/rahi/rahe" asks a rate (D-082)
 # except next to a symptom word: "bimari chal rahi hai" is a crop question. In market mode nothing changes.
 _CHAL = [w for w in _PRICE if w.startswith("chal rah")]
@@ -351,8 +352,9 @@ def parse(text: str, now: date | None = None, default_intent: str | None = None,
     return _finish(**x)
 
 
-# plan "not in scope" (handoff CQ table): variety picks and photo diagnosis get "maloomat nahi", never a near passage
-_NOT_COVERED = _kw("qisam", "qism", "variety", "varieties", "photo", "tasveer", "picture", "قسم", "تصویر", "فوٹو")
+# plan "not in scope" (handoff CQ table): photo diagnosis gets "maloomat nahi", never a near passage. Variety picks left
+# this list with the UAF seed-choice passage (D-093, onion_pk.yaml): they search like any question.
+_NOT_COVERED = _kw("photo", "tasveer", "picture", "تصویر", "فوٹو")
 
 
 def _crop_kind(text: str, crop_hits: list[tuple]) -> str:

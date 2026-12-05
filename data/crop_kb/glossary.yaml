@@ -108,7 +108,7 @@ concepts:
   - {id: moderate_weather_humid, topic: disease_stemphylium, en: [warm humid weather, mild humid], ru: [motadil mausam, mo'tadil mausam, nami aur garmi, halki garmi nami], ur: ["معتدل موسم", "نمی اور گرمی"]}
   # ---- disease_basal_rot ----
   - {id: basal_rot, topic: disease_basal_rot, en: [basal rot, fusarium, base rot, bulb base rot], ru: [basal rot, jarh ki sarhan, jar ka galna, jarh ka galna, fusarium, jarh sarna, jar sarna], ur: ["جڑ کی سڑن", "جڑ کا گلنا", "فیوزیریم"]}
-  - {id: rot, topic: null, en: [rot, rotting, decay, rotten, decaying], ru: [sarna, sarhan, sarh, sar gaya, sar rahi, sar raha, sad gaya, sad rahi, sadna, kharab hona, kharab ho gaya], ur: ["سڑنا", "سڑن", "سڑ گیا", "سڑ رہی", "خراب ہونا"]}
+  - {id: rot, topic: null, en: [rot, rotting, decay, rotten, decaying], ru: [sarna, sarhan, sarh, sar gaya, sar rahi, sar raha, sad gaya, sad rahi, sadna, kharab hona, kharab ho gaya], ur: ["سڑنا", "سڑن", "سڑ گیا", "سڑ رہی", "خراب ہونا", "گلنا", "گل رہی", "گل رہا", "گل گئی"]}
   - {id: root, topic: disease_basal_rot, en: [root, roots, bulb base, bottom of bulb], ru: [jarh, jar, jarein, jaren, jarain, jadh, jadein, nichla hissa, neeche ka hissa, buniyad], ur: ["جڑ", "جڑیں", "نچلا حصہ", "نیچے کا حصہ"]}
   - {id: pink_root, topic: disease_basal_rot, en: [pink roots, dark roots, brown roots], ru: [gulabi jarein, gulabi jarh, bhoori jarein, jarein gulabi, jarein bhoori, jarein kaali], ur: ["گلابی جڑیں", "بھوری جڑیں", "جڑیں گلابی"]}
   - {id: soft_bulb, topic: disease_basal_rot, en: [soft bulb, mushy bulb, watery bulb, smelly], ru: [naram ganthi, ganthi naram, ganthi gal gayi, ganthi pichki, badbu, badboo, gandi boo, pilpili], ur: ["نرم گانٹھ", "گانٹھ گل گئی", "بدبو", "پچکی"]}

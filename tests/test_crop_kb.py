@@ -18,9 +18,9 @@ from mandi.kb.search import expand, keyword_tier_a
 SOURCES = kb_load.read("sources.yaml")
 CORPUS = kb_load.read("onion.yaml")
 PASSAGES = CORPUS["passages"]
-TOPICS = {"nursery", "transplanting", "irrigation", "weeds", "nutrition", "pest_thrips", "pest_maggot",  # CQ-2
-          "disease_purple_blotch", "disease_downy_mildew", "disease_stemphylium", "disease_basal_rot",
-          "bolting", "doubling", "harvest", "curing", "storage"}
+PK_SOURCES = kb_load.read("sources_pk.yaml")  # D-093: the owner-reviewed UAF booklet passages (loaded with CROP_QA=1)
+PK = kb_load.read("onion_pk.yaml")
+TOPICS = {t["id"] for t in kb_load.read("topics.yaml")["topics"]}  # the 18 topic ids (O1.2)
 # brands and active ingredients: names and symptoms only (CQ-2, CQ-5)
 CHEMICALS = re.compile(r"\b(ridomil|dithane|antracol|topsin|score|tilt|amistar|confidor|karate|regent|lorsban|mancozeb|"
                        r"metalaxyl|carbendazim|thiophanate|difenoconazole|imidacloprid|fipronil|chlorpyrifos|cypermethrin|"
@@ -58,20 +58,27 @@ def reviewed(corpus=CORPUS, sources=SOURCES):
 
 # --- lint (no DB) ---------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("p", PASSAGES, ids=[p["id"] for p in PASSAGES])
+@pytest.mark.parametrize("p", PASSAGES + PK["passages"], ids=[p["id"] for p in PASSAGES + PK["passages"]])
 def test_passage_lint(p):
     text = p["text"]
     # the reply validator's own checks; place names and length are not sentence rules here
     assert [r for r in validate(text) if not r.startswith(("UNKNOWN_PLACE", "NOT_ONE_SENTENCE"))] == []
     assert len(text.split()) <= 80
-    assert not CHEMICALS.search(text)
+    assert not re.search(r"\d", text) and not is_safety(text) and not CHEMICALS.search(text)
     assert p["keywords"] and p["topic"] in TOPICS and isinstance(p["reviewed"], bool)
+
+
+def reviewed_all():
+    """Every passage the bot loads with CROP_QA=1 (onion.yaml + onion_pk.yaml), review and licence forced on."""
+    return kb_load.combine(reviewed(), reviewed(PK, PK_SOURCES))
 
 
 def test_corpus_shape():
     assert CORPUS["crop"] == "ONION"
     assert 14 <= len(PASSAGES) <= 18
-    assert {p["topic"] for p in PASSAGES} == TOPICS
+    assert {p["topic"] for p in PASSAGES} <= TOPICS
+    assert {p["topic"] for p in PASSAGES + PK["passages"]} == TOPICS  # with the PK file every topic has a passage
+    assert PK["crop"] == "ONION" and {p["source_id"] for p in PK["passages"]} <= {s["id"] for s in PK_SOURCES["sources"]}
     assert len({p["id"] for p in PASSAGES}) == len(PASSAGES)
     src = {s["id"]: s for s in SOURCES["sources"]}
     assert {p["source_id"] for p in PASSAGES} <= set(src)
@@ -94,6 +101,27 @@ def test_unlicensed_source_rejected():
     s, c = reviewed()
     s["sources"][0]["licence"] = "UNCHECKED"
     with pytest.raises(ValueError, match="licence"):
+        kb_load.rows(s, c)
+
+
+def test_pk_id_repeating_an_onion_id_is_rejected():
+    s, c = reviewed(PK, PK_SOURCES)
+    c["passages"][0]["id"] = PASSAGES[0]["id"]
+    with pytest.raises(ValueError, match="passage id in two files"):
+        kb_load.combine(reviewed(), (s, c))
+
+
+def test_pk_missing_source_is_rejected():
+    s, c = reviewed_all()
+    c["passages"][-1]["source_id"] = "NO-SUCH-SOURCE"
+    with pytest.raises(ValueError, match="source_id not in the sources file"):
+        kb_load.rows(s, c)
+
+
+def test_pk_unreviewed_passage_is_rejected():
+    s, c = kb_load.combine(reviewed(), (PK_SOURCES, PK))
+    c["passages"][-1] = {**c["passages"][-1], "reviewed": False}
+    with pytest.raises(ValueError, match="not reviewed"):
         kb_load.rows(s, c)
 
 
@@ -186,3 +214,22 @@ def test_a_safety_tagged_passage_is_never_returned(kb):
     assert keyword_tier_a(kb, q)[0] == "ON-CURING"
     kb.execute("UPDATE crop_kb_chunk SET text = text || ' Mancozeb do gram per litre.' WHERE id = 'ON-CURING'")
     assert (keyword_tier_a(kb, q) or [None])[0] != "ON-CURING"
+
+
+@pytest.mark.parametrize("flag, n", [("", len(PASSAGES)), ("1", len(PASSAGES) + len(PK["passages"]))])
+def test_main_loads_pk_only_with_crop_qa(db, monkeypatch, flag, n):  # demo_reset step 8: python -m mandi.kb.load
+    migrate(db)
+    monkeypatch.setenv("DATABASE_URL", db)
+    monkeypatch.setenv("CROP_QA", flag)
+    assert kb_load.main() == 0
+    with psycopg.connect(db) as conn:
+        assert conn.execute("SELECT count(*) FROM crop_kb_chunk").fetchone()[0] == n
+    assert flag != "1" or n == 27
+
+
+def test_failed_pk_load_leaves_the_old_kb(kb):  # all or nothing, one transaction
+    s, c = reviewed_all()
+    c["passages"][-1]["source_id"] = "NO-SUCH-SOURCE"
+    with pytest.raises(ValueError):
+        kb_load.load(kb, s, c)
+    assert kb.execute("SELECT count(*) FROM crop_kb_chunk").fetchone()[0] == len(PASSAGES)
