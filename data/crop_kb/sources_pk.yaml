@@ -1,0 +1,17 @@
+# D-093 Pakistani onion source (owner copy). Imprint as printed: Zarai University Faisalabad (University of Agriculture
+# Faisalabad), Office of University Books & Magazines (OUBM); authors (cover, Institute of Horticultural Sciences):
+# Dr. Muhammad Amjad, Dr. Khurram Ziaf, Azam Noor; publisher Prof. Dr. Shahzad Maqsood Ahmed Basra; "Price: Rs. 20/-".
+# No year is printed on the six pages; 2016 comes from the file name and the PDF creation date (4 Nov 2016).
+# No ISBN, no "all rights reserved": a university extension booklet, so PARAPHRASE_ONLY.
+sources:
+  - id: UAF-PIYAZ
+    title: "Piyaz ki paidawari technology (پیاز کی پیداواری ٹیکنالوجی)"
+    short_name: "Zarai University Faisalabad"
+    publisher: "University of Agriculture Faisalabad, Office of University Books & Magazines (OUBM)"
+    year: 2016
+    url: "owner copy (PDF)"
+    licence: PARAPHRASE_ONLY
+    language: "Urdu (script)"
+    how_obtained: "owner copy (PDF)"
+    file: "UAF_piyaz_ki_paidawari_technology_2016.pdf"
+    sha256: "95d41a43391d6289327344920fe91323281fef2534b8ea2600503ab77f8b135c"
