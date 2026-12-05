@@ -8,6 +8,7 @@ import pytest
 from app import render
 from app.render import SYNTH, Reply, compose, per_mann, rs, validate
 from mandi.decide import f2
+from mandi.parse import parse
 from mandi.price import Price
 
 
@@ -119,6 +120,8 @@ def every_template(lang):
     yield render.ref_ask(2, ["KASUR", "FAISALABAD"], lang)
     yield render.ref_lost(lang)
     yield render.not_yet(lang)
+    yield render.alert_how(lang)
+    yield render.unsupported_type(lang)
 
 
 @pytest.mark.parametrize("text, lang", [
@@ -161,6 +164,20 @@ def test_template_contents():
     assert render.no_forecast(None, "ru", "ONION", "LAHORE").text.startswith("Is mandi ka andaza dene ke liye data kaafi nahi")
     assert "لاہور" in render.price(price(), "ur").text and "11 دسمبر" in render.price(price(), "ur").text
     assert SYNTH in render.CONSENT_TEXT and "STOP" in render.CONSENT_TEXT and "pakka" not in render.CONSENT_TEXT
+
+
+@pytest.mark.parametrize("lang", render.LANGS)
+def test_place_questions_do_not_invite_a_location(lang):
+    """No inbound location is parsed (D-092): the place questions ask for a name only."""
+    for r in (render.clarify("place", lang), render.clarify("place", lang, unknown_place=True)):
+        assert not any(w in r.text.lower() for w in ("location", "لوکیشن")), r.text
+
+
+def test_alert_tap_example_parses_as_an_alert():
+    """The [Alert lagayein] reply's example sentence, in each language, is one the parser sets an alert from (D-092)."""
+    for lang in render.LANGS:
+        example = render.alert_how(lang).text.split("'")[1]
+        assert parse(example)["tool"]["name"] == "set_alert", (lang, example)
 
 
 def test_follow_up_templates():

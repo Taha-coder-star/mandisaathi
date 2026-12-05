@@ -284,10 +284,24 @@ def ref_lost(lang: str) -> Reply:
 
 
 def not_yet(lang: str) -> Reply:
-    """A button whose answer is not built in FYP-I yet ([Alert lagayein] until 16.1, [Transport badlein])."""
+    """A button whose answer is not built in FYP-I ([Transport badlein])."""
     return _reply({"ru": "Ye sahulat abhi shuru nahi hui. Rate, andaza ya kahan bechna hai poochein.",
                    "en": "This is not available yet. Ask for a rate, a forecast or where to sell.",
                    "ur": "یہ سہولت ابھی شروع نہیں ہوئی۔ ریٹ، اندازہ یا کہاں بیچنا ہے پوچھیں۔"}[lang])
+
+
+def alert_how(lang: str) -> Reply:
+    """[Alert lagayein] tap (D-092): how to set an alert by typing; the example parses as ALERT in both scripts."""
+    return _reply({"ru": "Alert ke liye aise likhein: 'Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana'",
+                   "en": "To set an alert, type for example: 'Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana'",
+                   "ur": "الرٹ کے لیے ایسے لکھیں: 'جب لاہور میں ٹماٹر 2500 سے اوپر جائے تو مجھے بتانا'"}[lang])
+
+
+def unsupported_type(lang: str) -> Reply:
+    """An image, sticker, location, document, video ... message (D-092): only text and voice notes are read."""
+    return _reply({"ru": "Main sirf likha hua paigham ya voice note samajhta hoon. Fasal aur mandi ka naam likh kar rate poochein.",
+                   "en": "I can only read text messages or voice notes. Type the crop and mandi name to ask for a rate.",
+                   "ur": "میں صرف لکھا ہوا پیغام یا وائس نوٹ سمجھتا ہوں۔ فصل اور منڈی کا نام لکھ کر ریٹ پوچھیں۔"}[lang])
 
 
 # --- threshold alerts (task 15.2, D-068; file 10 scenario 4, file 06 §3) ------------------------------------------------
@@ -360,10 +374,10 @@ def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_p
     if slot == "place" and candidates:
         q = {"ru": "Kaunsi jagah?", "en": "Which place?", "ur": "کون سی جگہ؟"}[lang]
         return _reply(q, [{"id": f"PLACE:{p}", "title": place_name(p, lang)} for p in candidates[:3]])
-    if slot == "place" and unknown_place:  # file 03 §4.3: nothing found -> say so, then how to send a pin (D-045)
-        q = {"ru": "Is jagah ki maloomat mere paas nahi. Qareebi mandi ka naam likhein ya location bhejein.",
-             "en": "I don't have information about this place. Type the nearest mandi's name or send your location.",
-             "ur": "اس جگہ کی معلومات میرے پاس نہیں۔ قریبی منڈی کا نام لکھیں یا لوکیشن بھیجیں۔"}[lang]
+    if slot == "place" and unknown_place:  # file 03 §4.3: nothing found -> say so, ask for a mandi name (D-092)
+        q = {"ru": "Is jagah ki maloomat mere paas nahi. Qareebi mandi ka naam likhein.",
+             "en": "I don't have information about this place. Type the nearest mandi's name.",
+             "ur": "اس جگہ کی معلومات میرے پاس نہیں۔ قریبی منڈی کا نام لکھیں۔"}[lang]
         return _reply(q)
     if slot == "crop":
         crops = [c for c, v in _crops().items() if v["covered"]]
@@ -373,9 +387,9 @@ def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_p
         q = {"ru": "Ek bori kitne kg ki hai?", "en": "How many kg is one bag?", "ur": "ایک بوری کتنے کلو کی ہے؟"}[lang]
         return _reply(q, _buttons("bori", lang))
     text = {
-        "place": {"ru": "Kis shehar ya mandi ka? Shehar ka naam likhein ya location bhejein.",
-                  "en": "Which city or mandi? Type the city name or send your location.",
-                  "ur": "کس شہر یا منڈی کا؟ شہر کا نام لکھیں یا لوکیشن بھیجیں۔"},
+        "place": {"ru": "Kis shehar ya mandi ka? Shehar ka naam likhein.",
+                  "en": "Which city or mandi? Type the city name.",
+                  "ur": "کس شہر یا منڈی کا؟ شہر کا نام لکھیں۔"},
         "quantity": {"ru": "Kitna maal hai? Maslan 50 mann.", "en": "How much do you have? For example 50 mann.",
                      "ur": "کتنا مال ہے؟ مثلاً 50 من۔"},
         "bag_kg": {"ru": "Ek bori kitne kg ki hai? Number likhein, maslan 60 kg.",  # [Doosra] on the bori question (14.2)

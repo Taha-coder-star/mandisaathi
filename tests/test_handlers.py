@@ -121,10 +121,11 @@ def test_text_turn_sends_and_logs(conn, gw):
     assert outbound(conn, job.id) == ("sent", "wamid.OUT", ASK_PLACE, None)
 
 
-def test_non_text_message_echoes_a_note(conn, gw):
+def test_non_text_message_gets_the_fixed_roman_urdu_reply(conn, gw):
     job = seed_turn(conn, mtype="image")
     handlers.handle_turn(conn, job)
-    assert gw.sends == [(NUMBER, "Echo: received a image message")]
+    assert gw.sends == [(NUMBER, render.unsupported_type("ru").text)]  # no English "Echo: ..." (D-092)
+    assert gw.sends[0][1].startswith("Main sirf likha hua paigham ya voice note samajhta hoon.")
 
 
 def test_voice_note_is_downloaded_checked_and_deleted(conn, gw, monkeypatch, tmp_path):
@@ -994,10 +995,11 @@ def test_place_add_crop_tap_and_fixed_taps(mandi_db, gw):
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore", user="US.G"))
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "CROP:TOMATO", mtype="interactive", user="US.G"))
     assert gw.sends[-1][1] == render.price(price_now(mandi_db, "TOMATO", "LAHORE", datetime.now(UTC)), "ru").text
-    for tap, want in (("ALERT", render.not_yet("ru")), ("TRANSPORT", render.not_yet("ru")),
+    for tap, want in (("ALERT", render.alert_how("ru")), ("TRANSPORT", render.not_yet("ru")),
                       ("OTHER_MANDI", render.clarify("place", "ru")), ("REF:LAHORE", render.ref_lost("ru"))):
         handlers.handle_turn(mandi_db, seed_turn(mandi_db, tap, mtype="interactive"))
         assert gw.sends[-1][1] == want.text, tap
+    assert "Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana" in render.alert_how("ru").text  # the typed way (D-092)
 
 
 def test_scenario_3b_with_an_autocorrected_or_missing_time_phrase(mandi_db, gw, monkeypatch):
