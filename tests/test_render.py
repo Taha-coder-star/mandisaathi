@@ -198,3 +198,8 @@ def test_follow_up_templates():
     a = render.ref_ask(2, ["KASUR", "FAISALABAD"], "ru")
     assert [x["id"] for x in a.buttons] == ["REF:KASUR", "REF:FAISALABAD"]
     assert [x["title"] for x in a.buttons] == ["Kasur", "Faisalabad"]
+
+
+def test_crop_disclosure_passes_the_crop_validator():
+    """D-092 follow-up: the footer has no promise word, digit or number word, so it never withholds an onion answer."""
+    assert not [r for r in render.validate(render.CROP_DISCLOSURE) if not r.startswith(("UNKNOWN_PLACE", "NOT_ONE_SENTENCE"))]
