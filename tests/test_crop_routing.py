@@ -130,6 +130,22 @@ def test_r1_curated_crop_mode_keeps_market_and_chat(text, want):
     assert kind(text) == want
 
 
+@pytest.mark.parametrize("text, want", [  # the onion named, no market word: the crop agent (it abstains on these)
+    ("pyaz khane ke faide", "ANSWER"), ("pyaz ka halwa", "ANSWER"), ("پیاز کھانے کے فائدے", "ANSWER"),
+    ("is onion good for diabetes", "ANSWER"), ("aur piyaz?", "ANSWER"),
+    ("Sahiwal mein pyaz aaj?", "PRICE_NOW"), ("Lahore mein pyaz ka rate", "PRICE_NOW"),  # TODAY or a price word: market
+    ("pyaz 3000 se upar jaye to batana", "ALERT"), ("kab bechoon piyaz", "WHERE_TO_SELL"),
+    ("gandum aur pyaz", "OTHER_CROP"), ("aur tamatar?", "OTHER"), ("salam", "OTHER"),  # no onion name: as before
+])
+def test_r1_curated_onion_named_goes_to_the_crop_agent(text, want):
+    assert kind(text) == want
+
+
+@pytest.mark.parametrize("text", ["pyaz khane ke faide", "پیاز کھانے کے فائدے", "aur piyaz?"])
+def test_r1_curated_onion_named_market_mode_unchanged(text):
+    assert parse(text, NOW)["intent"] == "OTHER"
+
+
 @pytest.mark.parametrize("text, intent", [  # market mode: the intents origin/main gives
     ("bimari chal rahi hai", "PRICE_NOW"), ("piyaz kya chal raha hai", "PRICE_NOW"), ("paneeri karate", "PRICE_NOW"),
     ("pani dena hai", "OTHER"), ("thrips ka ilaaj kya hai", "OTHER"), ("paneeri 3000 se upar jaye to batana", "ALERT")])

@@ -159,6 +159,13 @@ def test_no_llm_call_even_with_a_key(kb, gw, monkeypatch):
     assert http.reqs == []
 
 
+@pytest.mark.parametrize("q", ["pyaz khane ke faide", "pyaz ka halwa", "پیاز کھانے کے فائدے", "onion soup recipe"])
+def test_onion_named_off_topic_says_maloomat_nahi_without_the_llm(kb, gw, monkeypatch, q):  # D-093: not the scope reply
+    http = FakeGemini(monkeypatch)
+    assert say(kb, gw, q) == render.unknown("ru").text
+    assert http.reqs == [] and last_out(kb)[0] == "CROP_INFO"
+
+
 def test_cq4_off_corpus_or_under_the_cut_off_says_maloomat_nahi(kb, gw, monkeypatch):
     assert say(kb, gw, "piyaz ki spray drone se") == render.unknown("ru").text  # no word in any passage
     monkeypatch.setattr(handlers, "keyword_tier_a", lambda *a: None)  # the search abstains

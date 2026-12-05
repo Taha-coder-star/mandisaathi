@@ -14,6 +14,9 @@ from __future__ import annotations
 import re
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
+
+import yaml
 
 from mandi.gazetteer import norm
 from mandi.normalise import horizon as _horizon
@@ -83,6 +86,11 @@ _TOPIC_R1 = _kw("ilaaj", "ilaj", "elaj", "treatment", "control", "علاج",
                 "khodna", "khodni", "khodein", "کھودنا", "کھودنی", "کھودیں", "leaves", "streaks", "rot", "rotting",
                 "qisam", "qism", "variety", "varieties", "قسم")  # seed choice has a passage now (onion_pk.yaml)
 # (_NOT_COVERED words, photo diagnosis, also route here: the crop agent answers them "maloomat nahi")
+# The onion's own name (glossary crop_aliases, any script) with no market word is the crop agent's too, so an off-topic
+# onion question ("pyaz khane ke faide") gets its "maloomat nahi", not the market scope reply (D-093). Not with a TODAY
+# horizon: "Sahiwal mein pyaz aaj?" stays a rate question (D-082).
+_ONION_NAMES = _kw(*yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "crop_kb" / "glossary.yaml")
+                                   .read_text(encoding="utf-8"))["crop_aliases"]["ONION"])
 # crop mode's market words match only at a word start ("karate" is no rate). "chal raha/rahi/rahe" asks a rate (D-082)
 # except next to a symptom word: "bimari chal rahi hai" is a crop question. In market mode nothing changes.
 _CHAL = [w for w in _PRICE if w.startswith("chal rah")]
@@ -243,7 +251,8 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     AMBIGUOUS "kal" stays PRICE_NOW. CROP_INFO (R1a, D-093) = a topic word and no market word (sell verb, where phrase,
     price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
     R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
-    if crop and _has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED) and not (
+    if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED) or (
+            _has(n, nt, _ONION_NAMES) and not (horizon and horizon["kind"] == "TODAY"))) and not (
             (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
             or any(re.search(rf"(?<!\w){re.escape(k)}", n) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
             or any(t in _ANDAZA for t in nt) or any(t in _MANDI_WORDS for t in nt)):
