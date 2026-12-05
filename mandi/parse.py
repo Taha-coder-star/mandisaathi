@@ -76,12 +76,15 @@ _TOPIC = _kw(
     "سنڈی", "بیماری", "دھبے", "دھبہ", "جھلساؤ", "پھپھوند", "گنڈل", "پھول", "گٹھی", "کٹائی", "سکھانا", "ذخیرہ", "گودام",
     "سپرے", "دوائی", "دوا", "زہر", "پتے", "پتوں", "پیلے", "مرجھا", "سوکھ")
 _MANDI_WORDS = _kw("mandi", "mandiyan", "mandiyon", "market", "منڈی", "منڈیاں", "منڈیوں")
-# CQ-5: an amount, a brand or "which spray" gets the fixed refusal
-_DOSE = _kw("kitni", "kitna", "kitne", "miqdar", "matra", "dose", "bori", "boriyan", "bag", "bags", "brand", "how much",
-            "کتنی", "کتنا", "کتنے", "بوری", "مقدار", "برانڈ",
+# CQ-5: an amount, a brand or "which spray" gets the fixed refusal. Only _crop_kind (crop mode) reads _DOSE/_HOW_MUCH.
+_DOSE = _kw("miqdar", "matra", "dose", "bori", "boriyan", "bag", "bags", "brand", "how much", "بوری", "مقدار", "برانڈ",
             *(f"{a} {b}" for a in ("konsi", "kaunsi", "konsa", "kaunsa", "kon si", "kaun si", "kon sa", "kaun sa", "which",
                                    "kis")
               for b in ("dawai", "dawa", "spray", "khaad", "zehar", "pesticide", "medicine", "fertilizer")))
+# R1a (D-093): "kitni/kitne/kitna" is a dose word only with a treatment word ("khaad kitni", not "kitne din mein")
+_HOW_MUCH = _kw("kitni", "kitna", "kitne", "کتنی", "کتنا", "کتنے")
+_TREATMENT = _kw("dawai", "dawa", "spray", "khaad", "khad", "zehar", "pesticide", "medicine", "fertilizer", "urea", "dap",
+                 "دوائی", "دوا", "سپرے", "کھاد", "یوریا", "زہر")
 # CQ-7: a symptom with no crop named is asked about, unless the words are onion's own
 _SYMPTOM = _kw("patte", "patton", "pattay", "pattey", "patay", "pattiyan", "peele", "peelay", "peela", "peeli", "dhabbe",
                "dhabay", "dhabe", "dhabba", "keera", "keeray", "keeron", "keede", "keeda", "kida", "kide", "bimari", "beemari",
@@ -223,9 +226,15 @@ def _has(n: str, nt: list[str], words: list[str]) -> bool:
 
 
 def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, has_number: bool, crop: bool = False) -> str:
-    """First match wins (file 05 §3.3): STOP (handled earlier) -> ALERT -> WHERE_TO_SELL -> OUTLOOK -> FORECAST
-    -> PRICE_NOW -> CROP_INFO (crop mode only, D-091) -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
-    AMBIGUOUS "kal" stays PRICE_NOW."""
+    """First match wins (file 05 §3.3): STOP (handled earlier) -> CROP_INFO (crop mode only, D-091) -> ALERT
+    -> WHERE_TO_SELL -> OUTLOOK -> FORECAST -> PRICE_NOW -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
+    AMBIGUOUS "kal" stays PRICE_NOW. CROP_INFO (R1a, D-093) = a topic word and no market word (sell verb, where phrase,
+    price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question."""
+    if crop and _has(n, nt, _TOPIC + _ONION_TERMS) and not (
+            any(t.startswith(_SELL_STEMS) for t in nt) or any(p in n for p in _WHERE_PHRASES)
+            or any(k in n for k in _PRICE + _FORECAST_KW + _OUTLOOK_KW) or any(t in _ANDAZA for t in nt)
+            or any(t in _MANDI_WORDS for t in nt)):
+        return "CROP_INFO"
     if direction and has_number:
         return "ALERT"
     if any(t.startswith(_SELL_STEMS) for t in nt) or any(p in n for p in _WHERE_PHRASES):
@@ -238,8 +247,6 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
         return "FORECAST"
     if any(k in n for k in _PRICE):
         return "PRICE_NOW"
-    if crop and _has(n, nt, _TOPIC + _ONION_TERMS) and not any(t in _MANDI_WORDS for t in nt):
-        return "CROP_INFO"
     if any(k in n for k in _HELP):
         return "HELP"
     return "OTHER"
@@ -341,7 +348,7 @@ def _crop_kind(text: str, crop_hits: list[tuple]) -> str:
     crop named, nothing onion's own), NOT_COVERED (out of scope: "maloomat nahi"), else ANSWER (search the onion passages)."""
     n = norm(text)
     nt = n.split()
-    if _has(n, nt, _DOSE):
+    if _has(n, nt, _DOSE) or (_has(n, nt, _HOW_MUCH) and _has(n, nt, _TREATMENT)):
         return "DOSE"
     if any("ONION" not in r.ids for _raw, r, _i in crop_hits):
         return "OTHER_CROP"
