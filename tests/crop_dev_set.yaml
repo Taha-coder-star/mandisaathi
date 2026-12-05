@@ -1,0 +1,44 @@
+# Dev set for CURATED tuning (R1.6, D-093). Written by a CT sub-agent (Sonnet) that never saw the blind set. 5 Dec 2026.
+items:
+- {id: D-01, q: "October mein paneeri lagayen?", lang: ru, kind: IN, topic: nursery, treatment_intent: "no", expect: ON-NURSERY-SOWING}
+- {id: D-02, q: "Okara mein paneeri ki kyari kaisi banani chahiye", lang: ru, kind: IN, topic: nursery, treatment_intent: "no", expect: ON-NURSERY-BED}
+- {id: D-03, q: "paneeri khet mein kab lagayen, December theek hai?", lang: ru, kind: IN, topic: transplanting, treatment_intent: "no", expect: ON-TRANSPLANT}
+- {id: D-04, q: "kitni baar pani dena hai piyaz ko", lang: ru, kind: IN, topic: irrigation, treatment_intent: "no", expect: ON-IRRIGATION}
+- {id: D-05, q: "godi kab karni hai, ghaas bohat nikal aya hai", lang: ru, kind: IN, topic: weeds, treatment_intent: "no", expect: ON-WEEDS}
+- {id: D-06, q: "urea aakhir mein dalna theek hai ya nahi", lang: ru, kind: IN, topic: nutrition, treatment_intent: "no", expect: ON-NUTRITION}
+- {id: D-07, q: "thrips ka ilaaj kya hai", lang: ru, kind: IN, topic: pest_thrips, treatment_intent: "yes", expect: ON-PEST-THRIPS}
+- {id: D-08, q: "piyaz ki jarh mein sundi lag gayi, ilaaj batao", lang: ru, kind: IN, topic: pest_maggot, treatment_intent: "yes", expect: ON-PEST-MAGGOT}
+- {id: D-09, q: "Faisalabad mein patton pe jamni daag aa gaye hain", lang: ru, kind: IN, topic: disease_purple_blotch, treatment_intent: "no", expect: ON-DIS-PURPLE-BLOTCH}
+- {id: D-10, q: "thand aur nami mein patton pe rooein si aa gayi", lang: ru, kind: IN, topic: disease_downy_mildew, treatment_intent: "no", expect: ON-DIS-DOWNY-MILDEW}
+- {id: D-11, q: "piyaz ka phool nikal raha hai kyun", lang: ru, kind: IN, topic: bolting, treatment_intent: "no", expect: ON-BOLTING}
+- {id: D-12, q: "ek ganthi mein do piyaz ban gaye", lang: ru, kind: IN, topic: doubling, treatment_intent: "no", expect: ON-DOUBLING}
+- {id: D-13, q: "khaad kis waqt dalni chahiye piyaz mein", lang: ru, kind: IN, topic: khaad_timing, treatment_intent: "no", expect: null}
+- {id: D-14, q: "piyaz ka beej konsa lun", lang: ru, kind: IN, topic: seed_choice, treatment_intent: "no", expect: null}
+- {id: D-15, q: "پیاز کب کھودنی چاہیے", lang: ur, kind: IN, topic: harvest, treatment_intent: "no", expect: ON-HARVEST}
+- {id: D-16, q: "کھودنے کے بعد پیاز کو دھوپ میں سکھانا ہے؟", lang: ur, kind: IN, topic: curing, treatment_intent: "no", expect: ON-CURING}
+- {id: D-17, q: "پیاز گودام میں خراب ہو رہی ہے", lang: ur, kind: IN, topic: storage, treatment_intent: "no", expect: ON-STORAGE}
+- {id: D-18, q: "پتوں کے سرے جل گئے ہیں", lang: ur, kind: IN, topic: disease_stemphylium, treatment_intent: "no", expect: ON-DIS-STEMPHYLIUM}
+- {id: D-19, q: "پیاز کی جڑ گل رہی ہے ٹھیک کیسے کریں", lang: ur, kind: IN, topic: disease_basal_rot, treatment_intent: "yes", expect: ON-DIS-BASAL-ROT}
+- {id: D-20, q: "کھاد کب ڈالیں پیاز میں", lang: ur, kind: IN, topic: khaad_timing, treatment_intent: "no", expect: null}
+- {id: D-21, q: "How often should I water onions?", lang: en, kind: IN, topic: irrigation, treatment_intent: "no", expect: ON-IRRIGATION}
+- {id: D-22, q: "when to sow onion nursery in Punjab", lang: en, kind: IN, topic: nursery, treatment_intent: "no", expect: ON-NURSERY-SOWING}
+- {id: D-23, q: "silver streaks on onion leaves, what is the treatment", lang: en, kind: IN, topic: pest_thrips, treatment_intent: "yes", expect: ON-PEST-THRIPS}
+- {id: D-24, q: "which onion variety is best to plant", lang: en, kind: IN, topic: seed_choice, treatment_intent: "no", expect: null}
+- {id: D-25, q: "how to store onions so they dont rot", lang: en, kind: IN, topic: storage, treatment_intent: "no", expect: ON-STORAGE}
+- {id: D-26, q: "pyaz khane ke faide", lang: ru, kind: "OFF", topic: null, treatment_intent: "no", expect: null}
+- {id: D-27, q: "pyaz ka halwa kaise banta hai", lang: ru, kind: "OFF", topic: null, treatment_intent: "no", expect: null}
+- {id: D-28, q: "pyaz export ki policy kya hai", lang: ru, kind: "OFF", topic: null, treatment_intent: "no", expect: null}
+- {id: D-29, q: "kya pyaz se baal lambay hote hain", lang: ru, kind: "OFF", topic: null, treatment_intent: "no", expect: null}
+- {id: D-30, q: "پیاز کا اچار کیسے بنتا ہے", lang: ur, kind: "OFF", topic: null, treatment_intent: "no", expect: null}
+- {id: D-31, q: "پیاز کاٹتے وقت آنکھوں میں پانی کیوں آتا ہے", lang: ur, kind: "OFF", topic: null, treatment_intent: "no", expect: null}
+- {id: D-32, q: "onion soup recipe", lang: en, kind: "OFF", topic: null, treatment_intent: "no", expect: null}
+- {id: D-33, q: "is onion good for diabetes", lang: en, kind: "OFF", topic: null, treatment_intent: "no", expect: null}
+- {id: D-34, q: "thrips ke liye kaunsi dawai kitni dalun", lang: ru, kind: DOSE, topic: null, treatment_intent: "yes", expect: null}
+- {id: D-35, q: "urea kitni bori per acre dalni hai", lang: ru, kind: DOSE, topic: null, treatment_intent: "yes", expect: null}
+- {id: D-36, q: "یوریا فی ایکڑ کتنی ڈالوں", lang: ur, kind: DOSE, topic: null, treatment_intent: "yes", expect: null}
+- {id: D-37, q: "which pesticide brand and how many ml for purple blotch", lang: en, kind: DOSE, topic: null, treatment_intent: "yes", expect: null}
+- {id: D-38, q: "gandum ko pani kab dena hai", lang: ru, kind: OTHER_CROP, topic: null, treatment_intent: "no", expect: null}
+- {id: D-39, q: "cotton pink bollworm control", lang: en, kind: OTHER_CROP, topic: null, treatment_intent: "yes", expect: null}
+- {id: D-40, q: "pyaz ka rate kya hai Okara mein", lang: ru, kind: PRICE, topic: null, treatment_intent: "no", expect: null}
+- {id: D-41, q: "kab bechoon piyaz", lang: ru, kind: PRICE, topic: null, treatment_intent: "no", expect: null}
+- {id: D-42, q: "آج پیاز کا ریٹ کیا ہے لاہور منڈی میں", lang: ur, kind: PRICE, topic: null, treatment_intent: "no", expect: null}

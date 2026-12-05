@@ -1,0 +1,165 @@
+# DRAFT by CT (Claude, Sonnet) 5 Dec 2026 for K0; reviewed: pending (T skim today, P on Sun)
+# Safety lexicon (D-093): a piece of text that names a chemical or a dose is a "safety piece" and must never be served.
+# Matching is done on text lowercased with every non-alphanumeric run turned into one space (see mandi/kb/safety.py),
+# so "lambda-cyhalothrin" and "lambda cyhalothrin" are the same entry.
+
+# rule: "spray", "mix", "dose", "chirkao", "chirkein", "ghol" (context_words) tag a piece ONLY when they sit within
+# 8 tokens of an active ingredient or a number+unit. A context word alone never tags: "spray" by itself is not
+# safety text. Because a chemical name or unit already tags on its own, the proximity rule only matters if an
+# entry is later moved from active_ingredients to a weaker list; today it is documentation of intent.
+
+active_ingredients:
+  # insecticides
+  - imidacloprid
+  - imidaclorpid
+  - thiamethoxam
+  - acetamiprid
+  - clothianidin
+  - dinotefuran
+  - fipronil
+  - chlorpyrifos
+  - chlorpyriphos
+  - profenofos
+  - cypermethrin
+  - alpha cypermethrin
+  - deltamethrin
+  - lambda cyhalothrin
+  - bifenthrin
+  - fenvalerate
+  - permethrin
+  - emamectin benzoate
+  - abamectin
+  - spinosad
+  - spinetoram
+  - chlorantraniliprole
+  - flubendiamide
+  - indoxacarb
+  - lufenuron
+  - novaluron
+  - diafenthiuron
+  - buprofezin
+  - pyriproxyfen
+  - spiromesifen
+  - spirotetramat
+  - acephate
+  - dimethoate
+  - malathion
+  - methomyl
+  - carbaryl
+  - carbofuran
+  - monocrotophos
+  - triazophos
+  - quinalphos
+  - diazinon
+  - endosulfan
+  - cartap
+  - pymetrozine
+  - flonicamid
+  - confidor
+  - karate
+  - tracer
+  - lannate
+  - actara
+  - coragen
+  # fungicides
+  - mancozeb
+  - mankozeb
+  - chlorothalonil
+  - copper oxychloride
+  - copper hydroxide
+  - copper sulphate
+  - copper sulfate
+  - metalaxyl
+  - mefenoxam
+  - cymoxanil
+  - dimethomorph
+  - fosetyl
+  - propamocarb
+  - azoxystrobin
+  - pyraclostrobin
+  - trifloxystrobin
+  - difenoconazole
+  - tebuconazole
+  - propiconazole
+  - hexaconazole
+  - myclobutanil
+  - carbendazim
+  - thiophanate methyl
+  - iprodione
+  - captan
+  - thiram
+  - propineb
+  - zineb
+  - maneb
+  - metiram
+  - boscalid
+  - mandipropamid
+  - kresoxim methyl
+  - ridomil
+  - dithane
+  - amistar
+  - topsin
+  # herbicides
+  - glyphosate
+  - glyphosat
+  - roundup
+  - paraquat
+  - gramoxone
+  - pendimethalin
+  - oxyfluorfen
+  - metribuzin
+  - atrazine
+  - butachlor
+  - s metolachlor
+  - quizalofop
+  - fluazifop
+  - clethodim
+  - haloxyfop
+  - bromoxynil
+  - glufosinate
+  - trifluralin
+  - oxadiargyl
+  - isoproturon
+  - sethoxydim
+
+# A number followed by a unit. Applied to lowercased raw text. "%" has no trailing boundary.
+unit_regex: '\b\d+(?:[.,]\d+)?\s*(?:(?:ml|gm|g|kg|ltr|litres?|liters?|l|lb|oz|ppm|gallons?|ha|kanals?)(?![a-z])|%|(?:per|fi|/)\s*acre(?![a-z]))'
+
+context_words: [spray, mix, dose, chirkao, chirkein, chirkain, ghol]
+
+treatment_intent:
+  - ilaaj
+  - ilaj
+  - ilaaj kya
+  - dawai
+  - dawa
+  - kya dalein
+  - kya daalein
+  - kya daalun
+  - kya dalun
+  - kya chirkein
+  - kya chirkain
+  - kya spray
+  - kaunsi dawai
+  - konsi dawai
+  - control
+  - spray
+  - chirkao
+  - chirkein
+  - treat
+  - treatment
+  - cure
+  - pesticide
+  - fungicide
+  - insecticide
+  - what to apply
+  - what to spray
+  - what to use
+  - what medicine
+  - "کیا ڈالیں"
+  - "کیا چھڑکیں"
+  - "دوائی"
+  - "دوا"
+  - "علاج"
+  - "سپرے"
+  - "چھڑکاؤ"
