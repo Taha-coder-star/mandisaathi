@@ -292,14 +292,14 @@ def not_yet(lang: str) -> Reply:
 
 def alert_how(lang: str) -> Reply:
     """[Alert lagayein] tap (D-092): how to set an alert by typing; the example parses as ALERT in both scripts."""
-    return _reply({"ru": "Alert ke liye aise likhein: 'Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana'",
-                   "en": "To set an alert, type for example: 'Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana'",
-                   "ur": "الرٹ کے لیے ایسے لکھیں: 'جب لاہور میں ٹماٹر 2500 سے اوپر جائے تو مجھے بتانا'"}[lang])
+    return _reply({"ru": "Alert ke liye aise likhein: 'Jab Lahore mein tamatar 5500 se upar jaye to mujhe batana'",
+                   "en": "To set an alert, type for example: 'Jab Lahore mein tamatar 5500 se upar jaye to mujhe batana'",
+                   "ur": "الرٹ کے لیے ایسے لکھیں: 'جب لاہور میں ٹماٹر 5500 سے اوپر جائے تو مجھے بتانا'"}[lang])
 
 
 def unsupported_type(lang: str) -> Reply:
     """An image, sticker, location, document, video ... message (D-092): only text and voice notes are read."""
-    return _reply({"ru": "Main sirf likha hua paigham ya voice note samajhta hoon. Fasal aur mandi ka naam likh kar rate poochein.",
+    return _reply({"ru": "Main sirf likha hua message ya voice note samajhta hoon. Fasal aur mandi ka naam likh kar rate poochein.",
                    "en": "I can only read text messages or voice notes. Type the crop and mandi name to ask for a rate.",
                    "ur": "میں صرف لکھا ہوا پیغام یا وائس نوٹ سمجھتا ہوں۔ فصل اور منڈی کا نام لکھ کر ریٹ پوچھیں۔"}[lang])
 
@@ -482,7 +482,7 @@ CROP_HELP = {"ru": "Piyaz ki kheti, keeron aur bimariyon ka bhi pooch sakte hain
              "en": "You can also ask about onion farming (demo).",
              "ur": "پیاز کی کھیتی، کیڑوں اور بیماریوں کا بھی پوچھ سکتے ہیں (ڈیمو)۔"}
 ZARIYA = "\nZariya: "
-CROP_DISCLOSURE = "Demo maloomat — zaroorat ho to mehkama zaraat se tasdeeq karein."
+CROP_DISCLOSURE = "Demo: aam salah, zaraat guides se. Apne zaraat daftar se bhi pooch lein."
 
 
 def crop_info(text: str, source: str) -> Reply:

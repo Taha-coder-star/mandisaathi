@@ -1397,6 +1397,7 @@ Scope: Track A per `handoffs/reply_sheet.md` (169 rows: every Roman Urdu / Urdu-
   - s1: 0 text fields changed · s2: 1 · s3a: 1 · s3b: 0 · s3c: 1 (`steps[1]`, the [50 kg] tap) · s4: 1 (alert text) · s5: 2 (5d, 5e); 0 non-text changes in every file; numbers identical. Result OK.
 - freeze golden sha256 ed94cfd2246535f6adae6ea6ed92a26e3116d5dd626c9c0cd45c8072e195f1b7
 - **Deviation (review).** The partner was unavailable Sat 5 Dec, so the PR is reviewed by a reviewer agent and merged by T; P post-reviews on Sun 6 Dec.
+- **Follow-up, 5 Dec (owner answers).** K10 released: `CROP_DISCLOSURE` = "Demo: aam salah, zaraat guides se. Apne zaraat daftar se bhi pooch lein." (no promise word, tested); `unsupported_type` ru says "message" not "paigham"; `alert_how` example uses 5500 (was 2500, which starts disarmed on the demo's Lahore tomato rate). Not in goldens.
 - **Not live yet.** The VM stays on `fyp1-demo-2` (golden `d6bb5325…`) until a new tag with this change is cut and deployed.
 
 **A4 rehearsal #7 PASS (2026-12-05, owner, one phone, VM tag `fyp1-demo-3` cf5255c, CROP_QA=0, demo_reset 2026-12-05).** All scenarios s1 to s5 matched `handoffs/2026-12-05_rehearsal7_script.md` (owner: "everything passed"). s4: `demo_trigger_alert` QC OK, alerts=1 queued, `alert_event` 2026-12-07 sent text; after STOP: users 0, subs 0, alerts 0, stop_tally 1. R3b VM check: `verify_part_a.sh` passed every check except its hard-coded tag/commit (still fyp1-demo-2/7a0b265, updated by the owner). Track A is live for the 7 Dec demo; X1 rollback not needed.

@@ -28,9 +28,7 @@ Notes and risks for T:
 
 Row counts: P=14, F=24, W=50, H=2, A=15, C=8, E=20, V=10, G=13, K=10, X=3; total 169.
 Decision counts: accept 75, edit 11, keep 78, reject 5; total 169.
-K10 (CROP_DISCLOSURE) is HELD at A2.2: T's wording has "Pakka", and validate_cropqa lints every line of a crop
-reply with the PROMISE list, so every onion answer would be withheld. Old text stays in code until T picks a
-pakka-free wording.
+K10 (CROP_DISCLOSURE) was held at A2.2 for "Pakka"; released 5 Dec with the owner's pakka-free wording (D-092 follow-up).
 
 ## Market price
 
@@ -246,12 +244,12 @@ pakka-free wording.
 | K07 | render.py:501 (crop_other, CQ-6) | ru | Abhi sirf piyaz ke baare mein maloomat hai. | Abhi main sirf piyaz ke baare mein bata sakta hoon. | edit |
 | K08 | render.py:506 (crop_ask, CQ-7) | ru | Kya ye piyaz ki fasal hai? (haan / nahi) | keep | keep |
 | K09 | render.py:484 (ZARIYA, source line) | ru | <br>Zariya: {source} | keep | keep |
-| K10 | render.py:485 (CROP_DISCLOSURE) | ru | Demo maloomat — zaroorat ho to mehkama zaraat se tasdeeq karein. | Demo: aam salah, zaraat guides se. Pakka karne ke liye zaraat daftar se poochein. | edit (O1.3; "Demo data (synthetic)" stays on crop replies too). HELD at A2.2: "Pakka" trips validate_cropqa (PROMISE:pakka), needs a pakka-free wording from T |
+| K10 | render.py:485 (CROP_DISCLOSURE) | ru | Demo maloomat — zaroorat ho to mehkama zaraat se tasdeeq karein. | Demo: aam salah, zaraat guides se. Apne zaraat daftar se bhi pooch lein. | edit (O1.3; "Demo data (synthetic)" stays on crop replies too). Owner chose pakka-free option (a) on 5 Dec; passes validate (tests/test_render.py) |
 
 ## A2.1 hazard fixes (applied in 52729ef, added at A1)
 
 | ID | Source (file:line or golden id) | Lang | Now (exact) | Proposed plain wording | T decides |
 |---|---|---|---|---|---|
-| X01 | render.py:300 (unsupported_type) via handlers.py `_turn` else-branch | ru | Echo: received a {type} message  (English, handlers.py `_echo_body`) | Main sirf likha hua paigham ya voice note samajhta hoon. Fasal aur mandi ka naam likh kar rate poochein.  (ur and en siblings in code) | accept (A2.1 hazard, approved by T) |
-| X02 | render.py:293 (alert_how) via handlers.py TAP_REPLIES["ALERT"] | ru | [Alert lagayein] tap sent not_yet: Ye sahulat abhi shuru nahi hui. ... | Alert ke liye aise likhein: 'Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana'  (ur and en siblings in code) | accept (A2.1 hazard, approved by T) |
+| X01 | render.py:300 (unsupported_type) via handlers.py `_turn` else-branch | ru | Echo: received a {type} message  (English, handlers.py `_echo_body`) | Main sirf likha hua message ya voice note samajhta hoon. Fasal aur mandi ka naam likh kar rate poochein.  (ur and en siblings in code) | accept (A2.1 hazard, approved by T) |
+| X02 | render.py:293 (alert_how) via handlers.py TAP_REPLIES["ALERT"] | ru | [Alert lagayein] tap sent not_yet: Ye sahulat abhi shuru nahi hui. ... | Alert ke liye aise likhein: 'Jab Lahore mein tamatar 5500 se upar jaye to mujhe batana'  (ur and en siblings in code) | accept (A2.1 hazard, approved by T) |
 | X03 | render.py:377 and :390 (clarify place, unknown place) | ru/ur/en | ... ya location bhejein. / ... or send your location. / ... یا لوکیشن بھیجیں۔  (6 strings) | location clause dropped from all 6 (no inbound location parsing exists) | accept (A2.1 hazard, approved by T) |
