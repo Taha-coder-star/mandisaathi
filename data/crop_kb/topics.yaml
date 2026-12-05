@@ -1,4 +1,4 @@
-# DRAFT for O1 approval (D-093, T0)
+# APPROVED at O1.2 by T+P, 5 Dec 2026 (D-093, T0)
 # 16 topic ids = the CQ-2 / tests/test_crop_kb.py TOPICS set, verbatim. storage and weeds were
 # already in those 16, so only 2 topics are new: khaad_timing, seed_choice (18 total, not 20).
 topics:
