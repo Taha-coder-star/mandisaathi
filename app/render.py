@@ -89,9 +89,9 @@ BUTTONS = {
     "f1": {"ru": ["Kahan bechoon?", "Alert lagayein", "Doosri mandi"],
            "en": ["Where to sell?", "Set an alert", "Another mandi"],
            "ur": ["کہاں بیچوں؟", "الرٹ لگائیں", "دوسری منڈی"]},
-    "f2": {"ru": ["1 ki tafseel", "Transport badlein", "Alert lagayein"],
+    "f2": {"ru": ["1 ka hisaab", "Kiraya badlein", "Alert lagayein"],
            "en": ["Details of 1", "Change transport", "Set an alert"],
-           "ur": ["1 کی تفصیل", "ٹرانسپورٹ بدلیں", "الرٹ لگائیں"]},
+           "ur": ["1 کا حساب", "کرایہ بدلیں", "الرٹ لگائیں"]},
     "bori": {"ru": ["50 kg", "100 kg", "Doosra"], "en": ["50 kg", "100 kg", "Other"], "ur": ["50 کلو", "100 کلو", "دوسرا"]},
     "confirm": {"ru": ["Haan", "Badlein"], "en": ["Yes", "Change"], "ur": ["ہاں", "بدلیں"]},
     "alert": {"ru": ["Haan", "Nahi"], "en": ["Yes", "No"], "ur": ["ہاں", "نہیں"]},
@@ -122,8 +122,8 @@ def _price_block(p, lang: str) -> str:
             f" · {day(p.market_date, lang)} · {SOURCE.get(p.source, p.source)}")
     if p.stale:
         d = day(p.market_date, lang)
-        text += {"ru": f"\nTaaza rate nahi mila; aakhri rate {d} ka hai.", "en": f"\nNo fresh rate; the last rate is from {d}.",
-                 "ur": f"\nتازہ ریٹ نہیں ملا؛ آخری ریٹ {d} کا ہے۔"}[lang]
+        text += {"ru": f"\nAaj ka rate nahi mila; aakhri rate {d} ka hai.", "en": f"\nNo fresh rate; the last rate is from {d}.",
+                 "ur": f"\nآج کا ریٹ نہیں ملا؛ آخری ریٹ {d} کا ہے۔"}[lang]
     return text
 
 
@@ -131,15 +131,15 @@ def price(p, lang: str, crop_id: str | None = None, mandi_id: str | None = None)
     """PRICE_NOW. p = mandi.price.price_now(...); None -> the 'no rate' line (crop_id/mandi_id name it)."""
     if p is None:
         c, m = crop_name(crop_id, lang), place_name(mandi_id, lang)
-        return _reply({"ru": f"{c} · {m}: is mandi ka taaza rate abhi maujood nahi.", "en": f"{c} · {m}: no rate for this mandi yet.",
-                       "ur": f"{c} · {m}: اس منڈی کا تازہ ریٹ ابھی موجود نہیں۔"}[lang])
+        return _reply({"ru": f"{c} · {m}: is mandi ka rate abhi nahi mila.", "en": f"{c} · {m}: no rate for this mandi yet.",
+                       "ur": f"{c} · {m}: اس منڈی کا ریٹ ابھی نہیں ملا۔"}[lang])
     return _reply(_price_block(p, lang), _buttons("price", lang))
 
 
 REASONS = {  # shortcut: provisional codes until C9 (11.2) fixes the list; an unknown code is left out, never guessed
-    "ARRIVALS_HIGH": {"ru": "mandi mein aamad zyada hai", "en": "arrivals are high", "ur": "منڈی میں آمد زیادہ ہے"},
-    "ARRIVALS_LOW": {"ru": "mandi mein aamad kam hai", "en": "arrivals are low", "ur": "منڈی میں آمد کم ہے"},
-    "SEASON_LOW": {"ru": "fasal ki aamad ka mausam hai", "en": "harvest season", "ur": "فصل کی آمد کا موسم ہے"},
+    "ARRIVALS_HIGH": {"ru": "mandi mein maal zyada aa raha hai", "en": "arrivals are high", "ur": "منڈی میں مال زیادہ آ رہا ہے"},
+    "ARRIVALS_LOW": {"ru": "mandi mein maal kam aa raha hai", "en": "arrivals are low", "ur": "منڈی میں مال کم آ رہا ہے"},
+    "SEASON_LOW": {"ru": "abhi fasal aane ka mausam hai", "en": "harvest season", "ur": "ابھی فصل آنے کا موسم ہے"},
     "RECENT_RISE": {"ru": "pichle dinon rate barha hai", "en": "prices rose recently", "ur": "پچھلے دنوں ریٹ بڑھا ہے"},
     "RECENT_FALL": {"ru": "pichle dinon rate gira hai", "en": "prices fell recently", "ur": "پچھلے دنوں ریٹ گرا ہے"},
 }
@@ -168,17 +168,17 @@ def stale_run(r: Reply, run_day: date, lang: str) -> Reply:
     """16.3 (D-075, file 09 R-28): a forecast / F2 reply from a run older than the schedule (a failed or skipped batch day)
     says so, with the last day of data it uses. The reply itself is unchanged above this line."""
     d = day(run_day, lang)
-    line = {"ru": f"Naya data nahi aaya; ye andaza {d} tak ke data par hai.",
+    line = {"ru": f"Naya data nahi aaya; ye andaza {d} tak ke data se bana hai.",
             "en": f"No new data; this estimate uses data up to {d}.",
             "ur": f"نیا ڈیٹا نہیں آیا؛ یہ اندازہ {d} تک کے ڈیٹا پر ہے۔"}[lang]
     return Reply(f"{r.text}\n{line}", r.buttons)
 
 
 def no_forecast(p, lang: str, crop_id: str, mandi_id: str) -> Reply:
-    """Coverage gate closed (scenario 5e): 'data kaafi nahi' + the latest rate with its date (or the no-rate line)."""
-    head = {"ru": "Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:",
+    """Coverage gate closed (scenario 5e): 'data poora nahi' + the latest rate with its date (or the no-rate line)."""
+    head = {"ru": "Is mandi ka andaza dene ke liye data poora nahi; aaj ka rate ye hai:",
             "en": "Not enough data to forecast this mandi; here is the latest rate:",
-            "ur": "اس منڈی کا اندازہ دینے کے لیے ڈیٹا کافی نہیں؛ تازہ ریٹ یہ ہے:"}[lang]
+            "ur": "اس منڈی کا اندازہ دینے کے لیے ڈیٹا پورا نہیں؛ آج کا ریٹ یہ ہے:"}[lang]
     rest = price(p, lang, crop_id, mandi_id)
     return _reply(f"{head}\n{rest.text}", rest.buttons)
 
@@ -190,32 +190,32 @@ def where_to_sell(w: dict, lang: str) -> Reply:
     q = rs(w["quantity_mann"])
     lines = [{"ru": f"{c} · {q} mann · {o} se", "en": f"{c} · {q} mann · from {o}", "ur": f"{c} · {q} من · {o} سے"}[lang]]
     for i, r in enumerate(w["rows"][:3], 1):
-        after = {"ru": f"kharche ke baad ≈ Rs {rs(r['net'])}", "en": f"after costs ≈ Rs {rs(r['net'])}",
-                 "ur": f"خرچے کے بعد ≈ {rs(r['net'])} روپے"}[lang]
+        after = {"ru": f"kharcha nikaal kar ≈ Rs {rs(r['net'])}", "en": f"after costs ≈ Rs {rs(r['net'])}",
+                 "ur": f"خرچہ نکال کر ≈ {rs(r['net'])} روپے"}[lang]
         lines.append(f"{i}. {place_name(r['mandi_id'], lang)}: {_range(r['p10'], r['p90'], lang)} · {after}")
     best, near = w["rows"][0], place_name(w["nearest_id"], lang)
     if best["mandi_id"] == w["nearest_id"]:  # the P10 risk rule kept the nearest mandi on top
-        lines.append({"ru": f"Nazdeeki mandi ({near}) theek hai: door jaane ka faida yaqeeni nahi.",
+        lines.append({"ru": f"Paas wali mandi ({near}) theek hai: door jaane ka faida pakka nahi.",
                       "en": f"The nearest mandi ({near}) is fine: going further has no sure gain.",
-                      "ur": f"نزدیکی منڈی ({near}) ٹھیک ہے: دور جانے کا فائدہ یقینی نہیں۔"}[lang])
+                      "ur": f"پاس والی منڈی ({near}) ٹھیک ہے: دور جانے کا فائدہ پکا نہیں۔"}[lang])
     else:
         b, g = place_name(best["mandi_id"], lang), rs(best["gain_vs_nearest"])
-        lines.append({"ru": f"{b} nazdeeki mandi se ≈ Rs {g} zyada deti hai, transport ke baad bhi.",
+        lines.append({"ru": f"{b} paas wali mandi se ≈ Rs {g} zyada deti hai, gaadi ka kiraya de kar bhi.",
                       "en": f"{b} pays ≈ Rs {g} more than the nearest mandi, even after transport.",
-                      "ur": f"{b} نزدیکی منڈی سے ≈ {g} روپے زیادہ دیتی ہے، ٹرانسپورٹ کے بعد بھی۔"}[lang])
+                      "ur": f"{b} پاس والی منڈی سے ≈ {g} روپے زیادہ دیتی ہے، گاڑی کا کرایہ دے کر بھی۔"}[lang])
     t, km, cm = rs(w["transport_per_mann"]), rs(w["km"]), w["commission_pct"]
-    lines.append({"ru": f"Kharche: transport Rs {t}/mann ({km} km), commission {cm}%",
+    lines.append({"ru": f"Kharcha: gaadi ka kiraya Rs {t}/mann ({km} km), commission {cm}%",
                   "en": f"Costs: transport Rs {t}/mann ({km} km), commission {cm}%",
-                  "ur": f"خرچے: ٹرانسپورٹ {t} روپے فی من ({km} کلومیٹر)، کمیشن {cm}%"}[lang])
+                  "ur": f"خرچہ: گاڑی کا کرایہ {t} روپے فی من ({km} کلومیٹر)، کمیشن {cm}%"}[lang])
     return _reply("\n".join(lines) + f" · {SYNTH}", _buttons("f2", lang))
 
 
 def no_mandi(crop_id: str, origin_id: str, lang: str) -> Reply:
     """F2 found no candidate (no eligible mandi with a forecast and a road distance within the radius, or OSRM down)."""
     c, o, r = crop_name(crop_id, lang), place_name(origin_id, lang), RADIUS_KM
-    return _reply({"ru": f"{c} · {o} se {r} km ke andar kisi mandi ka andaza abhi maujood nahi.",
+    return _reply({"ru": f"{c} · {o} se {r} km ke andar kisi mandi ka andaza abhi nahi hai.",
                    "en": f"{c} · no mandi forecast within {r} km of {o} yet.",
-                   "ur": f"{c} · {o} سے {r} کلومیٹر کے اندر کسی منڈی کا اندازہ ابھی موجود نہیں۔"}[lang])
+                   "ur": f"{c} · {o} سے {r} کلومیٹر کے اندر کسی منڈی کا اندازہ ابھی نہیں ہے۔"}[lang])
 
 
 # --- follow-ups (task 14.2, D-064; file 06 §4–5, file 09 R-04 / R-19, file 10 scenario 3) -------------------------------
@@ -226,7 +226,7 @@ def _mann(kg) -> str:
 
 
 def f2_detail(d: dict, lang: str) -> Reply:
-    """'N number wali ki tafseel' / [1 ki tafseel]: one mandi's take-home breakdown at the middle estimate (f2.detail)."""
+    """'N number wali ki tafseel' / [1 ka hisaab]: one mandi's take-home breakdown at the middle estimate (f2.detail)."""
     c, o, m = crop_name(d["crop_id"], lang), place_name(d["origin_id"], lang), place_name(d["mandi_id"], lang)
     q, km, cm = rs(d["quantity_mann"]), rs(d["km"]), d["commission_pct"]
     mid = rs(per_mann(d["p50"]))
@@ -235,23 +235,23 @@ def f2_detail(d: dict, lang: str) -> Reply:
               "ur": f"{c} · {q} من · {o} سے {m} ({km} کلومیٹر)"}[lang],
              {"ru": f"Andaza: {_range(d['p10'], d['p90'], lang)} · beech ka Rs {mid}",
               "en": f"Estimate: {_range(d['p10'], d['p90'], lang)} · middle Rs {mid}",
-              "ur": f"اندازہ: {_range(d['p10'], d['p90'], lang)} · درمیانی {mid} روپے"}[lang],
-             {"ru": "Kul maal ≈ ", "en": "Load value ≈ ", "ur": "کل مال ≈ "}[lang] + r(d["gross"])]
+              "ur": f"اندازہ: {_range(d['p10'], d['p90'], lang)} · بیچ کا {mid} روپے"}[lang],
+             {"ru": "Maal ka kul daam ≈ ", "en": "Load value ≈ ", "ur": "مال کا کل دام ≈ "}[lang] + r(d["gross"])]
     names = {"commission": {"ru": f"commission {cm}%", "en": f"commission {cm}%", "ur": f"کمیشن {cm}%"},
-             "transport": {"ru": "transport", "en": "transport", "ur": "ٹرانسپورٹ"},
-             "fees": {"ru": "mandi fees", "en": "market fees", "ur": "منڈی فیس"},
+             "transport": {"ru": "gaadi ka kiraya", "en": "transport", "ur": "گاڑی کا کرایہ"},
+             "fees": {"ru": "mandi ki fees", "en": "market fees", "ur": "منڈی فیس"},
              "spoilage": {"ru": "raaste mein nuqsan", "en": "spoilage on the way", "ur": "راستے میں نقصان"}}
     lines += [f"− {names[k][lang]}: {r(d[k])}" for k in names if d[k]]
-    lines.append({"ru": "Kharche ke baad ≈ ", "en": "After costs ≈ ", "ur": "خرچے کے بعد ≈ "}[lang] + r(d["net"]))
+    lines.append({"ru": "Kharcha nikaal kar ≈ ", "en": "After costs ≈ ", "ur": "خرچہ نکال کر ≈ "}[lang] + r(d["net"]))
     return _reply("\n".join(lines) + f" · {SYNTH}")
 
 
 def not_candidate(crop_id: str, origin_id: str, mandi_id: str, lang: str) -> Reply:
     """A detail or 'X ka bhi' for a mandi F2 does not rank (beyond the radius, or no forecast for it)."""
     c, o, m, r = crop_name(crop_id, lang), place_name(origin_id, lang), place_name(mandi_id, lang), RADIUS_KM
-    return _reply({"ru": f"{c} · {m}: {o} se {r} km ke andar is mandi ka andaza maujood nahi.",
+    return _reply({"ru": f"{c} · {m}: {o} se {r} km ke andar is mandi ka andaza nahi hai.",
                    "en": f"{c} · {m}: no forecast for this mandi within {r} km of {o}.",
-                   "ur": f"{c} · {m}: {o} سے {r} کلومیٹر کے اندر اس منڈی کا اندازہ موجود نہیں۔"}[lang])
+                   "ur": f"{c} · {m}: {o} سے {r} کلومیٹر کے اندر اس منڈی کا اندازہ نہیں ہے۔"}[lang])
 
 
 def ref_echo(n: int, mandi_id: str, reply: Reply, lang: str) -> Reply:
@@ -272,22 +272,22 @@ def ref_ask(n: int, mandi_ids: list[str], lang: str) -> Reply:
     """R-04: two recent lists of the same crop have different mandis at position n: ask which, 2 buttons."""
     q = {"ru": f"Dono list mein {n} number par alag mandi hai. Kaunsi?",
          "en": f"The two lists have a different mandi at number {n}. Which one?",
-         "ur": f"دونوں فہرستوں میں نمبر {n} پر الگ منڈی ہے۔ کون سی؟"}[lang]
+         "ur": f"دونوں لسٹوں میں نمبر {n} پر الگ منڈی ہے۔ کون سی؟"}[lang]
     return _reply(q, [{"id": f"REF:{m}", "title": place_name(m, lang)} for m in mandi_ids[:2]])
 
 
 def ref_lost(lang: str) -> Reply:
     """A position reference with no list shown in the last 24 h, or past its end."""
-    return _reply({"ru": "Wo list ab maujood nahi. Mandi ka naam likhein.",
+    return _reply({"ru": "Wo list ab nahi rahi. Mandi ka naam likhein.",
                    "en": "That list is no longer available. Type the mandi's name.",
-                   "ur": "وہ فہرست اب موجود نہیں۔ منڈی کا نام لکھیں۔"}[lang])
+                   "ur": "وہ لسٹ اب نہیں رہی۔ منڈی کا نام لکھیں۔"}[lang])
 
 
 def not_yet(lang: str) -> Reply:
-    """A button whose answer is not built in FYP-I ([Transport badlein])."""
-    return _reply({"ru": "Ye sahulat abhi shuru nahi hui. Rate, andaza ya kahan bechna hai poochein.",
+    """A button whose answer is not built in FYP-I ([Kiraya badlein])."""
+    return _reply({"ru": "Ye abhi nahi bana. Rate, andaza ya kahan bechna hai, poochein.",
                    "en": "This is not available yet. Ask for a rate, a forecast or where to sell.",
-                   "ur": "یہ سہولت ابھی شروع نہیں ہوئی۔ ریٹ، اندازہ یا کہاں بیچنا ہے پوچھیں۔"}[lang])
+                   "ur": "یہ ابھی نہیں بنا۔ ریٹ، اندازہ یا کہاں بیچنا ہے، پوچھیں۔"}[lang])
 
 
 def alert_how(lang: str) -> Reply:
@@ -326,9 +326,9 @@ def alert_confirm(crop_id: str, mandi_id: str, direction: str, threshold_per_man
 def alert_set(crop_id: str, mandi_id: str, direction: str, threshold_per_mann: int, lang: str) -> Reply:
     """[Haan]: the subscription is stored. STOP is the only way off in FYP-I (it also deletes the farmer's data)."""
     head = f"{crop_name(crop_id, lang)} · {place_name(mandi_id, lang)} · {_limit(threshold_per_mann, direction, lang)}"
-    return _reply({"ru": f"Alert lag gaya: {head}. Rate is had ko paar kare to paigham aaye ga. Band karne ke liye STOP likhein.",
+    return _reply({"ru": f"Alert lag gaya: {head}. Rate itna ho jaaye to aap ko message aaye ga. Band karne ke liye STOP likhein.",
                   "en": f"Alert set: {head}. You will get a message when the rate crosses it. Send STOP to stop.",
-                  "ur": f"الرٹ لگ گیا: {head}۔ ریٹ اس حد کو پار کرے تو پیغام آئے گا۔ بند کرنے کے لیے STOP لکھیں۔"}[lang])
+                  "ur": f"الرٹ لگ گیا: {head}۔ ریٹ اتنا ہو جائے تو آپ کو میسج آئے گا۔ بند کرنے کے لیے STOP لکھیں۔"}[lang])
 
 
 def alert_declined(lang: str) -> Reply:
@@ -340,9 +340,9 @@ def alert_text(p, direction: str, threshold_per_mann: int, lang: str) -> Reply:
     """The alert inside the 24 h window: the scenario 1 rate line of the row that crossed (its own numbers, date and
     source) under one line naming the farmer's limit. p: mandi.price.Price."""
     head = {"ru": "Alert", "en": "Alert", "ur": "الرٹ"}[lang]
-    limit = {"ru": f"Rate aap ki had {_limit(threshold_per_mann, direction, lang)} chala gaya.",
+    limit = {"ru": f"Rate aap ke bataye hue {_limit(threshold_per_mann, direction, lang)} chala gaya.",
              "en": f"The rate has gone {_limit(threshold_per_mann, direction, lang)}, your limit.",
-             "ur": f"ریٹ آپ کی حد {_limit(threshold_per_mann, direction, lang)} چلا گیا۔"}[lang]
+             "ur": f"ریٹ آپ کے بتائے ہوئے {_limit(threshold_per_mann, direction, lang)} چلا گیا۔"}[lang]
     return _reply(f"{head}: {_price_block(p, lang)}\n{limit}")
 
 
@@ -375,9 +375,9 @@ def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_p
         q = {"ru": "Kaunsi jagah?", "en": "Which place?", "ur": "کون سی جگہ؟"}[lang]
         return _reply(q, [{"id": f"PLACE:{p}", "title": place_name(p, lang)} for p in candidates[:3]])
     if slot == "place" and unknown_place:  # file 03 §4.3: nothing found -> say so, ask for a mandi name (D-092)
-        q = {"ru": "Is jagah ki maloomat mere paas nahi. Qareebi mandi ka naam likhein.",
-             "en": "I don't have information about this place. Type the nearest mandi's name.",
-             "ur": "اس جگہ کی معلومات میرے پاس نہیں۔ قریبی منڈی کا نام لکھیں۔"}[lang]
+        q = {"ru": "Is jagah ka mujhe pata nahi. Paas ki mandi ka naam likhein.",
+             "en": "I don't know this place. Type the name of a nearby mandi.",
+             "ur": "اس جگہ کا مجھے پتا نہیں۔ پاس کی منڈی کا نام لکھیں۔"}[lang]
         return _reply(q)
     if slot == "crop":
         crops = [c for c, v in _crops().items() if v["covered"]]
@@ -390,11 +390,11 @@ def clarify(slot: str, lang: str, candidates: list[str] | None = None, unknown_p
         "place": {"ru": "Kis shehar ya mandi ka? Shehar ka naam likhein.",
                   "en": "Which city or mandi? Type the city name.",
                   "ur": "کس شہر یا منڈی کا؟ شہر کا نام لکھیں۔"},
-        "quantity": {"ru": "Kitna maal hai? Maslan 50 mann.", "en": "How much do you have? For example 50 mann.",
-                     "ur": "کتنا مال ہے؟ مثلاً 50 من۔"},
-        "bag_kg": {"ru": "Ek bori kitne kg ki hai? Number likhein, maslan 60 kg.",  # [Doosra] on the bori question (14.2)
+        "quantity": {"ru": "Kitna maal hai? Jaise 50 mann.", "en": "How much do you have? For example 50 mann.",
+                     "ur": "کتنا مال ہے؟ جیسے 50 من۔"},
+        "bag_kg": {"ru": "Ek bori kitne kg ki hai? Number likhein, jaise 60 kg.",  # [Doosra] on the bori question (14.2)
                    "en": "How many kg is one bag? Type a number, for example 60 kg.",
-                   "ur": "ایک بوری کتنے کلو کی ہے؟ نمبر لکھیں، مثلاً 60 کلو۔"},
+                   "ur": "ایک بوری کتنے کلو کی ہے؟ نمبر لکھیں، جیسے 60 کلو۔"},
         "horizon": {"ru": "Kitne din aage ka andaza chahiye? Kal, 3 din ya agle hafte?",
                     "en": "How many days ahead? Tomorrow, 3 days or next week?",
                     "ur": "کتنے دن آگے کا اندازہ چاہیے؟ کل، 3 دن یا اگلے ہفتے؟"},
@@ -412,15 +412,15 @@ def voice_confirm(crop_ids: list[str], place_id: str | None, mann: float | None,
         q = rs(int(mann)) if mann == int(mann) else f"{mann:g}"
         said.append(f"{q} من" if lang == "ur" else f"{q} mann")
     text = {"ru": f"Aapne kaha: {', '.join(said)}. Sahi?", "en": f"You said: {', '.join(said)}. Correct?",
-            "ur": f"آپ نے کہا: {'، '.join(said)}۔ صحیح؟"}[lang]
+            "ur": f"آپ نے کہا: {'، '.join(said)}۔ ٹھیک ہے؟"}[lang]
     return _reply(text, _buttons("confirm", lang))
 
 
 def voice_retell(lang: str) -> Reply:
     """[Badlein] on the echo-confirm: the heard slots are cleared, the farmer says or types them again."""
-    return _reply({"ru": "Theek hai. Sahi maloomat bol kar ya likh kar bhejein.",
+    return _reply({"ru": "Theek hai. Dobara bol kar ya likh kar bata dein.",
                    "en": "All right. Send the correct details again, by voice or text.",
-                   "ur": "ٹھیک ہے۔ صحیح معلومات بول کر یا لکھ کر بھیجیں۔"}[lang])
+                   "ur": "ٹھیک ہے۔ دوبارہ بول کر یا لکھ کر بتا دیں۔"}[lang])
 
 
 def out_of_coverage(lang: str) -> Reply:
@@ -430,9 +430,9 @@ def out_of_coverage(lang: str) -> Reply:
                    "ur": f"ابھی صرف پنجاب کی منڈیاں اور {cov}۔"}[lang])
 
 
-SCOPE = {"ru": "Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon.",
+SCOPE = {"ru": "Main sirf mandi ka rate, andaza aur kahan bechna hai, ye bata sakta hoon.",
          "en": "I can only help with mandi rates, forecasts and where to sell.",
-         "ur": "میں صرف منڈی کے ریٹ، اندازے اور کہاں بیچنا ہے، ان کے بارے میں بتا سکتا ہوں۔"}
+         "ur": "میں صرف منڈی کا ریٹ، اندازہ اور کہاں بیچنا ہے، یہ بتا سکتا ہوں۔"}
 
 
 def out_of_scope(lang: str) -> Reply:
@@ -442,26 +442,26 @@ def out_of_scope(lang: str) -> Reply:
 
 def unknown(lang: str) -> Reply:
     """The fixed 'maloomat nahi' path: a question no tool can answer."""
-    head = {"ru": "Ye maloomat mere paas nahi.", "en": "I don't have this information.", "ur": "یہ معلومات میرے پاس نہیں۔"}[lang]
+    head = {"ru": "Mujhe iska pata nahi.", "en": "I don't have this information.", "ur": "مجھے اس کا پتا نہیں۔"}[lang]
     return _reply(f"{head} {SCOPE[lang]}")
 
 
-RETRY_TEXT = "Maaf kijiye, abhi jawab nahi ban saka. Dobara poochein."  # also the dead-letter fallback (17.1, D-076)
+RETRY_TEXT = "Maaf karein, abhi jawab nahi de saka. Dobara poochein."  # also the dead-letter fallback (17.1, D-076)
 
 
 def retry(lang: str) -> Reply:
     """LLM turn failed and the rule parse had no answer either: the fixed 'dobara poochein' (RFC §13, 11.2)."""
     return _reply({"ru": RETRY_TEXT,
                    "en": "Sorry, I could not answer just now. Please ask again.",
-                   "ur": "معاف کیجیے، ابھی جواب نہیں بن سکا۔ دوبارہ پوچھیں۔"}[lang])
+                   "ur": "معاف کریں، ابھی جواب نہیں دے سکا۔ دوبارہ پوچھیں۔"}[lang])
 
 
 def help_text(lang: str, crop: bool = False) -> Reply:
     """HELP: what the bot does, one example question and how to stop (10.1, D-047). No number. crop: the farmer is in
     the crop agent's mode (D-091), which adds one line."""
-    ex = {"ru": 'Maslan likhein: "Lahore mein pyaz ka rate". Band karne ke liye STOP likhein.',
+    ex = {"ru": 'Jaise likhein: "Lahore mein pyaz ka rate". Band karne ke liye STOP likhein.',
           "en": 'For example: "onion rate in Lahore". To stop, send STOP.',
-          "ur": 'مثلاً لکھیں: "لاہور میں پیاز کا ریٹ"۔ بند کرنے کے لیے STOP لکھیں۔'}[lang]
+          "ur": 'جیسے لکھیں: "لاہور میں پیاز کا ریٹ"۔ بند کرنے کے لیے STOP لکھیں۔'}[lang]
     return _reply(f"{SCOPE[lang]} {ex}" + (f"\n{CROP_HELP[lang]}" if crop else ""))
 
 
@@ -469,18 +469,18 @@ def help_text(lang: str, crop: bool = False) -> Reply:
 
 def crop_mode_on() -> Reply:
     """The switch to the crop agent ("salahkar", D-091)."""
-    return _reply("Piyaz Salahkar (fasal agent) shuru. Piyaz ki kasht, keeron aur bimariyon ke baare mein poochein. Mandi ke"
-                  " rate ke liye 'mandi' likhein.")
+    return _reply("Piyaz Salahkar shuru. Piyaz ki kheti, keeron aur bimariyon ke baare mein poochein. Mandi ka rate poochna"
+                  " ho to 'mandi' likhein.")
 
 
 def market_mode_on() -> Reply:
     """The switch back to the market agent ("mandi" in crop mode, D-091)."""
-    return _reply("Mandi agent shuru: rate, andaza aur kahan bechna hai. Fasal ke sawal ke liye 'salahkar' likhein.")
+    return _reply("Mandi agent shuru: rate, andaza aur kahan bechna hai. Fasal ka sawal poochna ho to 'salahkar' likhein.")
 
 
-CROP_HELP = {"ru": "Piyaz ki kasht, keeron aur bimariyon ke baare mein bhi pooch sakte hain (demo).",
+CROP_HELP = {"ru": "Piyaz ki kheti, keeron aur bimariyon ka bhi pooch sakte hain (demo).",
              "en": "You can also ask about onion farming (demo).",
-             "ur": "پیاز کی کاشت، کیڑوں اور بیماریوں کے بارے میں بھی پوچھ سکتے ہیں (ڈیمو)۔"}
+             "ur": "پیاز کی کھیتی، کیڑوں اور بیماریوں کا بھی پوچھ سکتے ہیں (ڈیمو)۔"}
 ZARIYA = "\nZariya: "
 CROP_DISCLOSURE = "Demo maloomat — zaroorat ho to mehkama zaraat se tasdeeq karein."
 
@@ -492,13 +492,13 @@ def crop_info(text: str, source: str) -> Reply:
 
 def crop_dose() -> Reply:
     """CQ-5: no amount, brand or chemical, ever."""
-    return _reply("Dawai, khaad ki miqdar ya brand main nahi batata. Is ke liye apne qareebi mehkama zaraat (Tosee) daftar se"
-                  " rabta karein.")
+    return _reply("Dawai ya khaad kitni daalni hai, ya kaunsa brand, ye main nahi batata. Is ke liye apne paas ke zaraat daftar"
+                  " se poochein.")
 
 
 def crop_other() -> Reply:
     """CQ-6: another crop's farming question (its price question keeps the coverage reply)."""
-    return _reply("Abhi sirf piyaz ke baare mein maloomat hai.")
+    return _reply("Abhi main sirf piyaz ke baare mein bata sakta hoon.")
 
 
 def crop_ask() -> Reply:
@@ -556,15 +556,15 @@ def pick_lang(text: str) -> str:
 # live Roman Urdu / English text; the Urdu-script paragraph says the same.
 CONSENT_TEXT = (
     "MandiSaathi: FAST-NUCES ka student project. Yeh AI assistant hai; rates sirf andaza hain. "
-    "Hum aap ka number (encrypted) aur paighamaat 90 din tak rakhte hain. Band karne ke liye \"STOP\" likhein. "
+    "Hum aap ka number (encrypted) aur messages 90 din tak rakhte hain. Band karne ke liye \"STOP\" likhein. "
     "Demo data (synthetic).\n"
     "منڈی ساتھی: FAST-NUCES کا اسٹوڈنٹ پراجیکٹ۔ یہ اے آئی اسسٹنٹ ہے؛ ریٹ صرف اندازہ ہیں۔ "
-    "ہم آپ کا نمبر (خفیہ) اور پیغامات 90 دن تک رکھتے ہیں۔ بند کرنے کے لیے \"STOP\" لکھیں۔\n"
+    "ہم آپ کا نمبر (خفیہ) اور میسج 90 دن تک رکھتے ہیں۔ بند کرنے کے لیے \"STOP\" لکھیں۔\n"
     "MandiSaathi is an AI assistant from a FAST-NUCES student project. Prices are estimates. "
     "We keep your number (encrypted) and messages for 90 days. Send STOP to opt out. Demo data (synthetic)."
 )
 STOP_TEXT = (
-    "Aap ka data mita diya gaya hai; ab koi paigham nahi aaye ga. Dobara shuru karne ke liye koi bhi paigham bhejein.\n"
+    "Aap ka data hata diya gaya hai; ab koi message nahi aaye ga. Dobara shuru karne ke liye koi bhi message bhejein.\n"
     "Your data has been deleted and you will get no more messages. Send any message to start again."
 )
 

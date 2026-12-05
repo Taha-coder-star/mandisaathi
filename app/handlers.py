@@ -458,7 +458,7 @@ def _switch(state: dict, text: str) -> render.Reply | None:
 
 
 # Reply-button taps without a text meaning (14.2, D-064 Q3); the rest become words (followup.tap_text). [Doosra] keeps
-# the bori question open; [Alert lagayein] explains the typed alert (D-092); [Transport badlein] is not served in FYP-I.
+# the bori question open; [Alert lagayein] explains the typed alert (D-092); [Kiraya badlein] is not served in FYP-I.
 TAP_REPLIES = {"BAG_OTHER": lambda lang: render.clarify("bag_kg", lang),
                "OTHER_MANDI": lambda lang: render.clarify("place", lang),
                "ALERT": render.alert_how, "TRANSPORT": render.not_yet}

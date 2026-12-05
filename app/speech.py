@@ -49,7 +49,7 @@ GEMINI_PROMPT = ("Transcribe this voice note exactly as spoken, in the script th
                  "Urdu, English words as English). Output only the transcript. If there is no speech, output nothing.")
 
 # Reply text (plain strings until the 9.1 renderer owns all reply text). SILENT_TEXT is file 10 scenario 5's wording.
-TOO_SHORT_TEXT = "Paigham bohat chhota tha, dobara bhejein."
+TOO_SHORT_TEXT = "Message bohat chhota tha, dobara bhejein."
 SILENT_TEXT = "Awaaz nahi aayi, dobara bhejein."
 FAILED_TEXT = "Awaaz samajh nahi aayi, likh kar bhej dein."
 TRUNCATED_NOTE = "(Sirf pehle 2 minute sune gaye.)"

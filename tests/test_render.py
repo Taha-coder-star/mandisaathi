@@ -151,17 +151,17 @@ def test_every_template_fits_whatsapp_and_says_demo_data(lang):
 def test_template_contents():
     f1 = render.forecast(F1, "ru").text
     assert "agle 3 din ka andaza" in f1 and "Rs 2,100–2,600 fi mann (80% andaza)" in f1 and "Rs 2,350" in f1
-    assert "Wajah: mandi mein aamad zyada hai\n" in f1 and "waada nahi" in f1
+    assert "Wajah: mandi mein maal zyada aa raha hai\n" in f1 and "waada nahi" in f1
     f2 = render.where_to_sell(F2, "ru").text
-    assert f2.startswith("Pyaz · 50 mann · Okara se\n1. Lahore: Rs 3,050–3,250 fi mann · kharche ke baad ≈ Rs 1,47,000")
-    assert "Lahore nazdeeki mandi se ≈ Rs 2,500 zyada deti hai" in f2 and "transport Rs 85/mann (130 km), commission 6%" in f2
+    assert f2.startswith("Pyaz · 50 mann · Okara se\n1. Lahore: Rs 3,050–3,250 fi mann · kharcha nikaal kar ≈ Rs 1,47,000")
+    assert "Lahore paas wali mandi se ≈ Rs 2,500 zyada deti hai" in f2 and "gaadi ka kiraya Rs 85/mann (130 km), commission 6%" in f2
     near = render.where_to_sell({**F2, "rows": F2["rows"][1:]}, "ru").text
-    assert "Nazdeeki mandi (Okara) theek hai" in near
+    assert "Paas wali mandi (Okara) theek hai" in near
     assert render.out_of_coverage("ru").text.startswith("Abhi sirf Punjab ki mandiyan aur pyaz, tamatar aur aloo.")
     # an unknown place says so (file 03 §4.3, V30/T-AMB-03); a missing place only asks (V29)
-    assert render.clarify("place", "ru", unknown_place=True).text.startswith("Is jagah ki maloomat mere paas nahi.")
+    assert render.clarify("place", "ru", unknown_place=True).text.startswith("Is jagah ka mujhe pata nahi.")
     assert "maloomat" not in render.clarify("place", "ru").text
-    assert render.no_forecast(None, "ru", "ONION", "LAHORE").text.startswith("Is mandi ka andaza dene ke liye data kaafi nahi")
+    assert render.no_forecast(None, "ru", "ONION", "LAHORE").text.startswith("Is mandi ka andaza dene ke liye data poora nahi")
     assert "لاہور" in render.price(price(), "ur").text and "11 دسمبر" in render.price(price(), "ur").text
     assert SYNTH in render.CONSENT_TEXT and "STOP" in render.CONSENT_TEXT and "pakka" not in render.CONSENT_TEXT
 
@@ -184,12 +184,12 @@ def test_follow_up_templates():
     """14.2 (D-064): mandi echo (R-04), scenario 3c bori echo, the detail card, cross-answer buttons."""
     d = render.f2_detail(DETAIL, "ru").text.split("\n")
     assert d[:3] == ["Tamatar · 50 mann · Okara se Faisalabad (103 km)",
-                     "Andaza: Rs 2,100–2,600 fi mann · beech ka Rs 2,350", "Kul maal ≈ Rs 1,17,500"]  # 20 q × 5,875
+                     "Andaza: Rs 2,100–2,600 fi mann · beech ka Rs 2,350", "Maal ka kul daam ≈ Rs 1,17,500"]  # 20 q × 5,875
     # 6% of 1,17,500; mazda 160/km × 102.6 km; 50/100 kg × 20; tomato 4%/day × 1 day (> 80 km)
-    assert d[3:7] == ["− commission 6%: Rs 7,050", "− transport: Rs 16,416", "− mandi fees: Rs 1,000",
+    assert d[3:7] == ["− commission 6%: Rs 7,050", "− gaadi ka kiraya: Rs 16,416", "− mandi ki fees: Rs 1,000",
                       "− raaste mein nuqsan: Rs 4,700"]
     assert DETAIL["net"] == 117500 - 7050 - 16416 - 1000 - 4700 == round(f2.net("TOMATO", 5875, 102.6, 50))
-    assert d[7] == f"Kharche ke baad ≈ Rs {rs(DETAIL['net'])} · {SYNTH}"
+    assert d[7] == f"Kharcha nikaal kar ≈ Rs {rs(DETAIL['net'])} · {SYNTH}"
     e = render.ref_echo(2, "FAISALABAD", render.forecast(F1, "ru"), "ru")
     assert e.text.startswith("2 number: Faisalabad\nTamatar · Lahore") and e.buttons == render.forecast(F1, "ru").buttons
     b = render.bori_echo(100, 50, 5000, render.where_to_sell(F2, "ru"), "ru").text
