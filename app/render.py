@@ -8,6 +8,7 @@ Every reply carries "Demo data (synthetic)" (A1). Prices arrive in canonical PKR
 Choosing the language and sending buttons/lists is the caller's (10.1).
 """
 import functools
+import hashlib
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -441,12 +442,67 @@ def retry(lang: str) -> Reply:
                    "ur": "معاف کیجیے، ابھی جواب نہیں بن سکا۔ دوبارہ پوچھیں۔"}[lang])
 
 
-def help_text(lang: str) -> Reply:
-    """HELP: what the bot does, one example question and how to stop (10.1, D-047). No number."""
+def help_text(lang: str, crop: bool = False) -> Reply:
+    """HELP: what the bot does, one example question and how to stop (10.1, D-047). No number. crop: the farmer is in
+    the crop agent's mode (D-091), which adds one line."""
     ex = {"ru": 'Maslan likhein: "Lahore mein pyaz ka rate". Band karne ke liye STOP likhein.',
           "en": 'For example: "onion rate in Lahore". To stop, send STOP.',
           "ur": 'مثلاً لکھیں: "لاہور میں پیاز کا ریٹ"۔ بند کرنے کے لیے STOP لکھیں۔'}[lang]
-    return _reply(f"{SCOPE[lang]} {ex}")
+    return _reply(f"{SCOPE[lang]} {ex}" + (f"\n{CROP_HELP[lang]}" if crop else ""))
+
+
+# --- onion Q&A agent (D-091; CROP_QA=1 and crop mode only): Roman Urdu like the passages, whatever the farmer's language ---
+
+def crop_mode_on() -> Reply:
+    """The switch to the crop agent ("salahkar", D-091)."""
+    return _reply("Piyaz Salahkar (fasal agent) shuru. Piyaz ki kasht, keeron aur bimariyon ke baare mein poochein. Mandi ke"
+                  " rate ke liye 'mandi' likhein.")
+
+
+def market_mode_on() -> Reply:
+    """The switch back to the market agent ("mandi" in crop mode, D-091)."""
+    return _reply("Mandi agent shuru: rate, andaza aur kahan bechna hai. Fasal ke sawal ke liye 'salahkar' likhein.")
+
+
+CROP_HELP = {"ru": "Piyaz ki kasht, keeron aur bimariyon ke baare mein bhi pooch sakte hain (demo).",
+             "en": "You can also ask about onion farming (demo).",
+             "ur": "پیاز کی کاشت، کیڑوں اور بیماریوں کے بارے میں بھی پوچھ سکتے ہیں (ڈیمو)۔"}
+ZARIYA = "\nZariya: "
+CROP_DISCLOSURE = "Demo maloomat — zaroorat ho to mehkama zaraat se tasdeeq karein."
+
+
+def crop_info(text: str, source: str) -> Reply:
+    """CQ-1/CQ-3: one checked passage word for word, its source and the disclosure."""
+    return _reply(f"{text}{ZARIYA}{source}\n{CROP_DISCLOSURE}")
+
+
+def crop_dose() -> Reply:
+    """CQ-5: no amount, brand or chemical, ever."""
+    return _reply("Dawai, khaad ki miqdar ya brand main nahi batata. Is ke liye apne qareebi mehkama zaraat (Tosee) daftar se"
+                  " rabta karein.")
+
+
+def crop_other() -> Reply:
+    """CQ-6: another crop's farming question (its price question keeps the coverage reply)."""
+    return _reply("Abhi sirf piyaz ke baare mein maloomat hai.")
+
+
+def crop_ask() -> Reply:
+    """CQ-7: a symptom with no crop named; the next "haan" / "nahi" answers it."""
+    return _reply("Kya ye piyaz ki fasal hai? (haan / nahi)")
+
+
+def validate_cropqa(conn, reply_text: str) -> list[str]:
+    """Reasons to withhold a crop reply (empty = send): validate's digit, number-word and promise checks on every line (a
+    passage is several sentences and may name a region, so not its sentence or place rules), and the passage must be a
+    loaded one word for word (its sha256 is a crop_kb_chunk row)."""
+    reasons = {r for line in reply_text.splitlines() for r in validate(line)
+               if not r.startswith(("UNKNOWN_PLACE", "NOT_ONE_SENTENCE"))}
+    passage = reply_text.split(ZARIYA)[0]
+    if not conn.execute("SELECT 1 FROM crop_kb_chunk WHERE sha256 = %s",
+                        (hashlib.sha256(passage.encode()).hexdigest(),)).fetchone():
+        reasons.add("NOT_A_PASSAGE")
+    return sorted(reasons)
 
 
 def join(replies: list[Reply]) -> Reply:

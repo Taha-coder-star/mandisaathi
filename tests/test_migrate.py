@@ -20,6 +20,7 @@ TABLES = {
     "message_log",
     "subscription", "alert_event",  # 008 (task 15.2, D-068)
     "ops_alarm",  # 009 (task 16.3, D-075)
+    "crop_kb_source", "crop_kb_chunk",  # 010 (onion Q&A agent, D-088)
 }
 ALL = sorted(p.stem for p in MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql"))
 

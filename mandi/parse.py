@@ -53,6 +53,43 @@ _HELP = _kw("help", "madad", "kaise use", "kaise istemal")
 _SELL_STEMS = ("bech", "sell", "bhej", norm("بیچ"), norm("بھیج"))
 _WHERE_PHRASES = _kw("best mandi", "kis mandi", "kaun si mandi", "kaunsi mandi", "kahan le jaun", "kahan milega", "kithay",
                     "kidhar milega", "kidhar le jaun", "kidhar le ke jaun", "kahan le ke jaun")
+# CROP_INFO (onion Q&A agent, D-091; crop mode only: parse(crop=True)): a farming-topic word and no mandi word. A curated list, not the
+# corpus keywords: those hold everyday words (waqt, pani, bed, seed) that would take out-of-scope messages. Matching: _has.
+_TOPIC = _kw(
+    "paneeri", "paneri", "pneeri", "nursery", "kasht", "bijai", "bijaai", "beej", "sowing",  # nursery, sowing
+    "muntaqil", "muntaqli", "transplant",  # transplanting
+    "aabpashi", "abpashi", "irrigat",  # irrigation
+    "jari booti", "booti", "bootiyan", "weeds", "weed", "weeding", "gori",  # weeds
+    "khaad", "khad", "fertilizer", "urea", "dap",  # nutrition
+    "keera", "keeray", "keeron", "keede", "keeda", "kida", "kide", "thrips", "thrip", "sundi", "maggot", "pest", "pests",
+    "bimari", "beemari", "bemari", "disease", "dhabbe", "dhabay", "dhabe", "dhabba", "jhulsao", "phaphoond", "mildew",
+    "blotch", "blight",  # pests, diseases
+    "gandal", "bolting", "phool", "ganthi", "gathi", "gaanth", "doubling", "phat gayi", "phat gaye", "phat rahi",
+    "phat rahe",  # bolting, doubling
+    "kataai", "katai", "harvest", "sukhana", "sukhane", "curing", "zakheera", "zakhira", "storage", "godam",
+    "spray", "dawai", "dawa", "pesticide", "zehar",
+    # symptoms ("gal" / "sar" alone also mean "talk" / "head": only as a verb)
+    "patte", "patton", "pattay", "pattey", "patay", "pattiyan", "peele", "peelay", "peela", "peeli", "murjha", "sookh",
+    "sookha", "sookhe", "galna", "galne", "gal rahi", "gal raha", "gal rahe", "gal gayi", "gal gaye", "sarna", "sarne", "sar rahi",
+    "sar raha", "sar rahe", "sar gayi", "sar gaye",
+    "پنیری", "کاشت", "بیج", "بیجائی", "منتقل", "آبپاشی", "جڑی بوٹی", "بوٹیاں", "کھاد", "یوریا", "کیڑا", "کیڑے", "کیڑوں",
+    "سنڈی", "بیماری", "دھبے", "دھبہ", "جھلساؤ", "پھپھوند", "گنڈل", "پھول", "گٹھی", "کٹائی", "سکھانا", "ذخیرہ", "گودام",
+    "سپرے", "دوائی", "دوا", "زہر", "پتے", "پتوں", "پیلے", "مرجھا", "سوکھ")
+_MANDI_WORDS = _kw("mandi", "mandiyan", "mandiyon", "market", "منڈی", "منڈیاں", "منڈیوں")
+# CQ-5: an amount, a brand or "which spray" gets the fixed refusal
+_DOSE = _kw("kitni", "kitna", "kitne", "miqdar", "matra", "dose", "bori", "boriyan", "bag", "bags", "brand", "how much",
+            "کتنی", "کتنا", "کتنے", "بوری", "مقدار", "برانڈ",
+            *(f"{a} {b}" for a in ("konsi", "kaunsi", "konsa", "kaunsa", "kon si", "kaun si", "kon sa", "kaun sa", "which",
+                                   "kis")
+              for b in ("dawai", "dawa", "spray", "khaad", "zehar", "pesticide", "medicine", "fertilizer")))
+# CQ-7: a symptom with no crop named is asked about, unless the words are onion's own
+_SYMPTOM = _kw("patte", "patton", "pattay", "pattey", "patay", "pattiyan", "peele", "peelay", "peela", "peeli", "dhabbe",
+               "dhabay", "dhabe", "dhabba", "keera", "keeray", "keeron", "keede", "keeda", "kida", "kide", "bimari", "beemari",
+               "bemari", "murjha", "sookh", "galna", "gal rahi", "gal raha", "gal rahe", "gal gayi", "gal gaye", "sarna",
+               "sar rahi", "sar raha", "sar rahe", "sar gayi", "sar gaye",
+               "پتے", "پتوں", "پیلے", "دھبے", "کیڑے", "کیڑا", "کیڑوں", "بیماری", "مرجھا", "سوکھ")
+_ONION_TERMS = _kw("ganthi", "gathi", "gaanth", "paneeri", "paneri", "pneeri", "gandal", "thrips", "thrip", "blotch",
+                   "mildew", "stemphylium", "basal rot", "گٹھی", "پنیری", "گنڈل", "تھرپس")
 _FUTURE = {*_kw("hoga", "hogi", "hoge", "rahega", "rahegi", "will", "ہوگا", "ہوگی")}  # tense hint for "kal"/"parson"
 _ABOVE = {*_kw("upar", "above", "اوپر")}
 _BELOW = {*_kw("neeche", "niche", "below", "نیچے")}
@@ -179,9 +216,16 @@ def _threshold(words: list[tuple[str, int, int]], nt_dir: set[str]) -> int | Non
     return _num(v)
 
 
-def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, has_number: bool) -> str:
+def _has(n: str, nt: list[str], words: list[str]) -> bool:
+    """A phrase in the message, or a word as a whole token (a word of 6+ letters also as a prefix: "bimariyon")."""
+    return any(f" {w} " in f" {n} " if " " in w else any(t == w or (len(w) >= 6 and t.startswith(w)) for t in nt)
+               for w in words)
+
+
+def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, has_number: bool, crop: bool = False) -> str:
     """First match wins (file 05 §3.3): STOP (handled earlier) -> ALERT -> WHERE_TO_SELL -> OUTLOOK -> FORECAST
-    -> PRICE_NOW -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an AMBIGUOUS "kal" stays PRICE_NOW."""
+    -> PRICE_NOW -> CROP_INFO (crop mode only, D-091) -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
+    AMBIGUOUS "kal" stays PRICE_NOW."""
     if direction and has_number:
         return "ALERT"
     if any(t.startswith(_SELL_STEMS) for t in nt) or any(p in n for p in _WHERE_PHRASES):
@@ -194,6 +238,8 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
         return "FORECAST"
     if any(k in n for k in _PRICE):
         return "PRICE_NOW"
+    if crop and _has(n, nt, _TOPIC + _ONION_TERMS) and not any(t in _MANDI_WORDS for t in nt):
+        return "CROP_INFO"
     if any(k in n for k in _HELP):
         return "HELP"
     return "OTHER"
@@ -258,15 +304,16 @@ def _tool(intent, crop_ids, place, quantity, horizon, direction, threshold):
     return calls[0] if len(calls) == 1 else calls
 
 
-def parse(text: str, now: date | None = None, default_intent: str | None = None) -> dict:
+def parse(text: str, now: date | None = None, default_intent: str | None = None, crop: bool = False) -> dict:
     """Parse a whole farmer message into the benchmark gold shape (SPEC §2.1/§2.5). Pure; no DB/LLM/network.
     default_intent (follow-ups, 14.2, D-064): the stored question's intent, used when the message has no intent word of
-    its own ("aur tamatar?"), so its slots are read as under that intent. None = the stateless parse (benchmark, D9)."""
+    its own ("aur tamatar?"), so its slots are read as under that intent. None = the stateless parse (benchmark, D9).
+    crop: the farmer is in the crop agent's mode (D-091), the only time CROP_INFO can fire; False = the market agent."""
     if norm(text) in _STOP_NORM:  # whole normalised message is a stop keyword
         return {"intent": "STOP", "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
                 "tool": {"name": "stop", "args": {}}, "outcome": "ANSWER", "clarify_slot": None}
 
-    x = _extract(text, now)
+    x = _extract(text, now, crop)
     if x["intent"] == "OTHER" and default_intent:
         x["intent"] = default_intent
     elif x["intent"] == "OTHER" and _names_uncovered(x):
@@ -274,6 +321,10 @@ def parse(text: str, now: date | None = None, default_intent: str | None = None)
         # price question (as the benchmark labels T-OOS-01/02), so it ends OUT_OF_COVERAGE: the fixed "Abhi sirf Punjab…"
         # reply, no LLM turn. A covered bare question ("Lahore mein pyaz?") stays OTHER (the LLM may route it).
         x["intent"] = "PRICE_NOW"
+    if x["intent"] == "CROP_INFO":  # the crop agent (D-091): no slots, so no state patch; the handler searches the KB
+        return {"intent": "CROP_INFO", "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
+                "tool": {"name": "crop_kb", "args": {"kind": _crop_kind(text, x["crop_hits"]), "q": text}},
+                "outcome": "ANSWER", "clarify_slot": None}
     if x["intent"] in ("HELP", "OTHER"):  # these carry no slots in gold
         outcome = "OUT_OF_SCOPE" if x["intent"] == "OTHER" else "ANSWER"
         return {"intent": x["intent"], "slots": {"crop": None, "place": None, "quantity": None, "horizon": None},
@@ -281,10 +332,30 @@ def parse(text: str, now: date | None = None, default_intent: str | None = None)
     return _finish(**x)
 
 
-def has_intent_word(texts: list[str]) -> bool:
+# plan "not in scope" (handoff CQ table): variety picks and photo diagnosis get "maloomat nahi", never a near passage
+_NOT_COVERED = _kw("qisam", "qism", "variety", "varieties", "photo", "tasveer", "picture", "قسم", "تصویر", "فوٹو")
+
+
+def _crop_kind(text: str, crop_hits: list[tuple]) -> str:
+    """CROP_INFO's reply kind, first match wins: DOSE (CQ-5 refusal), OTHER_CROP (CQ-6), ASK_CROP (CQ-7: a symptom, no
+    crop named, nothing onion's own), NOT_COVERED (out of scope: "maloomat nahi"), else ANSWER (search the onion passages)."""
+    n = norm(text)
+    nt = n.split()
+    if _has(n, nt, _DOSE):
+        return "DOSE"
+    if any("ONION" not in r.ids for _raw, r, _i in crop_hits):
+        return "OTHER_CROP"
+    if _has(n, nt, _NOT_COVERED):
+        return "NOT_COVERED"
+    if not crop_hits and _has(n, nt, _SYMPTOM) and not _has(n, nt, _ONION_TERMS):
+        return "ASK_CROP"
+    return "ANSWER"
+
+
+def has_intent_word(texts: list[str], crop: bool = False) -> bool:
     """Whether any text has an intent word of its own. Follow-ups (14.2) need this, not the parse's intent: a bare
     out-of-coverage message is promoted to PRICE_NOW (D-074), which must not replace a stored question's intent."""
-    return any(_extract(t, None)["intent"] != "OTHER" for t in texts)
+    return any(_extract(t, None, crop)["intent"] != "OTHER" for t in texts)
 
 
 def _names_uncovered(x: dict) -> bool:
@@ -293,7 +364,7 @@ def _names_uncovered(x: dict) -> bool:
         r.status == "OUT_OF_COVERAGE" for _raw, r, _i in x["crop_hits"])
 
 
-def _extract(text: str, now: date | None) -> dict:
+def _extract(text: str, now: date | None, crop: bool = False) -> dict:
     """The pieces one message yields (spans, quantity, horizon, direction, intent, threshold): `_finish`'s keyword args."""
     words = _words(text)
     n = norm(text)
@@ -313,7 +384,7 @@ def _extract(text: str, now: date | None) -> dict:
     future = any(t in _FUTURE for t in nt + [a + b for a, b in zip(nt, nt[1:], strict=False)])
     horizon = _horizon(text, now, future=future)
 
-    intent = _intent(n, nt, horizon, direction, has_number)
+    intent = _intent(n, nt, horizon, direction, has_number, crop)
     if intent == "OTHER" and horizon and horizon["kind"] == "TODAY" and (crop_hits or place_hit):
         intent = "PRICE_NOW"  # "Sahiwal mein pyaz aaj?" asks today's rate (D-082); "aaj kya haal hai" stays a greeting
     threshold = _threshold(words, _ABOVE | _BELOW) if intent == "ALERT" else None
@@ -335,7 +406,8 @@ def alert_terms(texts: list[str]) -> tuple[str | None, int | None]:
 BURST_SLOTS = ("crop", "place", "quantity", "horizon")
 
 
-def parse_burst(texts: list[str], now: date | None = None, default_intent: str | None = None) -> tuple[dict, dict]:
+def parse_burst(texts: list[str], now: date | None = None, default_intent: str | None = None,
+                crop: bool = False) -> tuple[dict, dict]:
     """Parse a turn of several messages (task 14.1, D-063): (parse result, {slot or "intent": index of the text that set
     it}). Each text is extracted alone; the last text with an intent other than OTHER gives the intent, the last text
     that has a slot gives it (so "nahi Lahore" after "pyaz ka rate okara" wins), then one `_finish`. A single text, a STOP
@@ -343,21 +415,21 @@ def parse_burst(texts: list[str], now: date | None = None, default_intent: str |
     `parse`; a burst with no intent word takes it on its last text (14.2, D-064)."""
     whole = {k: 0 for k in ("intent", *BURST_SLOTS)}
     if len(texts) == 1:
-        return parse(texts[0], now, default_intent), whole
-    xs = [_extract(t, now) for t in texts]
+        return parse(texts[0], now, default_intent, crop), whole
+    xs = [_extract(t, now, crop) for t in texts]
     ii = [i for i, x in enumerate(xs) if x["intent"] != "OTHER"]
     if not ii and default_intent and not any(norm(t) in _STOP_NORM for t in texts):
         xs[-1]["intent"], ii = default_intent, [len(xs) - 1]
     if not ii or any(norm(t) in _STOP_NORM for t in texts):
-        return parse("\n".join(texts), now), whole
+        return parse("\n".join(texts), now, crop=crop), whole
     win = {"intent": ii[-1]}
     keys = {"crop": ("crop_hits",), "place": ("place_hit", "marker"), "quantity": ("quantity",),
             "horizon": ("horizon",), "direction": ("direction",)}
     for slot, ks in keys.items():
         if hits := [i for i, x in enumerate(xs) if any(x[k] for k in ks)]:
             win[slot] = hits[-1]
-    if xs[ii[-1]]["intent"] == "HELP":
-        return parse(texts[ii[-1]], now), win
+    if xs[ii[-1]]["intent"] in ("HELP", "CROP_INFO"):
+        return parse(texts[ii[-1]], now, crop=crop), win
     pick = xs[ii[-1]] | {k: xs[win[s]][k] if s in win else xs[ii[-1]][k] for s, ks in keys.items() for k in ks}
     return _finish(**pick), {s: i for s, i in win.items() if s != "direction"}
 

@@ -38,6 +38,13 @@ $DC run --rm --no-deps --entrypoint sh batch -c \
 echo "== 7. start web, worker"
 $DC up -d --no-deps web worker
 
+# after web/worker: the market demo never waits on the KB; with the flag off nothing reads it, so it is not loaded
+if grep -q '^CROP_QA=1' .env; then
+  echo "== 8. crop knowledge base (CROP_QA=1, D-088): the dump has no KB rows"
+  $DC run --rm --no-deps --entrypoint python batch -m mandi.kb.load \
+    || { echo "demo_reset: KB NOT LOADED; knowledge questions get 'maloomat nahi'. Fix it or set CROP_QA=0 and restart web worker"; exit 1; }
+fi
+
 t=$(( $(date +%s) - t0 ))
 echo "demo_reset: done in ${t} s (limit 120 s)"
 [ "$t" -le 120 ] || { echo "demo_reset: over 2 min"; exit 1; }

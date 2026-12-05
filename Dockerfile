@@ -15,6 +15,8 @@ COPY app ./app
 COPY mandi ./mandi
 COPY data/synthetic/spec.yaml ./data/synthetic/spec.yaml
 COPY data/distance_cache.csv ./data/distance_cache.csv
+# onion Q&A agent (D-088): python -m mandi.kb.load reads these (demo_reset step 8)
+COPY data/crop_kb/sources.yaml data/crop_kb/onion.yaml ./data/crop_kb/
 # batch (12.1): the frozen F1 model, ps_v1 and the synthetic daily feed
 COPY models ./models
 COPY params/ps_v1.yaml ./params/ps_v1.yaml

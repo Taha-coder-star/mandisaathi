@@ -1,0 +1,175 @@
+# Onion knowledge base (D-088; handoff T2). Text rules (tests/test_crop_kb.py lint): Roman Urdu, <= 80 words, no digits,
+# no number words, no brand/chemical names, no promise words; pests and diseases = names and symptoms only.
+# T2.4 (2026-12-04): every passage checked against ONE fetched public source (source_id) and rewritten so each claim is
+# stated there; `evidence` is a verbatim quote from it. Checked by Claude on the owner's instruction (D-088 addendum).
+crop: ONION
+passages:
+  - id: ON-NURSERY-SOWING
+    topic: nursery
+    keywords: ["paneeri", "nursery", "kasht", "bijai", "beej", "waqt", "sowing", "sow", "seed", "پنیری", "کاشت", "بیج"]
+    text: "Piyaz ki paneeri Punjab mein aam taur par October se November tak kasht ki jati hai. Apne ilaqe ke liye munasib waqt aur qisam mehkama zaraat se maloom karein."
+    source_id: RAF11
+    evidence: "Punjab nursery sowing \"October/November\" (crop calendar table)"
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-NURSERY-BED
+    topic: nursery
+    keywords: ["bed", "kyari", "mitti", "nikasi", "damping off", "gir", "murjha", "nursery bed", "بیڈ", "کیاری"]
+    text: "Paneeri ki kyari uncha bed par banayein taa ke nikasi achhi rahe. Kyari mein pani zyada ya khara na hone dein aur halki aabpashi karein, warna nanhe paude zameen ke paas se gal kar gir jate hain (damping off)."
+    source_id: UCIPM-DAMP
+    evidence: "\"stem tissue near the soil line is decayed and weakened, usually causing plants to topple and die.\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-TRANSPLANT
+    topic: transplanting
+    keywords: ["muntaqli", "muntaqil", "lagana", "lagayen", "lagaun", "transplant", "transplanting", "pencil", "منتقلی", "منتقل"]
+    text: "Paneeri ko khet mein muntaqil karne ka aam waqt Punjab mein December se January tak hai. Lagane ke foran baad pehli aabpashi karein. Apne ilaqe ke liye munasib waqt mehkama zaraat se maloom karein."
+    source_id: RAF11
+    evidence: "Punjab transplanting \"December/January\"; \"The first watering is given immediately after sowing and transplanting.\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-IRRIGATION
+    topic: irrigation
+    keywords: ["aabpashi", "pani", "irrigation", "water", "watering", "sinchai", "آبپاشی", "پانی"]
+    text: "Piyaz ki jarein zameen ki oopri tah mein hoti hain, is liye halki aur baqaidagi se aabpashi behtar hai. Ganthi bante waqt pani ki kami se ganthi chhoti reh jati hai. Ganthi pakne par aabpashi aahista aahista kam kar dein."
+    source_id: NCSU
+    evidence: "\"frequent, light irrigations are preferred over infrequent, heavy applications\"; \"water stress during this stage reduces bulb size and increases doubling\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-WEEDS
+    topic: weeds
+    keywords: ["jari", "jari bootiyan", "booti", "ghaas", "godi", "gudai", "weeds", "weed", "جڑی بوٹیاں", "گوڈی", "گھاس"]
+    text: "Piyaz jari bootiyon ka muqabla nahi kar pati. Lagane ke baad shuru ke hafton mein khet ko jari bootiyon se saaf rakhna sab se aham hai, warna paidawar mein mustaqil kami ho sakti hai. Jari boot maar zehar ke liye mehkama zaraat se mashwara karein."
+    source_id: NCSU
+    evidence: "\"Onions are poor competitors with weeds.\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-NUTRITION
+    topic: nutrition
+    keywords: ["khaad", "fertilizer", "nitrogen", "urea", "gobar", "soil test", "tajziya", "کھاد", "یوریا", "گوبر"]
+    text: "Nitrogen wali khaad ko fasal ke aakhri hisse mein zyada na dein. Der se di gayi nitrogen se fasal der se pakti hai, gardan moti ho jati hai, ganthi theek se sookhti nahi aur zakheera mein jaldi kharab hoti hai. Miqdar ke liye mehkama zaraat se mashwara karein."
+    source_id: NCSU
+    evidence: "\"Excessive late-season nitrogen can delay maturity, increase thick necks\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-PEST-THRIPS
+    topic: pest_thrips
+    keywords: ["thrips", "keera", "safed lakeerein", "lakeerein", "chandi", "silver", "ras", "تھرپس", "کیڑا"]
+    text: "Thrips bohat chhote, patle, halke peele se bhoore keere hain jo patton ke tang darmiyani hisson mein chhupe rehte hain. Nishani: patton par safedi mail dhabbe aur chandi jaisi lakeerein, aur nai patton ki nok bhoori ho kar sookh jati hai. Garam aur khushk mausam mein hamla zyada hota hai. Ilaaj ke liye mehkama zaraat ya Pest Warning ke amle se rabta karein."
+    source_id: WISC-TH
+    evidence: "\"the tips of these leaves often brown and die\"; \"Feeding causes whitish blotches that may appear as silvery streaking on leaves.\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-PEST-MAGGOT
+    topic: pest_maggot
+    keywords: ["sundi", "sundiyan", "makkhi", "maggot", "onion maggot", "larva", "سنڈی", "مکھی"]
+    text: "Piyaz ki makkhi (onion maggot) ki kreem rang ki sundiyan zameen ke andar piyaz ke neeche ke hisson ko khati hain. Nishani: paude murjha kar peele par jate hain aur ganthi ke neeche ki taraf gehre sarte hue dhabbe nazar aate hain. Taaza gobar ki khaad ya fasal ke bache hue malbe wali zameen mein makkhi zyada anday deti hai. Ilaaj ke liye mehkama zaraat se rabta karein."
+    source_id: CORNELL-MG
+    evidence: "\"Larvae feed on the below-ground parts of the onion plant.\"; \"Fields with recent applications of manure, green cover crops, or significant crop residue\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-DIS-PURPLE-BLOTCH
+    topic: disease_purple_blotch
+    keywords: ["purple", "blotch", "purple blotch", "jamni", "jamni dhabbe", "daire", "alternaria", "جامنی", "جامنی دھبے"]
+    text: "Purple blotch (jamni dhabbe) phaphoondi ki bimari hai. Nishani: patton par lambootre bhoore dhabbe jin se patte ke oopar aur neeche ki taraf peeli lakeerein phailti hain; baad mein dhabbe gehre jamni ho jate hain aur un ke andar gehre bhoore daire ban sakte hain. Dhabbe patte ko ghere kar patta sookha dete hain. Mo'tadil mausam aur nami ya shabnam mein zyada phailti hai. Ilaaj ke liye mehkama zaraat se rabta karein."
+    source_id: UCIPM-PB
+    evidence: "\"become deep purple and may develop dark-brown concentric circles\"; \"Yellow streaks, which later turn brown, extend along the blade in both directions from the lesion.\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-DIS-DOWNY-MILDEW
+    topic: disease_downy_mildew
+    keywords: ["downy", "mildew", "downy mildew", "rooein", "surmai", "shabnam", "thand", "ڈاؤنی", "پھپھوندی"]
+    text: "Downy mildew (rooein dar phaphoondi) thande aur nam mausam ki bimari hai. Nishani: khet mein peele paudon ke gol tukde nazar aate hain; patte pehle halke sabz, phir bhoore ya peele ho kar gir jate hain; nami zyada ho to purane patton par halki bhoori safed rooein nazar aati hai, aur dhabbe jamni se ho sakte hain. Ilaaj ke liye mehkama zaraat se rabta karein."
+    source_id: UCIPM-DM
+    evidence: "\"both cool temperatures and high humidity\"; \"leaf tissue becomes pale green, then tan to brown or yellow, and finally collapses.\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-DIS-STEMPHYLIUM
+    topic: disease_stemphylium
+    keywords: ["stemphylium", "blight", "jhulsao", "leaf blight", "zaitooni", "hawa", "جھلساؤ"]
+    text: "Stemphylium blight (patton ka jhulsao) phaphoondi ki bimari hai. Nishani: patton par lambootre bhoore dhabbe, aur bahut se chhote dhabbe mil kar patte ko jhulsa dete hain. Yeh aksar downy mildew ke dhabbon par ya garmi se sookhi hui patton ki nokon par bhi lag jati hai. Mo'tadil mausam aur nami mein zyada phailti hai. Ilaaj ke liye mehkama zaraat se rabta karein."
+    source_id: UCIPM-PB
+    evidence: "\"oval-shaped, tan-to-brown lesions on leaf blades\"; \"multiple small lesions, which coalesce and cause blighted leaves\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-DIS-BASAL-ROT
+    topic: disease_basal_rot
+    keywords: ["basal", "rot", "basal rot", "galna", "sarna", "fusarium", "gulabi", "naram", "جڑ", "گلنا"]
+    text: "Basal rot (jar ka galna) phaphoondi ki bimari hai jo ganthi ke nichle hisse se shuru hoti hai. Nishani: patte nok se neeche ki taraf sookhte hain, jarein gehri bhoori se gulabi ho jati hain, ganthi ka nichla hissa sarta hai aur wahan safed phaphoondi nazar aa sakti hai. Garam zameen mein zyada tez barhti hai, aur zakheera mein bhi ganthi sar sakti hai. Ilaaj ke liye mehkama zaraat se rabta karein."
+    source_id: UCIPM-BR
+    evidence: "\"leaf dieback from the tips at early or intermediate stages of crop development\"; \"Affected roots can become dark brown to dark pink.\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-BOLTING
+    topic: bolting
+    keywords: ["gandal", "phool", "dandi", "bolting", "bolt", "seed stalk", "flower stalk", "گندل", "پھول"]
+    text: "Gandal (phool ki dandi) nikalne ka khatra tab barhta hai jab paneeri bohat jaldi lagai jaye, sakht ya lambi thand pade, ya paude khet mein bohat bade ho jayen. Munasib waqt par kasht se yeh khatra kam hota hai."
+    source_id: NCSU
+    evidence: "\"planting too early in the fall can increase the risk of bolting\"; \"bolting is uncommon unless plants are exposed to prolonged or extreme cold conditions\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-DOUBLING
+    topic: doubling
+    keywords: ["doubling", "double", "jurwan", "phat", "phatna", "phati", "split", "split bulb", "bant", "جڑواں"]
+    text: "Doubling mein ganthi ke andar kayi hisse ban jate hain. Ganthi banne ke dauran pani ki kami se ganthi chhoti reh jati hai aur doubling barh jati hai. Is dauran baqaida halki aabpashi se yeh masla kam ho sakta hai."
+    source_id: NCSU
+    evidence: "\"water stress during this stage reduces bulb size and increases doubling\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-HARVEST
+    topic: harvest
+    keywords: ["kataai", "harvest", "harvesting", "nikalna", "ukharna", "tayyar", "کٹائی", "برداشت"]
+    text: "Jab zyada tar paudon ke patte ganthi ke oopar se jhuk kar gir jayen, to piyaz kataai ke liye tayyar hai. Kataai ke dauran ganthiyon ko kam se kam chot lagne dein, aur zakhmi ya beemar ganthiyan zakheera se pehle alag kar dein."
+    source_id: FAO-INPHO
+    evidence: "maturity \"occurs when the leaves bend just above the top of the bulb and fall over\"; remove \"all damaged or diseased bulbs\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-CURING
+    topic: curing
+    keywords: ["curing", "cure", "sukhana", "sukhane", "chhilka", "gardan", "dhoop", "saya", "سکھانا", "چھلکا"]
+    text: "Kataai ke baad ganthiyon ko khet mein sukhayein aur un ke patte ganthiyon par rakhein taa ke dhoop se jalne se bachein. Is amal (curing) se gardan aur bahar ki parten khushk ho kar ganthi ke liye hifazati tah ban jati hain. Jab gardan khushk aur sakht ho jaye to ganthi theek tarah sookh chuki hoti hai."
+    source_id: NCSU
+    evidence: "\"Onions are considered fully cured when the necks are dry and tight\"; tops cover adjacent bulbs \"to reduce sunscald\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04
+
+  - id: ON-STORAGE
+    topic: storage
+    keywords: ["zakheera", "storage", "store", "godam", "rakhna", "hawadar", "ذخیرہ", "گودام"]
+    text: "Zakheera ke liye sirf sakht ganthiyan jin ki gardan khushk aur patli ho rakhein; moti gardan wali ganthiyan alag kar dein. Zakhmi ya beemar ganthiyan bhi nikal dein. Ganthiyon ko hawadar jagah par patli tah mein ya jaali ke thailon mein rakhein."
+    source_id: FAO-INPHO
+    evidence: "\"Bulbs selected for storage should be firm and the neck dry and thin. Discard thick-necked bulbs\""
+    reviewed: true
+    reviewer: "Claude web check (delegated by owner)"
+    reviewed_on: 2026-12-04

@@ -1,0 +1,143 @@
+"""Onion knowledge base (D-088; handoff T3.5): corpus lint, loader gate + idempotence, search top-1 per passage.
+
+The real corpus is unreviewed until the owner checks it (T2.4), so the DB tests load a copy with `reviewed` and the licence
+forced on. DEV_QUESTIONS is the T6.3 dev list: never copy these into data/crop_kb/eval_onion.yaml.
+"""
+import copy
+import re
+
+import psycopg
+import pytest
+
+from app.migrate import migrate
+from app.render import validate
+from mandi.kb import load as kb_load
+from mandi.kb.search import search, terms
+
+SOURCES = kb_load.read("sources.yaml")
+CORPUS = kb_load.read("onion.yaml")
+PASSAGES = CORPUS["passages"]
+TOPICS = {"nursery", "transplanting", "irrigation", "weeds", "nutrition", "pest_thrips", "pest_maggot",  # CQ-2
+          "disease_purple_blotch", "disease_downy_mildew", "disease_stemphylium", "disease_basal_rot",
+          "bolting", "doubling", "harvest", "curing", "storage"}
+# brands and active ingredients: names and symptoms only (CQ-2, CQ-5)
+CHEMICALS = re.compile(r"\b(ridomil|dithane|antracol|topsin|score|tilt|amistar|confidor|karate|regent|lorsban|mancozeb|"
+                       r"metalaxyl|carbendazim|thiophanate|difenoconazole|imidacloprid|fipronil|chlorpyrifos|cypermethrin|"
+                       r"lambda|pendimethalin|oxyfluorfen)\b", re.I)
+
+DEV_QUESTIONS = {
+    "ON-NURSERY-SOWING": "piyaz ki paneeri kab kasht karun",
+    "ON-NURSERY-BED": "nursery ke bed mein paude gir rahe hain",
+    "ON-TRANSPLANT": "paneeri muntaqil kab karein",
+    "ON-IRRIGATION": "piyaz ki aabpashi kaise karein",
+    "ON-WEEDS": "khet mein jari bootiyan bohat hain",
+    "ON-NUTRITION": "fertilizer kab dalein",
+    "ON-PEST-THRIPS": "patton par safed lakeerein aur keeray",
+    "ON-PEST-MAGGOT": "zameen mein safed sundi ganthi kha rahi hai",
+    "ON-DIS-PURPLE-BLOTCH": "پتوں پر جامنی دھبے",
+    "ON-DIS-DOWNY-MILDEW": "downy mildew on onion leaves",
+    "ON-DIS-STEMPHYLIUM": "patton ka jhulsao",
+    "ON-DIS-BASAL-ROT": "ganthi neeche se gal rahi hai",
+    "ON-BOLTING": "piyaz mein gandal nikal aya",
+    "ON-DOUBLING": "ganthi phat gayi hai",
+    "ON-HARVEST": "kataai kab karun",
+    "ON-CURING": "piyaz ko kaise sukhana hai",
+    "ON-STORAGE": "piyaz ka zakhira kaise karein",
+}
+
+
+def reviewed(corpus=CORPUS, sources=SOURCES):
+    c, s = copy.deepcopy(corpus), copy.deepcopy(sources)
+    for p in c["passages"]:
+        p["reviewed"] = True
+    for src in s["sources"]:
+        src["licence"] = "OK"
+    return s, c
+
+
+# --- lint (no DB) ---------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("p", PASSAGES, ids=[p["id"] for p in PASSAGES])
+def test_passage_lint(p):
+    text = p["text"]
+    # the reply validator's own checks; place names and length are not sentence rules here
+    assert [r for r in validate(text) if not r.startswith(("UNKNOWN_PLACE", "NOT_ONE_SENTENCE"))] == []
+    assert len(text.split()) <= 80
+    assert not CHEMICALS.search(text)
+    assert p["keywords"] and p["topic"] in TOPICS and isinstance(p["reviewed"], bool)
+
+
+def test_corpus_shape():
+    assert CORPUS["crop"] == "ONION"
+    assert 14 <= len(PASSAGES) <= 18
+    assert {p["topic"] for p in PASSAGES} == TOPICS
+    assert len({p["id"] for p in PASSAGES}) == len(PASSAGES)
+    src = {s["id"]: s for s in SOURCES["sources"]}
+    assert {p["source_id"] for p in PASSAGES} <= set(src)
+    for s in src.values():
+        assert not re.search(r"\d", s["short_name"])  # the "Zariya:" line goes through the validator
+        assert s["licence"] in {"OK", "PARAPHRASE_ONLY", "NO", "UNCHECKED"}
+    assert set(DEV_QUESTIONS) == {p["id"] for p in PASSAGES}
+
+
+# --- loader gate (no DB) --------------------------------------------------------------------------------------------
+
+def test_unreviewed_passage_rejected():
+    s, c = reviewed()
+    c["passages"][0]["reviewed"] = False
+    with pytest.raises(ValueError, match="not reviewed"):
+        kb_load.rows(s, c)
+
+
+def test_unlicensed_source_rejected():
+    s, c = reviewed()
+    s["sources"][0]["licence"] = "UNCHECKED"
+    with pytest.raises(ValueError, match="licence"):
+        kb_load.rows(s, c)
+
+
+def test_empty_corpus_rejected():  # demo_reset relies on this exit: an empty KB never counts as loaded
+    s, c = reviewed()
+    c["passages"] = []
+    with pytest.raises(ValueError, match="no passages"):
+        kb_load.rows(s, c)
+
+
+def test_terms_drop_function_and_crop_words():
+    assert terms("Piyaz ki paneeri kab lagayen?") == ["paneeri", "lagayen"]
+    assert terms("پیاز میں کیڑا") == ["کیڑا"]
+    assert terms("keeray") == ["keeray", "keera"]
+    assert terms("pyaz ka kya") == []
+
+
+# --- DB: load + search ----------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def kb(db):
+    migrate(db)
+    with psycopg.connect(db, autocommit=True) as conn:
+        kb_load.load(conn, *reviewed())
+        yield conn
+
+
+def test_load_idempotent_and_replaces(kb):
+    dump = "SELECT * FROM crop_kb_chunk ORDER BY id"
+    before = kb.execute(dump).fetchall()
+    assert len(before) == len(PASSAGES)
+    s, c = reviewed()
+    assert kb_load.load(kb, s, c) == len(PASSAGES)
+    assert kb.execute(dump).fetchall() == before
+    c["passages"] = c["passages"][1:]  # a passage dropped from the YAML leaves the DB
+    kb_load.load(kb, s, c)
+    assert kb.execute("SELECT count(*) FROM crop_kb_chunk").fetchone()[0] == len(PASSAGES) - 1
+
+
+@pytest.mark.parametrize("pid", list(DEV_QUESTIONS))
+def test_own_question_top1(kb, pid):
+    hits = search(kb, DEV_QUESTIONS[pid])
+    assert hits and hits[0][0] == pid, hits
+
+
+def test_no_shared_word_no_hit(kb):
+    assert search(kb, "tractor kiraye") == []
+    assert search(kb, "piyaz") == []  # the crop name alone matches nothing

@@ -56,6 +56,8 @@ from mandi.batch import HORIZONS
 from mandi.decide import distance, f2
 from mandi.gazetteer import norm
 from mandi.gazetteer import read as read_gazetteer
+from mandi.kb import crop_qa
+from mandi.kb.search import MIN_SCORE, search
 from mandi.parse import BURST_SLOTS, STOP_WORDS, alert_terms, has_intent_word, parse, parse_burst  # STOP_WORDS: one stop set (7.1)
 from mandi.resolve import resolve_crop, resolve_place
 
@@ -165,6 +167,10 @@ def _echo_body(msg: dict) -> str:
 
 
 STOP_NORM = {norm(w) for w in STOP_WORDS}  # norm also folds Urdu letter variants an STT may return (13.2)
+# the two agents on one number (D-091, CROP_QA=1 only): a whole message switches the farmer's mode (state["agent"])
+SALAHKAR = {norm(w) for w in ("salahkar", "salahkaar", "piyaz salahkar", "pyaz salahkar", "fasal agent", "صلاح کار",
+                              "سلاحکار", "صلاحکار")}
+MANDI_CMD = {norm(w) for w in ("mandi", "mandi agent", "منڈی")}
 
 
 def _stop(text: str) -> bool:
@@ -299,9 +305,10 @@ def _answer(conn, intent: str, a: dict, lang: str, now: datetime) -> tuple[rende
     return render.where_to_sell(w, lang), {origin, w["nearest_id"], *(r["mandi_id"] for r in w["rows"])}, w, run
 
 
-def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, set[str], dict | None]:
+def _facts(conn, parsed: dict, lang: str, now: datetime, crop: bool = False) -> tuple[render.Reply, set[str], dict | None]:
     """The template reply for this turn's parse, the place ids it may name (validator `allowed`) and the first F2 payload
-    (its ranking goes to answer_shown; with two crops the first block's, like render.join's buttons)."""
+    (its ranking goes to answer_shown; with two crops the first block's, like render.join's buttons). crop: the crop
+    agent's mode (D-091), for HELP's extra line."""
     outcome, intent = parsed["outcome"], parsed["intent"]
     if outcome == "OUT_OF_COVERAGE":
         return render.out_of_coverage(lang), set(), None
@@ -315,7 +322,7 @@ def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, 
         unknown = slot == "place" and place is not None and place["status"] == "UNKNOWN"  # named but not found (D-045)
         return render.clarify(slot, lang, cands, unknown_place=unknown), set(cands or ()), None
     if intent == "HELP":
-        return render.help_text(lang), set(), None
+        return render.help_text(lang, crop), set(), None
     if intent in ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL"):
         res = [_answer(conn, intent, c["args"], lang, now) for c in _calls(parsed)]
         replies = [r for r, _, _, _ in res]
@@ -325,6 +332,23 @@ def _facts(conn, parsed: dict, lang: str, now: datetime) -> tuple[render.Reply, 
             reply = render.stale_run(reply, forecast.run_day(run), lang)
         return reply, set().union(*(a for _, a, _, _ in res)), next((w for _, _, w, _ in res if w), None)
     return render.unknown(lang), set(), None  # OUTLOOK: FYP-II; an ALERT without a number (opt-in: _text_turn, 15.2)
+
+
+def _crop(conn, a: dict) -> tuple[render.Reply, list[dict]]:
+    """A CROP_INFO turn (onion Q&A agent, D-088), never the LLM: the fixed reply for its kind, else the best passage at or
+    over MIN_SCORE, validated, else "maloomat nahi" (CQ-4). Returns (reply, the message_log calls: kind, chunk, score and
+    any rejection, CQ-11; never the question, which the inbound row already keeps)."""
+    out = {"kind": a["kind"], "chunk": None, "score": None}
+    fixed = {"DOSE": render.crop_dose, "OTHER_CROP": render.crop_other, "ASK_CROP": render.crop_ask}
+    reply = fixed[a["kind"]]() if a["kind"] in fixed else render.unknown("ru")
+    if a["kind"] == "ANSWER" and (hits := search(conn, a["q"])) and hits[0][1] >= MIN_SCORE:
+        out["chunk"], out["score"] = hits[0][0], round(hits[0][1], 4)
+        text, source = conn.execute("SELECT c.text, s.short_name FROM crop_kb_chunk c JOIN crop_kb_source s ON s.id = c.source_id"
+                                    " WHERE c.id = %s", (hits[0][0],)).fetchone()
+        reply = render.crop_info(text, source)
+        if reasons := render.validate_cropqa(conn, reply.text):
+            reply, out["rejected"] = render.unknown("ru"), reasons
+    return reply, [{"name": "crop_kb", "args": out}]
 
 
 # --- voice echo-confirm (task 13.2, D-061; file 05 §6.4, RFC §4 step 4) ---------------------------------------------------
@@ -419,10 +443,24 @@ def _only_horizon(text: str) -> bool:
     return bool(s["horizon"]) and s["horizon"].get("kind") == "DAYS" and not s["crop"] and not s["place"]
 
 
-def _plain(conn, job, to: str, msgs: list[dict], reply: render.Reply, now: datetime, supersede: bool) -> None:
+def _plain(conn, job, to: str, msgs: list[dict], reply: render.Reply, now: datetime, supersede: bool,
+           intent: str | None = None) -> None:
     """A fixed reply with no tool behind it (a question, 'list expired', 'not yet'), logged like any other."""
     reply, validator = render.compose(reply, None)
-    _deliver(conn, job, to, msgs, None, [], reply, validator, None, now, supersede)
+    _deliver(conn, job, to, msgs, intent, [], reply, validator, None, now, supersede)
+
+
+def _switch(state: dict, text: str) -> render.Reply | None:
+    """The agent switch (D-091; CROP_QA=1 only), the whole message after norm: "salahkar" -> crop mode, "mandi" in crop
+    mode -> back to the market agent (in market mode "mandi" is an ordinary message). Changes state; None = no switch."""
+    if not crop_qa():
+        return None
+    if norm(text) in SALAHKAR:
+        state["agent"] = "crop"
+        return render.crop_mode_on()
+    if norm(text) in MANDI_CMD and state.pop("agent", None) == "crop":
+        return render.market_mode_on()
+    return None
 
 
 # Reply-button taps without a text meaning (14.2, D-064 Q3); the rest become words (followup.tap_text). [Doosra] keeps
@@ -451,7 +489,8 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
     for i, p in enumerate(texts):  # the reference words are cut out before parsing ("wali" is not a place)
         if r := followup.find_ref(p):
             ref, texts[i] = r, r.rest
-    rule, won = parse_burst(texts, today)
+    crop = crop_qa() and state.get("agent") == "crop"  # D-091: CROP_INFO only in the crop agent's mode
+    rule, won = parse_burst(texts, today, crop=crop)
     stored = (state.get("intent") or {}).get("value")
     ask = qstate.pending(conn, u, now)
     bori_open = bool(ask and ask["slot"] == "quantity_unit")
@@ -466,8 +505,8 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
                        now, supersede)
                 return state, []
             ref_mandi = got
-        own = rule["intent"] if rule["intent"] != "OTHER" and has_intent_word(texts) else None  # not D-074's promotion
-        src, src_won = (rule, won) if own else parse_burst(texts, today, default_intent=stored)
+        own = rule["intent"] if rule["intent"] != "OTHER" and has_intent_word(texts, crop) else None  # not D-074's promotion
+        src, src_won = (rule, won) if own else parse_burst(texts, today, default_intent=stored, crop=crop)
         direction, threshold = alert_terms(texts) if own == "ALERT" else (None, None)
         fu = followup.merge(own, src["slots"], state, text, now, ref=ref, ref_mandi=ref_mandi, bori_open=bori_open,
                             direction=direction, threshold=threshold)
@@ -506,8 +545,13 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
         else:
             state["alert_ask"] = {**a, "lang": lang}
             facts, allowed = render.alert_confirm(a["crop"], a["mandi"], a["direction"], a["threshold"], lang), {a["mandi"]}
+    elif t.parsed and parsed["intent"] == "CROP_INFO":  # the crop agent (D-088): no framing; its parse stores no slot
+        a = parsed["tool"]["args"]
+        (facts, calls), framer, allowed, shown = _crop(conn, a), None, set(), None
+        if a["kind"] == "ASK_CROP":  # CQ-7: the question waits one turn; "haan" searches it (_confirmed)
+            state["confirm"] = {**parsed, "tool": {"name": "crop_kb", "args": {**a, "kind": "ANSWER"}}}
     else:
-        facts, allowed, shown = _facts(conn, parsed, lang, as_of) if t.parsed else (render.retry(lang), set(), None)
+        facts, allowed, shown = _facts(conn, parsed, lang, as_of, crop) if t.parsed else (render.retry(lang), set(), None)
         framer = t.framer
         if fu is not None and ref is not None and parsed["outcome"] == "CLARIFY" and parsed["clarify_slot"] == "horizon":
             # "2 number wali mandi ka andaza?" without a time phrase: the question is asked, and the position is kept for one
@@ -536,7 +580,14 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
 def _confirmed(conn, job, to: str, msgs: list[dict], confirm: dict, yes: bool, state: dict,
                now: datetime, supersede: bool) -> tuple[dict, list[dict]]:
     """The answer to the echo-confirm: yes → the kept parse's slots confirmed and answered; no → those slots cleared and
-    the farmer asked to say it again. Roman Urdu: the question came from a voice turn (RFC D11)."""
+    the farmer asked to say it again. Roman Urdu: the question came from a voice turn (RFC D11). The crop agent's "Kya ye
+    piyaz ki fasal hai?" (CQ-7): yes → the kept question searched; no → onion only (CQ-6); no slot changes either way."""
+    if confirm["intent"] == "CROP_INFO":
+        a = confirm["tool"]["args"]
+        facts, calls = _crop(conn, a if yes else {**a, "kind": "OTHER_CROP"})
+        reply, validator = render.compose(facts, None)
+        _deliver(conn, job, to, msgs, "CROP_INFO", calls, reply, validator, None, now, supersede)
+        return state, []
     if yes:
         patches = [{**p, "confirmed": True} for p in _patches(confirm)]
         (facts, allowed, shown), intent, calls = _facts(conn, confirm, "ru", prices.clock()), confirm["intent"], _calls(confirm)
@@ -753,6 +804,8 @@ def _turn(conn, job, supersede: bool):
     now = datetime.now(UTC)
     state = qstate.load(conn, u, now)
     confirm = state.pop("confirm", None)  # asked last turn; any answer but yes / no drops it (13.2, D-061)
+    if confirm and confirm["intent"] == "CROP_INFO" and not crop_qa():  # asked before the flag went off: dropped
+        confirm = None
     ask_ref = state.pop("ask_ref", None)  # R-04 "which list?" asked last turn; only a [REF:<mandi>] tap answers it (14.2)
     alert_ask = state.pop("alert_ask", None)  # the alert opt-in asked last turn; any answer but yes / no drops it (15.2)
     ref_hold = state.pop("ref_hold", None)  # "kitne din ka andaza?" asked for a list position last turn (D-070)
@@ -784,6 +837,8 @@ def _turn(conn, job, supersede: bool):
     elif ref_hold and text and _only_horizon(text):  # its answer: the kept position message + this time phrase, that mandi
         state, patches = _text_turn(conn, job, to, msgs, [(f"{ref_hold['text']} {text}", any(v for _, v in parts))], voice, cut,
                                     state, now, supersede, ref_mandi=ref_hold["mandi"])
+    elif text and (switched := _switch(state, text)):  # the agent switch (D-091): no tool, no slot patch
+        _plain(conn, job, to, msgs, switched, now, supersede, intent="AGENT_SWITCH")
     elif text:
         state, patches = _text_turn(conn, job, to, msgs, parts, voice, cut, state, now, supersede)
     elif tap:  # a tap we have no meaning for (an old [Haan] after the confirm was dropped): the fixed unknown reply
