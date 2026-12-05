@@ -1,6 +1,6 @@
 # D-093: Pakistani onion passages, paraphrased from the UAF booklet (source UAF-PIYAZ; `page` = page of the 6-page PDF,
-# page 1 = cover and imprint). Drafted by Claude from the page images; reviewed: true until the owner checks each passage.
-# Drafted by Claude from the page images; owner reviewed 5 Dec 2026 (10 kept, 6 fixed per the review sheet).
+# page 1 = cover and imprint). Drafted by Claude from the page images; owner reviewed 5 Dec 2026 (10 kept, 6 fixed per the review sheet).
+crop: ONION
 passages:
   - id: ON-PK-SEED_CHOICE-1
     topic: seed_choice
