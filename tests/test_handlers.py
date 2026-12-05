@@ -121,10 +121,11 @@ def test_text_turn_sends_and_logs(conn, gw):
     assert outbound(conn, job.id) == ("sent", "wamid.OUT", ASK_PLACE, None)
 
 
-def test_non_text_message_echoes_a_note(conn, gw):
+def test_non_text_message_gets_the_fixed_roman_urdu_reply(conn, gw):
     job = seed_turn(conn, mtype="image")
     handlers.handle_turn(conn, job)
-    assert gw.sends == [(NUMBER, "Echo: received a image message")]
+    assert gw.sends == [(NUMBER, render.unsupported_type("ru").text)]  # no English "Echo: ..." (D-092)
+    assert gw.sends[0][1].startswith("Main sirf likha hua paigham ya voice note samajhta hoon.")
 
 
 def test_voice_note_is_downloaded_checked_and_deleted(conn, gw, monkeypatch, tmp_path):
@@ -434,7 +435,7 @@ def test_done_scenario_1_consent_then_price_template_with_buttons(mandi_db, gw):
 def test_price_now_without_a_rate_says_so_and_sends_no_number(mandi_db, gw):
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Multan mein tamatar ka rate"))
     assert gw.sends == [(NUMBER, render.price(None, "ru", "TOMATO", "MULTAN").text)] and gw.buttons == []
-    assert "maujood nahi" in gw.sends[0][1] and not any(c.isdigit() for c in gw.sends[0][1])
+    assert "rate abhi nahi mila" in gw.sends[0][1] and not any(c.isdigit() for c in gw.sends[0][1])
 
 
 def test_two_crops_get_both_rates_in_one_message(mandi_db, gw):
@@ -450,7 +451,7 @@ def test_two_crops_get_both_rates_in_one_message(mandi_db, gw):
 def test_stale_rate_gets_the_stale_line(mandi_db, gw):
     put_price(mandi_db, "ONION", "LAHORE", 7000, market_date=datetime.now(UTC).date() - timedelta(days=10))
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore mein pyaz ka rate"))
-    assert "Taaza rate nahi mila" in gw.sends[0][1]
+    assert "Aaj ka rate nahi mila" in gw.sends[0][1]
 
 
 def test_demo_as_of_pins_the_rate_to_the_demo_day(mandi_db, gw, monkeypatch):
@@ -486,7 +487,7 @@ def test_unknown_place_says_maloomat_nahi_and_missing_place_only_asks(conn, gw):
     handlers.handle_turn(conn, seed_turn(conn, "Bhalwal mein aloo ka rate"))             # no place span found
     assert gw.sends == [(NUMBER, render.clarify("place", "ru", unknown_place=True).text),
                         (NUMBER, render.clarify("place", "ru").text)]
-    assert gw.sends[0][1].startswith("Is jagah ki maloomat mere paas nahi.")  # file 03 §4.3, D-045
+    assert gw.sends[0][1].startswith("Is jagah ka mujhe pata nahi.")  # file 03 §4.3, D-045
 
 
 @pytest.mark.parametrize("text, reply", [
@@ -634,8 +635,8 @@ def test_done_scenario_2_text_where_to_sell(mandi_db, gw, monkeypatch):
     p10, _, p90 = fc["LAHORE"][issue + timedelta(1)]  # 130 km: arrives the next day
     assert lines[0] == "Pyaz · 50 mann · Okara se"
     assert lines[1].startswith(f"1. Lahore: Rs {render.rs(render.per_mann(p10))}–{render.rs(render.per_mann(p90))} fi mann ·")
-    assert [x[:3] for x in lines[1:4]] == ["1. ", "2. ", "3. "] and "kharche ke baad ≈ Rs " in lines[2]
-    assert lines[4].startswith("Lahore nazdeeki mandi se ≈ Rs ") and lines[5].startswith("Kharche: transport Rs ")
+    assert [x[:3] for x in lines[1:4]] == ["1. ", "2. ", "3. "] and "kharcha nikaal kar ≈ Rs " in lines[2]
+    assert lines[4].startswith("Lahore paas wali mandi se ≈ Rs ") and lines[5].startswith("Kharcha: gaadi ka kiraya Rs ")
     assert lines[5].endswith("commission 6% · Demo data (synthetic)")
     assert [b["id"] for b in gw.buttons[0]] == ["DETAIL_1", "TRANSPORT", "ALERT"]
     (_, i_in, t_in, _), (_, i_out, _, v_out) = log_rows(conn)
@@ -673,7 +674,7 @@ def test_forecast_gate_closed_says_andaza_nahi_with_the_latest_rate(mandi_db, gw
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore mein pyaz ka agle hafte ka andaza?"))
     expected = render.no_forecast(price_now(mandi_db, "ONION", "LAHORE", datetime.now(UTC)), "ru", "ONION", "LAHORE")
     assert gw.sends == [(NUMBER, expected.text)]
-    assert "data kaafi nahi" in gw.sends[0][1] and "Rs 2,760–2,840 fi mann (40 kg)" in gw.sends[0][1]
+    assert "data poora nahi" in gw.sends[0][1] and "Rs 2,760–2,840 fi mann (40 kg)" in gw.sends[0][1]
 
 
 def test_where_to_sell_without_a_candidate_says_so_without_numbers(mandi_db, gw, monkeypatch):
@@ -787,7 +788,7 @@ def test_badlein_clears_the_heard_slots_and_another_message_drops_the_question(m
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, mtype="audio"))
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "VC_NO", mtype="interactive"))  # [Badlein]
     assert gw.sends[1] == (NUMBER, render.voice_retell("ru").text)
-    assert gw.sends[1][1] == "Theek hai. Sahi maloomat bol kar ya likh kar bhejein.\nDemo data (synthetic)"
+    assert gw.sends[1][1] == "Theek hai. Dobara bol kar ya likh kar bata dein.\nDemo data (synthetic)"
     assert state_of(mandi_db) == {}  # every slot the note set is cleared
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, mtype="audio"))  # asked again ...
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore mein pyaz ka rate"))  # ... and answered with a new question
@@ -994,10 +995,11 @@ def test_place_add_crop_tap_and_fixed_taps(mandi_db, gw):
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "Lahore", user="US.G"))
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "CROP:TOMATO", mtype="interactive", user="US.G"))
     assert gw.sends[-1][1] == render.price(price_now(mandi_db, "TOMATO", "LAHORE", datetime.now(UTC)), "ru").text
-    for tap, want in (("ALERT", render.not_yet("ru")), ("TRANSPORT", render.not_yet("ru")),
+    for tap, want in (("ALERT", render.alert_how("ru")), ("TRANSPORT", render.not_yet("ru")),
                       ("OTHER_MANDI", render.clarify("place", "ru")), ("REF:LAHORE", render.ref_lost("ru"))):
         handlers.handle_turn(mandi_db, seed_turn(mandi_db, tap, mtype="interactive"))
         assert gw.sends[-1][1] == want.text, tap
+    assert "Jab Lahore mein tamatar 2500 se upar jaye to mujhe batana" in render.alert_how("ru").text  # the typed way (D-092)
 
 
 def test_scenario_3b_with_an_autocorrected_or_missing_time_phrase(mandi_db, gw, monkeypatch):

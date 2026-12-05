@@ -44,7 +44,7 @@ def test_a_run_is_stale_once_the_next_days_run_is_overdue(as_of, stale):
 def test_no_run_is_not_stale_and_the_line_names_the_last_data_day():
     assert forecast.run_stale(None, at(D, 11)) is False
     r = render.stale_run(render.Reply("Pyaz · Lahore · agle din ka andaza", []), D, "ru")
-    assert r.text.endswith("\nNaya data nahi aaya; ye andaza 12 Jun tak ke data par hai.")
+    assert r.text.endswith("\nNaya data nahi aaya; ye andaza 12 Jun tak ke data se bana hai.")
 
 
 # --- the batch, fault-injected ------------------------------------------------------------------------------------------
@@ -82,7 +82,7 @@ def facts(conn, intent: str, *calls: dict, as_of: datetime) -> str:
     return handlers._facts(conn, parsed, "ru", as_of)[0].text
 
 
-LINE = "\nNaya data nahi aaya; ye andaza 11 Jun tak ke data par hai."
+LINE = "\nNaya data nahi aaya; ye andaza 11 Jun tak ke data se bana hai."
 
 
 def an_eligible_series(conn) -> tuple[str, str]:
@@ -105,7 +105,7 @@ def test_a_failed_day_keeps_the_last_run_marks_replies_stale_and_alarms_the_team
     late = facts(conn, "FORECAST", args, as_of=at(D + timedelta(2), 11))  # D's run failed, D+1's is overdue
     assert "Naya data nahi aaya" not in fresh and late == fresh + LINE
     p = price_now(conn, crop, mandi, at(D + timedelta(2), 11))  # Sat: the newest rate is Wed's, 3 trading days old
-    assert p.market_date == D - timedelta(1) and "Taaza rate nahi mila" in render.price(p, "ru").text
+    assert p.market_date == D - timedelta(1) and "Aaj ka rate nahi mila" in render.price(p, "ru").text
     res = freshness.check(conn, at(D + timedelta(2), 11))
     assert res["status"] == "FAILED" and len(res["reasons"]) == 3  # failed day, stale run, stale rate
 

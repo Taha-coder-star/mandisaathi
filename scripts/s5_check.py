@@ -4,7 +4,7 @@
   shows no STT call for the silent note". The golden lettering (scripts/expected_answers.py, D-066) is used here:
     5a "Multan mein kapas ka rate?"  crop out of coverage      5b "Hyderabad mein pyaz?"  place out of coverage
     5c a 3 s silent voice note       "Awaaz nahi aayi", no STT  5d "Fertilizer kab daalun?"  scope redirect
-    5e "Jhang mein pyaz ka agle hafte ka andaza?"  gated series: "andaza … data kaafi nahi" + the latest rate
+    5e "Jhang mein pyaz ka agle hafte ka andaza?"  gated series: "andaza … data poora nahi" + the latest rate
   (file 10 itself names the silent note 5e and the gated forecast 5d.)
 
   python -m scripts.s5_check sim  [--dump FILE] [--json OUT]
@@ -70,8 +70,8 @@ def _common_checks(results: list[dict], logs: dict[str, dict]) -> list[tuple[str
                    meta.get("precheck") == "SILENT" and meta.get("attempts") == [], f"{meta}"))
     e = next((r for r in results if r["step"] == "5e"), None)
     text = (e and e["got"] or {}).get("text", "")
-    checks.append(("no forecast for the gated series (5e): 'data kaafi nahi' + the latest rate, no forecast range",
-                   bool(e and e["pass"]) and text.startswith("Is mandi ka andaza dene ke liye data kaafi nahi"),
+    checks.append(("no forecast for the gated series (5e): 'data poora nahi' + the latest rate, no forecast range",
+                   bool(e and e["pass"]) and text.startswith("Is mandi ka andaza dene ke liye data poora nahi"),
                    f"tool calls {(logs.get('5e') or {}).get('tools')}"))
     used = {k: v.get("validator") for k, v in logs.items() if k != "5c"}
     checks.append(("no LLM-written reply (validator_result used = template_only)",

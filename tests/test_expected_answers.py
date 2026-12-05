@@ -100,13 +100,13 @@ def test_s4_pins_the_confirmation_facts_and_s5_the_no_number_templates():
     assert row["per_mann"]["avg"] > 5500 and (alert["alerts_first_trigger"], alert["alerts_second_trigger"]) == (1, 0)
     lo, hi = render.rs(row["per_mann"]["min"]), render.rs(row["per_mann"]["max"])
     assert alert["reply"]["text"].startswith(f"Alert: Tamatar · Lahore · Rs {lo}–{hi} fi mann (40 kg) · ")
-    assert alert["reply"]["text"].endswith("Rate aap ki had Rs 5,500 fi mann se upar chala gaya.")
+    assert alert["reply"]["text"].endswith("Rate aap ke bataye hue Rs 5,500 fi mann se upar chala gaya.")
     for k in ("5a", "5b", "5d"):
         assert not re.search(r"\d", s5[k]["reply"]["text"]), k
     assert s5["5c"]["no_stt_call"] is True and s5["5c"]["reply"]["text"] == "Awaaz nahi aayi, dobara bhejein."
     e = s5["5e"]
     assert f"{e['crop_id']}/{e['mandi_id']}" in e["gated_series"] and e["eligible"] is False and e["price"]["market_date"]
-    assert e["reply"]["text"].startswith("Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:\n")
+    assert e["reply"]["text"].startswith("Is mandi ka andaza dene ke liye data poora nahi; aaj ka rate ye hai:\n")
 
 
 # --- the generator on a tiny seeded database ----------------------------------------------------------------------------

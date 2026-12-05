@@ -28,7 +28,7 @@ def test_risk_rule_keeps_nearest_when_gain_is_inside_the_noise():
     assert lahore["net"] > w["rows"][0]["net"]          # better at P50 ...
     assert w["nearest_id"] == "OKARA" and w["rows"][0]["mandi_id"] == "OKARA"  # ... but not at P10: nearest stays on top
     assert "MULTAN" not in {r["mandi_id"] for r in w["rows"]}  # beyond 150 km road distance
-    assert "Nazdeeki mandi (Okara) theek hai" in render.where_to_sell(w, "ru").text
+    assert "Paas wali mandi (Okara) theek hai" in render.where_to_sell(w, "ru").text
 
 
 def test_far_mandi_advised_when_gain_survives_its_p10():
@@ -36,7 +36,7 @@ def test_far_mandi_advised_when_gain_survives_its_p10():
     top = w["rows"][0]
     assert top["mandi_id"] == "LAHORE" and top["gain_vs_nearest"] > 0
     assert w["km"] == 130 and w["commission_pct"] == 6
-    assert "Lahore nazdeeki mandi se" in render.where_to_sell(w, "ru").text
+    assert "Lahore paas wali mandi se" in render.where_to_sell(w, "ru").text
 
 
 def test_equal_p10_net_is_not_a_gain():

@@ -102,7 +102,7 @@
           "TRANSPORT",
           "ALERT"
         ],
-        "text": "100 bori × 50 kg = 5,000 kg = 125 mann\nTamatar · 125 mann · Okara se\n1. Okara: Rs 4,074–4,467 fi mann · kharche ke baad ≈ Rs 4,97,048\n2. Lahore: Rs 4,464–4,993 fi mann · kharche ke baad ≈ Rs 5,03,204\n3. Sahiwal: Rs 4,086–4,501 fi mann · kharche ke baad ≈ Rs 4,93,091\nNazdeeki mandi (Okara) theek hai: door jaane ka faida yaqeeni nahi.\nKharche: transport Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
+        "text": "100 bori × 50 kg = 5,000 kg = 125 mann\nTamatar · 125 mann · Okara se\n1. Okara: Rs 4,074–4,467 fi mann · kharcha nikaal kar ≈ Rs 4,97,048\n2. Lahore: Rs 4,464–4,993 fi mann · kharcha nikaal kar ≈ Rs 5,03,204\n3. Sahiwal: Rs 4,086–4,501 fi mann · kharcha nikaal kar ≈ Rs 4,93,091\nPaas wali mandi (Okara) theek hai: door jaane ka faida pakka nahi.\nKharcha: gaadi ka kiraya Rs 0/mann (0 km), commission 6% · Demo data (synthetic)"
       },
       "step": "tap",
       "tap": "BAG_50"

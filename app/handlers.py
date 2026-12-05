@@ -23,7 +23,7 @@ R-02), texts and transcripts joined in order go through the same pipeline, answe
 deletes the farmer like a typed one; no usable transcript → the fixed speech reply. A voice crop / place that was not an exact
 alias match, or a quantity outside PLAUSIBLE_MANN, gets the file 05 §6.4 echo-confirm ("Aapne kaha: ... Sahi?" [Haan]
 [Badlein]) instead of the answer; the parse waits in query_state under "confirm" for one turn: yes → answered, no → its
-slots cleared, anything else drops it. Other message types (image, location, other button taps) keep the echo reply.
+slots cleared, anything else drops it. Other message types (image, location, ...) get the fixed unsupported_type reply.
 Turn assembly (task 14.1, D-063; file 09 R-01 / R-02): a text burst is debounced (1.5 s quiet, cap 4 s, on received_at);
 the burst's messages are parsed one by one and merged (mandi.parse.parse_burst: the last message with a slot wins, and a
 slot keeps the modality of the message that set it); a message that arrives before the reply is sent drops the draft and
@@ -158,12 +158,6 @@ def _tap_id(msg: dict) -> str | None:
 def _quoted(msgs: list[dict]) -> str | None:
     """WhatsApp's context.id of the newest quoted message in the turn: one of our reply WAMIDs (file 06 §5.2)."""
     return next(((m.get("context") or {}).get("id") for m in reversed(msgs) if (m.get("context") or {}).get("id")), None)
-
-
-def _echo_body(msg: dict) -> str:
-    if msg.get("type") == "text":
-        return "Echo: " + msg["text"]["body"]
-    return f"Echo: received a {msg.get('type', '?')} message"
 
 
 STOP_NORM = {norm(w) for w in STOP_WORDS}  # norm also folds Urdu letter variants an STT may return (13.2)
@@ -464,10 +458,10 @@ def _switch(state: dict, text: str) -> render.Reply | None:
 
 
 # Reply-button taps without a text meaning (14.2, D-064 Q3); the rest become words (followup.tap_text). [Doosra] keeps
-# the bori question open; [Alert lagayein] waits for 16.1; [Transport badlein] is not served in FYP-I.
+# the bori question open; [Alert lagayein] explains the typed alert (D-092); [Kiraya badlein] is not served in FYP-I.
 TAP_REPLIES = {"BAG_OTHER": lambda lang: render.clarify("bag_kg", lang),
                "OTHER_MANDI": lambda lang: render.clarify("place", lang),
-               "ALERT": render.not_yet, "TRANSPORT": render.not_yet}
+               "ALERT": render.alert_how, "TRANSPORT": render.not_yet}
 
 
 def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool]], voice: bool, cut: bool, state: dict,
@@ -843,9 +837,8 @@ def _turn(conn, job, supersede: bool):
         state, patches = _text_turn(conn, job, to, msgs, parts, voice, cut, state, now, supersede)
     elif tap:  # a tap we have no meaning for (an old [Haan] after the confirm was dropped): the fixed unknown reply
         _plain(conn, job, to, msgs, render.unknown("ru"), now, supersede)
-    else:  # image, location, other message types: echo; the state round-trips
-        _check_newer(conn, job, supersede)
-        _send(conn, job, REPLY_SEQ, to, "\n".join(_echo_body(m) for m in msgs))
+    else:  # image, location, other message types: the fixed reply (no text to pick a language from); state round-trips
+        _plain(conn, job, to, msgs, render.unsupported_type("ru"), now, supersede)
     qstate.save(conn, u, state, patches, msgs[-1].get("id"), job.id)  # version + 1 and one query_patch_log row
     conn.execute(
         "UPDATE wa_user SET last_inbound_at = GREATEST(last_inbound_at,"

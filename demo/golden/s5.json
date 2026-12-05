@@ -35,7 +35,7 @@
     "outcome": "OUT_OF_SCOPE",
     "reply": {
       "buttons": [],
-      "text": "Main sirf mandi ke rate, andaza aur kahan bechna hai, in ke baare mein bata sakta hoon.\nDemo data (synthetic)"
+      "text": "Main sirf mandi ka rate, andaza aur kahan bechna hai, ye bata sakta hoon.\nDemo data (synthetic)"
     },
     "template": "out_of_scope"
   },
@@ -81,7 +81,7 @@
         "F2",
         "ALERT"
       ],
-      "text": "Is mandi ka andaza dene ke liye data kaafi nahi; taaza rate ye hai:\nPyaz · Jhang · Rs 3,521–4,161 fi mann (40 kg) · 4 Dec · Demo data (synthetic)"
+      "text": "Is mandi ka andaza dene ke liye data poora nahi; aaj ka rate ye hai:\nPyaz · Jhang · Rs 3,521–4,161 fi mann (40 kg) · 4 Dec · Demo data (synthetic)"
     },
     "template": "no_forecast"
   },
