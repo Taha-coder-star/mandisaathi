@@ -1,0 +1,22 @@
+# APPROVED at O1.2 by T+P, 5 Dec 2026 (D-093, T0)
+# 16 topic ids = the CQ-2 / tests/test_crop_kb.py TOPICS set, verbatim. storage and weeds were
+# already in those 16, so only 2 topics are new: khaad_timing, seed_choice (18 total, not 20).
+topics:
+  - {id: nursery, name: "Paneeri / Nursery", definition: "Raising onion seedlings: sowing time and seedbed care.", example_question: "Piyaz ki paneeri kab lagani chahiye?"}
+  - {id: transplanting, name: "Paneeri ki muntaqili / Transplanting", definition: "Moving seedlings to the field: when and how.", example_question: "Piyaz ki paneeri khet mein kab muntaqil karein?"}
+  - {id: irrigation, name: "Pani lagana / Irrigation", definition: "When and how often onion needs water.", example_question: "Piyaz ko pani kitne din baad dena chahiye?"}
+  - {id: weeds, name: "Jangli booti / Weeds", definition: "Weed control in the onion crop, general advice only.", example_question: "Piyaz ke khet mein jangli booti kaise rokein?"}
+  - {id: nutrition, name: "Khuraak / Nutrition", definition: "General fertiliser advice for onion, no amounts.", example_question: "Piyaz ko kaunsi khaad deni chahiye?"}
+  - {id: pest_thrips, name: "Thrips keera / Thrips", definition: "Thrips: how to recognise the pest by its symptoms.", example_question: "Piyaz ke patton par chandi jaisay nishan kyun aa gaye?"}
+  - {id: pest_maggot, name: "Piyaz ki sundi / Onion maggot", definition: "Onion maggot: symptoms of damage at the bulb base.", example_question: "Piyaz ki jarh mein keeray kyun pad gaye?"}
+  - {id: disease_purple_blotch, name: "Jamni dhabba / Purple blotch", definition: "Purple blotch: leaf spot symptoms.", example_question: "Piyaz ke patton par jamni dhabbay kyun hain?"}
+  - {id: disease_downy_mildew, name: "Narm phaphoondi / Downy mildew", definition: "Downy mildew: symptoms on leaves in damp weather.", example_question: "Piyaz ke patton par saafed phaphoondi kya hai?"}
+  - {id: disease_stemphylium, name: "Stemphylium jhulsa / Stemphylium blight", definition: "Stemphylium blight: leaf-tip burn symptoms.", example_question: "Piyaz ke patton ki nok jali hui kyun hai?"}
+  - {id: disease_basal_rot, name: "Jarh ki sarhan / Basal rot", definition: "Basal rot: rotting at the base of the bulb.", example_question: "Piyaz ki jarh sar rahi hai, kya masla hai?"}
+  - {id: bolting, name: "Phool aana / Bolting", definition: "Onion sending up a flower stalk early.", example_question: "Piyaz mein phool kyun aa jata hai?"}
+  - {id: doubling, name: "Phat jana / Doubling", definition: "Bulbs splitting or doubling.", example_question: "Piyaz phat kyun jati hai?"}
+  - {id: harvest, name: "Katai / Harvest", definition: "Signs and timing that the crop is ready to harvest.", example_question: "Piyaz kab pak kar tayyar hoti hai?"}
+  - {id: curing, name: "Piyaz sukhana / Curing", definition: "Drying bulbs after harvest before storage.", example_question: "Katai ke baad piyaz ko kaise sukhayein?"}
+  - {id: storage, name: "Zakhira / Storage", definition: "Keeping harvested onion without rot or sprouting.", example_question: "Piyaz ko store kaise karein ke kharab na ho?"}
+  - {id: khaad_timing, name: "Khaad ka waqt / Fertiliser timing", definition: "At which crop stage the fertiliser goes on, timing only, no amounts.", example_question: "Piyaz mein khaad kis waqt daalni chahiye?"}
+  - {id: seed_choice, name: "Beej ka intikhab / Seed choice", definition: "How to choose onion seed and variety, general advice only.", example_question: "Piyaz ka acha beej kaise chunein?"}
