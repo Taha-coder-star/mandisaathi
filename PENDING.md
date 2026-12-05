@@ -22,7 +22,7 @@ text 40 + multi-turn 30 + voice gold lines (no audio) hashed as D-046.
 | Open choice (D-074) | owner, any time | An LLM timeout on 5d gives "Dobara poochein" (D-054), not the scope redirect; did not occur in the 16.2 live run. |
 | AWS credit end date (D-009) | — | Check Billing → Credits; fallback Oracle Always-Free. |
 | D-002 user-agent contact email | FYP-II only | Choose before any AMIS fetching. |
-| Track A simple Urdu (D-092): deploy | after the D-092 PR merges | Wording only (facts unchanged, golden hash `ed94cfd2…`, m4/s5 sim PASS). Not live: the VM stays on `fyp1-demo-2` (golden `d6bb5325…`) until a new tag with it is cut and deployed; P post-reviews the PR on Sun 6 Dec. |
+| Track A simple Urdu (D-092): deploy | after the D-092 PR merges | Wording only (facts unchanged, golden hash `ed94cfd2…`, m4/s5 sim PASS). Not live: the VM stays on `fyp1-demo-2` (golden `d6bb5325…`) until a new tag with it is cut and deployed; P post-reviews the PR on Sun 6 Dec. On a tag with D-092, the 20.1 rehearsal script (`handoffs/2026-12-03_20.1_rehearsals.md`) still expects the old wording (e.g. s4 alert "Rate aap ki had Rs 5,500 ..."): compare with `demo/golden/*.json`, not the script. Open for T: X01 still says "paigham"; the X02 alert example uses 2500, below the demo tomato rate (an opt-in at 2500 starts disarmed, D-068). |
 | K10 crop disclaimer wording (D-092) | before `CROP_QA=1` is used | T's wording has "Pakka", which `validate_cropqa` (PROMISE list) rejects, so every onion answer would be withheld. Old `CROP_DISCLOSURE` stays in code; T picks a pakka-free wording. No effect on 7 Dec (`CROP_QA=0`). |
 
 ## 2b. Task 15.4 gate M4: PASSED 2026-12-02 (D-069)
