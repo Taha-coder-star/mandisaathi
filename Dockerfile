@@ -15,8 +15,10 @@ COPY app ./app
 COPY mandi ./mandi
 COPY data/synthetic/spec.yaml ./data/synthetic/spec.yaml
 COPY data/distance_cache.csv ./data/distance_cache.csv
-# onion Q&A agent (D-088): python -m mandi.kb.load reads these (demo_reset step 8)
-COPY data/crop_kb/sources.yaml data/crop_kb/onion.yaml ./data/crop_kb/
+# onion Q&A agent (D-088): python -m mandi.kb.load reads these (demo_reset step 8); the _pk pair loads with CROP_QA=1 (D-093)
+COPY data/crop_kb/sources.yaml data/crop_kb/onion.yaml data/crop_kb/sources_pk.yaml data/crop_kb/onion_pk.yaml ./data/crop_kb/
+# keyword search + crop routing (D-093): mandi/parse.py reads the glossary at import; search reads the safety lexicon
+COPY data/crop_kb/glossary.yaml data/crop_kb/safety_lexicon.yaml ./data/crop_kb/
 # batch (12.1): the frozen F1 model, ps_v1 and the synthetic daily feed
 COPY models ./models
 COPY params/ps_v1.yaml ./params/ps_v1.yaml

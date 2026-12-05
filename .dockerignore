@@ -11,4 +11,8 @@ data
 !data/distance_cache.csv
 !data/crop_kb/sources.yaml
 !data/crop_kb/onion.yaml
+!data/crop_kb/sources_pk.yaml
+!data/crop_kb/onion_pk.yaml
+!data/crop_kb/glossary.yaml
+!data/crop_kb/safety_lexicon.yaml
 tests
