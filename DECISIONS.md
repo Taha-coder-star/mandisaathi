@@ -1398,3 +1398,5 @@ Scope: Track A per `handoffs/reply_sheet.md` (169 rows: every Roman Urdu / Urdu-
 - freeze golden sha256 ed94cfd2246535f6adae6ea6ed92a26e3116d5dd626c9c0cd45c8072e195f1b7
 - **Deviation (review).** The partner was unavailable Sat 5 Dec, so the PR is reviewed by a reviewer agent and merged by T; P post-reviews on Sun 6 Dec.
 - **Not live yet.** The VM stays on `fyp1-demo-2` (golden `d6bb5325…`) until a new tag with this change is cut and deployed.
+
+**A4 rehearsal #7 PASS (2026-12-05, owner, one phone, VM tag `fyp1-demo-3` cf5255c, CROP_QA=0, demo_reset 2026-12-05).** All scenarios s1 to s5 matched `handoffs/2026-12-05_rehearsal7_script.md` (owner: "everything passed"). s4: `demo_trigger_alert` QC OK, alerts=1 queued, `alert_event` 2026-12-07 sent text; after STOP: users 0, subs 0, alerts 0, stop_tally 1. R3b VM check: `verify_part_a.sh` passed every check except its hard-coded tag/commit (still fyp1-demo-2/7a0b265, updated by the owner). Track A is live for the 7 Dec demo; X1 rollback not needed.
