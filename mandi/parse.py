@@ -87,8 +87,8 @@ _TOPIC_R1 = _kw("ilaaj", "ilaj", "elaj", "treatment", "control", "علاج",
                 "qisam", "qism", "variety", "varieties", "قسم")  # seed choice has a passage now (onion_pk.yaml)
 # (_NOT_COVERED words, photo diagnosis, also route here: the crop agent answers them "maloomat nahi")
 # The onion's own name (glossary crop_aliases, any script) with no market word is the crop agent's too, so an off-topic
-# onion question ("pyaz khane ke faide") gets its "maloomat nahi", not the market scope reply (D-093). Not with a TODAY
-# horizon: "Sahiwal mein pyaz aaj?" stays a rate question (D-082).
+# onion question ("pyaz khane ke faide") gets its "maloomat nahi", not the market scope reply (D-093). Not with a time
+# phrase: "Sahiwal mein pyaz aaj?" (D-082), "agle hafte piyaz ka kya hoga", "December mein piyaz" stay market questions.
 _ONION_NAMES = _kw(*yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "crop_kb" / "glossary.yaml")
                                    .read_text(encoding="utf-8"))["crop_aliases"]["ONION"])
 # crop mode's market words match only at a word start ("karate" is no rate). "chal raha/rahi/rahe" asks a rate (D-082)
@@ -252,7 +252,7 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
     R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
     if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED) or (
-            _has(n, nt, _ONION_NAMES) and not (horizon and horizon["kind"] == "TODAY"))) and not (
+            _has(n, nt, _ONION_NAMES) and not horizon)) and not (
             (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
             or any(re.search(rf"(?<!\w){re.escape(k)}", n) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
             or any(t in _ANDAZA for t in nt) or any(t in _MANDI_WORDS for t in nt)):

@@ -133,7 +133,8 @@ def test_r1_curated_crop_mode_keeps_market_and_chat(text, want):
 @pytest.mark.parametrize("text, want", [  # the onion named, no market word: the crop agent (it abstains on these)
     ("pyaz khane ke faide", "ANSWER"), ("pyaz ka halwa", "ANSWER"), ("پیاز کھانے کے فائدے", "ANSWER"),
     ("is onion good for diabetes", "ANSWER"), ("aur piyaz?", "ANSWER"),
-    ("Sahiwal mein pyaz aaj?", "PRICE_NOW"), ("Lahore mein pyaz ka rate", "PRICE_NOW"),  # TODAY or a price word: market
+    ("Sahiwal mein pyaz aaj?", "PRICE_NOW"), ("Lahore mein pyaz ka rate", "PRICE_NOW"),  # a time phrase or a price word
+    ("agle hafte piyaz ka kya hoga", "FORECAST"), ("December mein piyaz ka kya hoga", "OUTLOOK"),  # stay market
     ("pyaz 3000 se upar jaye to batana", "ALERT"), ("kab bechoon piyaz", "WHERE_TO_SELL"),
     ("gandum aur pyaz", "OTHER_CROP"), ("aur tamatar?", "OTHER"), ("salam", "OTHER"),  # no onion name: as before
 ])
