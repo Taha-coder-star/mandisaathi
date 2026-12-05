@@ -6,8 +6,9 @@ hit), then read longest-phrase-first against data/crop_kb/glossary.yaml: a gloss
 script or English) becomes one group holding every term of its concept(s); a word the glossary does not know is its own
 group (plus its SYNONYMS spelling), a function word is dropped. So Urdu-script and English questions reach the Roman
 Urdu passages, and every match comes from the farmer's own non-crop words.
-keyword_tier_a(): ts_rank of all the groups OR'd ranks every passage; the best qualifying one is returned, else None
-("maloomat nahi"). Rules (tuned on the dev set only, R1.6):
+keyword_tier_a(): ts_rank of all the groups OR'd ranks every passage (by matched groups, then ts_rank); the best safe,
+on-topic passage is returned if it passes the strength rules, else None ("maloomat nahi": a weak best hit abstains,
+it does not fall through to a weaker passage). Rules (tuned on the dev set only, R1.6):
 - safety: a passage `is_safety` is never returned;
 - topic: when the farmer's words name glossary topics, the passage's topic must be one of them (so "khaad kis waqt"
   (khaad_timing, no passage) abstains instead of taking the nutrition passage);
@@ -27,6 +28,7 @@ from mandi.gazetteer import norm, read
 from mandi.kb.safety import is_safety
 
 GLOSSARY = Path(__file__).resolve().parents[2] / "data" / "crop_kb" / "glossary.yaml"
+MAX_GROUPS = 20  # a long message stays one bounded query (each group is one tsquery per passage)
 R_MIN = 0.05  # a floor under every dev answer (lowest right one 0.069); on dev the group rules below decide, not R_MIN
 DF_MAX = 2  # a single-group hit must be specific (matches <= 2 passages: "gandal") ...
 COVER_MIN = 0.5  # ... or explain >= half the farmer's words: "aabpashi kaise karein" yes, "aankhon mein pani ... aata" no
@@ -53,6 +55,9 @@ SYNONYMS = {v: k for k, vs in {
     "muntaqli": "muntaqil muntaqal muntakli",
     "sukhana": "sukhaana sukhane",
 }.items() for v in vs.split()}
+_SPELLINGS: dict[str, tuple[str, ...]] = {}
+for _v, _k in SYNONYMS.items():
+    _SPELLINGS[_k] = (*_SPELLINGS.get(_k, ()), _v)
 
 STOP = frozenset(norm(w) for w in """mein main ma ka ki ke kya kia hai hain hy he se ko aur or kahan kab kaise kese kaisay kyun
     kyon kiun batao bata bataen bataein btao btain dikhao chahiye chahye karo kro karna kar karen karein karun krun karoon
@@ -88,21 +93,16 @@ def _glossary() -> tuple[dict[tuple[str, ...], frozenset[str]], dict[str, str], 
     return {k: frozenset(v) for k, v in terms.items()}, query, topic
 
 
-@functools.cache
-def topic_terms() -> tuple[str, ...]:
-    """Every glossary term of a concept with a topic, normalised: crop-mode routing reads these as farming words (R1-CURATED)."""
-    terms, _, topic = _glossary()
-    return tuple(" ".join(t) for t, cs in terms.items() if any(topic[c] for c in cs))
-
-
 def expand(text: str) -> tuple[list[tuple[str, frozenset[str], int]], int]:
-    """(groups, the farmer's content-word count). A group is (websearch query, concept ids, content words it covers); no
-    concept = a word the glossary does not know. Longest glossary term first; a one-word term of 5+ letters also matches as a prefix
-    ("bimariyon")."""
+    """(groups, the farmer's distinct content-word count). A group is (websearch query, concept ids, distinct content words
+    it covers); no concept = a word the glossary does not know. Longest glossary term first; a one-word term of 5+ letters
+    also matches as a prefix ("bimariyon"). One concept (or one unknown word, any spelling) is one group however often it
+    is said, so "patte patte" or "pani paani" never counts as two matches. At most MAX_GROUPS groups."""
     terms, query, _ = _glossary()
     toks = [t for t in norm(text).split() if t not in _crop_words()]
     longest = max(map(len, terms))
-    groups, words, i = [], 0, 0
+    merged: dict[frozenset[str] | str, tuple[set[str], frozenset[str]]] = {}
+    i = 0
     while i < len(toks):
         k = next((k for k in range(min(longest, len(toks) - i), 0, -1) if tuple(toks[i:i + k]) in terms), 0)
         if k:
@@ -113,11 +113,15 @@ def expand(text: str) -> tuple[list[tuple[str, frozenset[str], int]], int]:
         else:
             k, cs = 1, frozenset().union(*(v for t, v in terms.items() if len(t) == 1 and len(t[0]) >= 5
                                            and toks[i].startswith(t[0])))
-        own = [w for t in toks[i:i + k] if t not in STOP for w in (t, SYNONYMS.get(t, t))]  # the farmer's words stay
-        words += len(own) // 2
-        groups.append((" or ".join(dict.fromkeys([*(query[c] for c in sorted(cs)), *own])), cs, len(own) // 2))
+        own = {SYNONYMS.get(t, t) for t in toks[i:i + k] if t not in STOP}  # the farmer's words stay, one spelling each
+        key = cs or next(iter(own))
+        if key in merged or len(merged) < MAX_GROUPS:
+            merged.setdefault(key, (set(), cs))[0].update(own)
         i += k
-    return groups, words
+    groups = [(" or ".join(dict.fromkeys([*(query[c] for c in sorted(cs)), *sorted(w for o in own
+                                                                                     for w in (o, *_SPELLINGS.get(o, ())))])),
+               cs, len(own)) for own, cs in merged.values()]
+    return groups, len(set().union(*(own for own, _ in merged.values()))) if merged else 0
 
 
 def rank(conn: psycopg.Connection, text: str, crop: str = "ONION") -> list[tuple[str, float, int]]:

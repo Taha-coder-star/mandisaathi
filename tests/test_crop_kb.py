@@ -162,6 +162,24 @@ def test_off_topic_abstains(kb, text):  # no shared word, the crop name alone, o
     assert keyword_tier_a(kb, text) is None
 
 
+@pytest.mark.parametrize("text", ["patte patte", "پیاز کاٹتے وقت آنکھوں میں پانی پانی کیوں آتا ہے"])
+def test_repeating_a_word_is_one_match(kb, text):  # one concept said twice is one group, not two
+    assert keyword_tier_a(kb, text) is None
+
+
+def test_repeated_spellings_are_one_group():
+    assert len(expand("pani paani")[0]) == len(expand("keeray keera")[0]) == 1
+
+
+@pytest.mark.parametrize("text, want", [
+    ("khaad kis waqt dalni chahiye piyaz mein", None),  # topic rule: khaad_timing has no passage, so no nutrition passage
+    ("piyaz mein gandal nikal aya", "ON-BOLTING"),  # one group, 1 of 3 words, but specific (<= DF_MAX passages)
+    ("How often should I water onions?", "ON-IRRIGATION"),  # one common group covering 1 of 2 words (= COVER_MIN)
+])
+def test_guard_boundaries(kb, text, want):
+    assert (keyword_tier_a(kb, text) or [None])[0] == want
+
+
 def test_a_safety_tagged_passage_is_never_returned(kb):
     assert not [p["id"] for p in PASSAGES if is_safety(p["text"])]  # the guard drops nothing today
     q = DEV_QUESTIONS["ON-CURING"]

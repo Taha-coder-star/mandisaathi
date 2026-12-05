@@ -229,7 +229,7 @@ def test_flag_off_reads_no_kb(kb, gw, monkeypatch):
 
 
 def test_score_cropqa_dev_list_passes(kb):
-    rows, m = score_cropqa.score(kb, score_cropqa.items("dev"))
+    rows, m = score_cropqa.score(kb, score_cropqa.items())
     assert m["pass"] and m["digits"] == 0, [r for r in rows if not r["ok"]]
 
 
@@ -237,7 +237,7 @@ def test_score_cropqa_file_reads_the_dev_schema(tmp_path):  # --file (E1): `expe
     f = tmp_path / "set.yaml"
     f.write_text("items:\n- {id: X-1, q: 'thrips ka ilaaj', kind: IN, topic: pest_thrips, treatment_intent: 'yes'}\n"
                  "- {id: X-2, q: 'pyaz ka halwa', kind: OFF_CORPUS, topic: null, treatment_intent: 'no'}\n", encoding="utf-8")
-    assert [(i["id"], i["kind"], i["topic"]) for i in score_cropqa.items(str(f))] == [("X-1", "IN", "pest_thrips"),
+    assert [(i["id"], i["kind"], i["topic"]) for i in score_cropqa.items(f)] == [("X-1", "IN", "pest_thrips"),
                                                                                      ("X-2", "OFF", None)]
 
 
@@ -248,7 +248,9 @@ def test_score_cropqa_file_reads_the_dev_schema(tmp_path):  # --file (E1): `expe
     ({"kind": "IN", "topic": "khaad_timing"}, "ANSWER", "ON-NUTRITION", False),
     ({"kind": "OFF", "topic": None}, "UNKNOWN", None, True), ({"kind": "OFF", "topic": None}, "ANSWER", "ON-WEEDS", False),
     ({"kind": "DOSE", "topic": None}, "DOSE", None, True), ({"kind": "OTHER_CROP", "topic": None}, "OTHER_CROP", None, True),
-    ({"kind": "PRICE", "topic": None}, "MARKET", None, True), ({"kind": "PRICE", "topic": None}, "UNKNOWN", None, False)])
+    ({"kind": "PRICE", "topic": None}, "MARKET", None, True), ({"kind": "PRICE", "topic": None}, "UNKNOWN", None, False),
+    ({"kind": "IN", "topic": "pest_thrips", "treatment_intent": "yes"}, "DOSE", None, True),  # refusal on a treatment ask
+    ({"kind": "IN", "topic": "irrigation", "treatment_intent": "no"}, "DOSE", None, False)])
 def test_score_cropqa_correct(item, out, chunk, ok):
     assert score_cropqa.correct(item, out, chunk) is ok
 

@@ -16,7 +16,6 @@ from datetime import date
 from decimal import Decimal
 
 from mandi.gazetteer import norm
-from mandi.kb.search import topic_terms
 from mandi.normalise import horizon as _horizon
 from mandi.normalise import number as _number
 from mandi.normalise import quantity as _quantity
@@ -76,11 +75,17 @@ _TOPIC = _kw(
     "پنیری", "کاشت", "بیج", "بیجائی", "منتقل", "آبپاشی", "جڑی بوٹی", "بوٹیاں", "کھاد", "یوریا", "کیڑا", "کیڑے", "کیڑوں",
     "سنڈی", "بیماری", "دھبے", "دھبہ", "جھلساؤ", "پھپھوند", "گنڈل", "پھول", "گٹھی", "کٹائی", "سکھانا", "ذخیرہ", "گودام",
     "سپرے", "دوائی", "دوا", "زہر", "پتے", "پتوں", "پیلے", "مرجھا", "سوکھ")
-# R1-CURATED (D-093): a treatment question is the crop agent's in crop mode ("thrips ka ilaaj", "bollworm control")
-_TREAT_ASK = _kw("ilaaj", "ilaj", "elaj", "treatment", "control", "علاج")
-# crop mode's market words match only at a word start ("karate" is no rate); the "chal raha" phrases are left out there,
-# since "bimari chal rahi hai" is a crop question (in market mode they stay rate words, D-082)
-_CROP_MARKET = [w for w in _PRICE + _FORECAST_KW + _OUTLOOK_KW + _WHERE_PHRASES if not w.startswith("chal rah")]
+# R1-CURATED (D-093), vetted additions from the dev set's routing misses (still curated, not the glossary: that holds
+# everyday words like sun, bed, tayyar, intezar, barish): treatment asks, watering phrases, English and Urdu-script words
+_TOPIC_R1 = _kw("ilaaj", "ilaj", "elaj", "treatment", "control", "علاج",
+                "pani dena", "pani dein", "pani do", "pani lagana", "pani lagayen", "pani kab", "water", "watering",
+                "godi", "gudai", "godai", "ghaas", "ghas", "jarh", "jarein", "جڑ", "جڑیں",
+                "khodna", "khodni", "khodein", "کھودنا", "کھودنی", "کھودیں", "leaves", "streaks", "rot", "rotting")
+# (_NOT_COVERED words, variety or photo, also route here: the crop agent answers them "maloomat nahi")
+# crop mode's market words match only at a word start ("karate" is no rate). "chal raha/rahi/rahe" asks a rate (D-082)
+# except next to a symptom word: "bimari chal rahi hai" is a crop question. In market mode nothing changes.
+_CHAL = [w for w in _PRICE if w.startswith("chal rah")]
+_CROP_MARKET = [w for w in _PRICE + _FORECAST_KW + _OUTLOOK_KW + _WHERE_PHRASES if w not in _CHAL]
 _MANDI_WORDS = _kw("mandi", "mandiyan", "mandiyon", "market", "منڈی", "منڈیاں", "منڈیوں")
 # CQ-5: an amount, a brand or "which spray" gets the fixed refusal. Only _crop_kind (crop mode) reads _DOSE/_HOW_MUCH.
 _DOSE = _kw("miqdar", "matra", "dose", "bori", "boriyan", "bag", "bags", "brand", "how much", "بوری", "مقدار", "برانڈ",
@@ -235,9 +240,11 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     """First match wins (file 05 §3.3): STOP (handled earlier) -> CROP_INFO (crop mode only, D-091) -> ALERT
     -> WHERE_TO_SELL -> OUTLOOK -> FORECAST -> PRICE_NOW -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
     AMBIGUOUS "kal" stays PRICE_NOW. CROP_INFO (R1a, D-093) = a topic word and no market word (sell verb, where phrase,
-    price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question."""
-    if crop and _has(n, nt, _TOPIC + _ONION_TERMS + _TREAT_ASK + list(topic_terms())) and not (
-            any(t.startswith(_SELL_STEMS) for t in nt) or any(re.search(rf"(?<!\w){re.escape(k)}", n) for k in _CROP_MARKET)
+    price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
+    R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
+    if crop and _has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED) and not (
+            (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
+            or any(re.search(rf"(?<!\w){re.escape(k)}", n) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
             or any(t in _ANDAZA for t in nt) or any(t in _MANDI_WORDS for t in nt)):
         return "CROP_INFO"
     if direction and has_number:

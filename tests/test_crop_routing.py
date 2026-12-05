@@ -118,6 +118,20 @@ def test_r1_curated_crop_mode_routes(text, want):
     assert kind(text) == want
 
 
-@pytest.mark.parametrize("text", ["bimari chal rahi hai", "piyaz kya chal raha hai", "paneeri karate", "pani dena hai"])
-def test_r1_curated_market_mode_unchanged(text):  # market mode still reads "chal rahi" as a rate phrase, by substring
-    assert parse(text, NOW) == parse(text, NOW, crop=False) and parse(text, NOW)["intent"] != "CROP_INFO"
+@pytest.mark.parametrize("text, want", [  # crop mode, as on origin/main: everyday words, alerts, horizons, rate phrases
+    ("piyaz tayyar hai 3000 se upar jaye to batana", "ALERT"), ("paneeri 3000 se upar jaye to batana", "ALERT"),
+    ("piyaz store kar loon ya agle hafte ka intezar karun", "FORECAST"), ("okara tak truck ka kira kitna", "OTHER"),
+    ("sun bhai", "OTHER"), ("bed", "OTHER"), ("os", "OTHER"), ("haan pani", "OTHER"),
+    ("agle hafte barish ke baad piyaz ka kya hoga", "FORECAST"), ("December mein thand zyada hai piyaz ka kya hoga", "OUTLOOK"),
+    ("ganthi ka kya chal raha hai", "PRICE_NOW"), ("paneeri kaisi chal rahi hai", "PRICE_NOW"),
+    ("paneeri chal rahi hai kya", "PRICE_NOW"), ("piyaz kya chal raha hai", "PRICE_NOW"),
+])
+def test_r1_curated_crop_mode_keeps_market_and_chat(text, want):
+    assert kind(text) == want
+
+
+@pytest.mark.parametrize("text, intent", [  # market mode: the intents origin/main gives
+    ("bimari chal rahi hai", "PRICE_NOW"), ("piyaz kya chal raha hai", "PRICE_NOW"), ("paneeri karate", "PRICE_NOW"),
+    ("pani dena hai", "OTHER"), ("thrips ka ilaaj kya hai", "OTHER"), ("paneeri 3000 se upar jaye to batana", "ALERT")])
+def test_r1_curated_market_mode_unchanged(text, intent):
+    assert parse(text, NOW)["intent"] == intent

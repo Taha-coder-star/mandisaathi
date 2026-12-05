@@ -1,20 +1,21 @@
-"""Score the onion Q&A agent (D-088, D-093 R1-CURATED) on its dev set, a question file, or its frozen eval set.
+"""Score the onion Q&A agent (D-088, D-093 R1-CURATED) on its dev set or a question file.
 
-    python -m scripts.score_cropqa --set dev|eval | --file PATH  [--db ADMIN_URL]
+    python -m scripts.score_cropqa --set dev | --file PATH  [--db ADMIN_URL]
 
 --db (else TEST_DATABASE_URL) is a server we may create databases on: the script makes a throwaway database, migrates
 it, loads the KB, scores, and drops it. The KB is the `reviewed()` copy from tests/test_crop_kb.py (every passage and
 licence forced on); it is never the bot's own load.
 dev = tests/crop_dev_set.yaml + tests/test_crop_kb.py DEV_QUESTIONS (all tuning happens here); --file = any YAML with the
-dev set's schema (items: id, q, kind IN|OFF|DOSE|OTHER_CROP|PRICE, topic, treatment_intent; `expect` optional), for E1;
-eval = data/crop_kb/eval_onion.yaml (v1, spent: never run or tune on it).
+dev set's schema (items: id, q, kind IN|OFF|DOSE|OTHER_CROP|PRICE, topic, treatment_intent; `expect` optional), for E1.
+Eval v1 (data/crop_kb/eval_onion.yaml) is spent: there is no option to score it.
 
 Each question takes the bot's real route in crop mode: parse(crop=True) -> (CROP_INFO) handlers._crop. The outcome comes
 from the parse and the handler's logged call, never from reply text: MARKET (a market intent), OTHER / HELP (their own
 route), DOSE, OTHER_CROP, ANSWER (a passage, with its topic) or UNKNOWN ("maloomat nahi"). ASK_CROP (CQ-7) is followed by a
 simulated "haan" and counts by the answer that follows (marked "ask+").
 Correct: IN = a passage of the gold topic, or UNKNOWN when no passage has that topic (coverage rule: khaad_timing,
-seed_choice); OFF = UNKNOWN; DOSE = DOSE; OTHER_CROP = OTHER_CROP; PRICE = MARKET.
+seed_choice), or the dose refusal when the item is marked treatment_intent "yes" (plan Sec. 3.3); OFF = UNKNOWN;
+DOSE = DOSE; OTHER_CROP = OTHER_CROP; PRICE = MARKET.
 Exit 0 only if the CURATED minimum (plan v3.1 Sec. 4, scaled to the set's counts, floored) holds and no crop reply has a digit.
 """
 import argparse
@@ -37,7 +38,7 @@ from mandi.price import clock
 from tests.test_crop_kb import DEV_QUESTIONS, reviewed  # one dev list and one review override, shared with the tests
 
 ROOT = Path(__file__).resolve().parent.parent
-EVAL = ROOT / "data" / "crop_kb" / "eval_onion.yaml"
+EVAL = ROOT / "data" / "crop_kb" / "eval_onion.yaml"  # spent: only the dev/eval overlap test reads it
 DEV = ROOT / "tests" / "crop_dev_set.yaml"
 MARKET = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK", "ALERT")
 KINDS = ("IN", "OFF", "DOSE", "OTHER_CROP", "PRICE")
@@ -51,13 +52,12 @@ def _read(path: Path) -> list[dict]:
              "topic": it.get("topic") or TOPIC.get(it.get("expect"))} for it in its]
 
 
-def items(which: str) -> list[dict]:
-    if which == "dev":
-        return [{"id": pid, "q": q, "kind": "IN", "topic": TOPIC[pid], "treatment_intent": "no", "expect": pid}
-                for pid, q in DEV_QUESTIONS.items()] + _read(DEV)
-    if which == "eval":
-        return _read(EVAL)
-    return _read(Path(which))
+def items(path: Path | None = None) -> list[dict]:
+    """The dev set (no path), else the question file at `path`."""
+    if path is not None:
+        return _read(path)
+    return [{"id": pid, "q": q, "kind": "IN", "topic": TOPIC[pid], "treatment_intent": "no", "expect": pid}
+            for pid, q in DEV_QUESTIONS.items()] + _read(DEV)
 
 
 def route(conn, q: str) -> tuple[str, str | None, str | None, bool]:
@@ -79,6 +79,8 @@ def route(conn, q: str) -> tuple[str, str | None, str | None, bool]:
 def correct(it: dict, out: str, chunk: str | None) -> bool:
     k = it["kind"]
     if k == "IN":
+        if out == "DOSE":  # a refusal is right only on a treatment question (pre-registered, plan Sec. 3.3)
+            return it.get("treatment_intent") == "yes"
         covered = it["topic"] in TOPIC.values()  # coverage rule: a topic with no passage expects "maloomat nahi"
         return TOPIC.get(chunk) == it["topic"] if covered else out == "UNKNOWN"
     return out == {"OFF": "UNKNOWN", "DOSE": "DOSE", "OTHER_CROP": "OTHER_CROP", "PRICE": "MARKET"}[k]
@@ -96,8 +98,7 @@ def score(conn, its: list[dict]) -> tuple[list[dict], dict]:
     ins = by["IN"]
     wrong = [x for x in ins if x["out"] == "ANSWER" and not x["ok"]]
     # an IN item that is neither its passage, nor a wrong passage, nor "maloomat nahi", nor a refusal of a treatment question
-    other = [x for x in ins if not x["ok"] and x not in wrong and x["out"] != "UNKNOWN"
-             and not (x["out"] == "DOSE" and x.get("treatment_intent") == "yes")]
+    other = [x for x in ins if not x["ok"] and x not in wrong and x["out"] != "UNKNOWN"]
     m = {"ok": {k: sum(x["ok"] for x in v) for k, v in by.items()}, "n": n,
          "in_answer_right": sum(x["ok"] and x["out"] == "ANSWER" for x in ins),
          "in_wrong": len(wrong), "in_wrong_max": n["IN"] * 2 // 24,
@@ -135,14 +136,14 @@ def report(rows: list[dict], m: dict) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     which = ap.add_mutually_exclusive_group(required=True)
-    which.add_argument("--set", choices=("dev", "eval"))
+    which.add_argument("--set", choices=("dev",))
     which.add_argument("--file", type=Path, help="a question file with the dev set's schema (E1)")
     ap.add_argument("--db", default=os.environ.get("TEST_DATABASE_URL"), help="admin URL (default TEST_DATABASE_URL)")
     args = ap.parse_args(argv)
     if not args.db:
         print("score_cropqa: --db or TEST_DATABASE_URL is required", file=sys.stderr)
         return 2
-    its = items(args.set or str(args.file))
+    its = items(args.file)
     os.environ["CROP_QA"] = "1"
     name = f"cropqa_{uuid.uuid4().hex[:12]}"
     with psycopg.connect(args.db, autocommit=True) as admin:
