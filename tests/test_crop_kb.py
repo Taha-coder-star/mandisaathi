@@ -12,7 +12,8 @@ import pytest
 from app.migrate import migrate
 from app.render import validate
 from mandi.kb import load as kb_load
-from mandi.kb.search import search, terms
+from mandi.kb.safety import is_safety
+from mandi.kb.search import expand, keyword_tier_a
 
 SOURCES = kb_load.read("sources.yaml")
 CORPUS = kb_load.read("onion.yaml")
@@ -103,11 +104,24 @@ def test_empty_corpus_rejected():  # demo_reset relies on this exit: an empty KB
         kb_load.rows(s, c)
 
 
-def test_terms_drop_function_and_crop_words():
-    assert terms("Piyaz ki paneeri kab lagayen?") == ["paneeri", "lagayen"]
-    assert terms("پیاز میں کیڑا") == ["کیڑا"]
-    assert terms("keeray") == ["keeray", "keera"]
-    assert terms("pyaz ka kya") == []
+def concepts(text):
+    return [cs for _q, cs, _n in expand(text)[0]]
+
+
+def test_expand_drops_function_and_crop_words():
+    assert concepts("pyaz ka kya") == concepts("onion") == concepts("پیاز") == []  # a crop name is never a hit
+    assert concepts("Piyaz ki paneeri") == [{"nursery"}]
+    assert expand("tractor marammat")[0] == [("tractor", frozenset(), 1), ("marammat", frozenset(), 1)]  # unknown: its own word
+
+
+@pytest.mark.parametrize("variant", ["zakhira", "zakheera", "ذخیرہ", "storage", "zakhirah"])
+def test_expand_spellings_scripts_and_english_reach_one_concept(variant):
+    assert concepts(variant) == [{"storage"}]
+
+
+def test_expand_longest_glossary_phrase_first():  # "khaad kis waqt" is fertiliser timing, not fertiliser + a word
+    assert concepts("khaad kis waqt dalni chahiye") == [{"fertilizer_timing"}, frozenset()]
+    assert concepts("bimariyon") == [{"fungal_disease"}]  # a long term also as a prefix
 
 
 # --- DB: load + search ----------------------------------------------------------------------------------------------
@@ -134,10 +148,23 @@ def test_load_idempotent_and_replaces(kb):
 
 @pytest.mark.parametrize("pid", list(DEV_QUESTIONS))
 def test_own_question_top1(kb, pid):
-    hits = search(kb, DEV_QUESTIONS[pid])
-    assert hits and hits[0][0] == pid, hits
+    hit = keyword_tier_a(kb, DEV_QUESTIONS[pid])
+    assert hit and hit[0] == pid, hit
 
 
-def test_no_shared_word_no_hit(kb):
-    assert search(kb, "tractor kiraye") == []
-    assert search(kb, "piyaz") == []  # the crop name alone matches nothing
+def test_urdu_script_reaches_the_roman_urdu_passage(kb):
+    assert keyword_tier_a(kb, "پیاز کا ذخیرہ")[0] == keyword_tier_a(kb, "piyaz ka zakhira")[0] == "ON-STORAGE"
+
+
+@pytest.mark.parametrize("text", ["tractor kiraye", "piyaz", "pyaz ka halwa kaise banta hai", "onion soup recipe",
+                                  "پیاز کاٹتے وقت آنکھوں میں پانی کیوں آتا ہے"])
+def test_off_topic_abstains(kb, text):  # no shared word, the crop name alone, or one generic word of many
+    assert keyword_tier_a(kb, text) is None
+
+
+def test_a_safety_tagged_passage_is_never_returned(kb):
+    assert not [p["id"] for p in PASSAGES if is_safety(p["text"])]  # the guard drops nothing today
+    q = DEV_QUESTIONS["ON-CURING"]
+    assert keyword_tier_a(kb, q)[0] == "ON-CURING"
+    kb.execute("UPDATE crop_kb_chunk SET text = text || ' Mancozeb do gram per litre.' WHERE id = 'ON-CURING'")
+    assert (keyword_tier_a(kb, q) or [None])[0] != "ON-CURING"

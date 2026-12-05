@@ -10,7 +10,7 @@ concepts:
   - {id: nursery, topic: nursery, en: [nursery, seedbed, seedling bed], ru: [paneeri, paneri, panery, paniri, nursery, pneeri, paneree], ur: ["پنیری", "نرسری"]}
   - {id: seedling, topic: nursery, en: [seedling, seedlings, young plant], ru: [paudh, paudha, paudy, paude, nanha paudha], ur: ["پودا", "پودے", "نرسری کا پودا"]}
   - {id: sowing, topic: nursery, en: [sowing, sow, planting seed, seeding], ru: [bijai, kasht, kashat, beejna, boana, bona, lagai], ur: ["بیجائی", "کاشت", "بونا"]}
-  - {id: sowing_time, topic: nursery, en: [sowing time, when to sow, best time to sow], ru: [kab bonain, kab lagayen, kab boyen, bijai ka waqt, kasht ka waqt, sahi waqt], ur: ["کب بوئیں", "بیجائی کا وقت", "کاشت کا وقت"]}
+  - {id: sowing_time, topic: nursery, en: [sowing time, when to sow, best time to sow], ru: [kab bonain, kab boyen, bijai ka waqt, kasht ka waqt, sahi waqt], ur: ["کب بوئیں", "بیجائی کا وقت", "کاشت کا وقت"]}
   - {id: seedbed, topic: nursery, en: [raised bed, bed, nursery bed], ru: [kyari, kiyari, kiari, bed, uncha bed, tikkar], ur: ["کیاری", "بیڈ"]}
   - {id: damping_off, topic: nursery, en: [damping off, seedling collapse, seedlings falling], ru: [paudy gir rahe, paude gir jate, paneeri gal rahi, paneeri murjha rahi, paneeri sookh rahi, gir jana], ur: ["پودے گر رہے", "پنیری گل رہی", "پنیری مرجھا گئی"]}
   - {id: nursery_age, topic: nursery, en: [seedling age, nursery duration, how many days nursery], ru: [paneeri kitne din, paneeri ki umar, paneeri kitne hafte, paneeri tayyar], ur: ["پنیری کتنے دن", "پنیری کی عمر", "پنیری تیار"]}
@@ -63,7 +63,7 @@ concepts:
   # ---- pest_thrips ----
   - {id: thrips, topic: pest_thrips, en: [thrips, thrip, tiny insect], ru: [thrips, thrip, tharips, thirps, tirips, chhota keera, chota keera], ur: ["تھرپس", "چھوٹا کیڑا"]}
   - {id: insect, topic: null, en: [insect, pest, bug], ru: [keera, keeray, keeda, keede, kida, kide, keere, keray, kiray, makoray], ur: ["کیڑا", "کیڑے", "کیڑے مکوڑے"]}
-  - {id: silver_streak, topic: pest_thrips, en: [silvery streaks, silver patches, whitish blotches], ru: [chandi jaisay nishan, chandi jaise nishan, safed lakeerein, chandi lakeerein, chandi jaisi lakeer, safed nishan], ur: ["چاندی جیسے نشان", "سفید لکیریں", "چاندی لکیریں"]}
+  - {id: silver_streak, topic: pest_thrips, en: [silvery streaks, silver streaks, silver streak, silver patches, whitish blotches], ru: [chandi jaisay nishan, chandi jaise nishan, safed lakeerein, chandi lakeerein, chandi jaisi lakeer, safed nishan], ur: ["چاندی جیسے نشان", "سفید لکیریں", "چاندی لکیریں"]}
   - {id: leaf_tip_brown, topic: pest_thrips, en: [brown tips, tip burn, dry leaf tip], ru: [nok bhoori, nok sookh, nok jal, nok jali hui, patte ki nok], ur: ["نوک بھوری", "نوک سوکھ", "نوک جلی ہوئی"]}
   - {id: hot_dry_weather, topic: pest_thrips, en: [hot dry weather, summer attack], ru: [garam mausam, khushk mausam, garmi mein hamla, garmi, garam khushk], ur: ["گرم موسم", "خشک موسم", "گرمی میں حملہ"]}
   - {id: leaf_bases_hidden, topic: pest_thrips, en: [between leaves, inside leaf folds, leaf axil], ru: [patton ke andar, patton ke darmiyan, tang hisson mein, chhupa hua keera], ur: ["پتوں کے اندر", "پتوں کے درمیان", "چھپا ہوا کیڑا"]}
@@ -100,7 +100,7 @@ concepts:
   - {id: spread_fast, topic: null, en: [spreading fast, spreads quickly, whole field affected], ru: [tez phailna, tezi se phail, poora khet, sare khet mein, phail gayi, phailti], ur: ["تیزی سے پھیلنا", "پورا کھیت", "پھیل گئی"]}
   # ---- disease_stemphylium ----
   - {id: stemphylium, topic: disease_stemphylium, en: [stemphylium, stemphylium blight, leaf blight, blight], ru: [stemphylium, jhulsao, jhulsa, jhulsa hua, patton ka jhulsao, blight, leaf blight], ur: ["جھلساؤ", "پتوں کا جھلساؤ", "اسٹیمفیلیم"]}
-  - {id: tip_burn, topic: disease_stemphylium, en: [burnt tip, scorched tip, tips burnt], ru: [nok jali, nok jal gayi, nokon ka jalna, nok jhulsi, patte ki nok jal], ur: ["نوک جلی", "نوکوں کا جلنا", "نوک جھلسی"]}
+  - {id: tip_burn, topic: disease_stemphylium, en: [burnt tip, scorched tip, tips burnt], ru: [nok jali, nok jal gayi, nokon ka jalna, nok jhulsi, patte ki nok jal, sire jal, sire jal gaye], ur: ["نوک جلی", "نوکوں کا جلنا", "نوک جھلسی", "سرے جل", "سرے جل گئے"]}
   - {id: tan_brown_spot, topic: disease_stemphylium, en: [tan spot, brown spot, oval brown lesions], ru: [bhoore dhabbe, bhoora dhabba, bhoore dhabay, khaki dhabbe, khaki rang], ur: ["بھورے دھبے", "بھورا دھبہ", "خاکی رنگ"]}
   - {id: merge_spots, topic: disease_stemphylium, en: [spots merging, coalescing spots, many small spots], ru: [chhote dhabbe mil kar, bahut se dhabbe, dhabbe mil gaye, dhabbon ka milna], ur: ["چھوٹے دھبے مل کر", "بہت سے دھبے", "دھبے مل گئے"]}
   - {id: leaf_blight_field, topic: disease_stemphylium, en: [field looks burnt, scorched field, burnt look], ru: [khet jala hua, khet jhulsa hua, khet jal gaya, jala jala nazar], ur: ["کھیت جلا ہوا", "کھیت جھلسا ہوا", "کھیت جل گیا"]}
@@ -131,7 +131,7 @@ concepts:
   - {id: multiple_centres, topic: doubling, en: [two centres, multiple growing points, two necks], ru: [do gardan, kayi hisse, andar se kayi, do hisse, teen hisse], ur: ["دو گردن", "کئی حصے", "اندر سے کئی"]}
   - {id: stress, topic: doubling, en: [stress, plant stress, shock], ru: [dabao, takleef, ruk jana, barhwar ruk, paude ko jhatka], ur: ["دباؤ", "تکلیف", "بڑھوار رک"]}
   # ---- harvest ----
-  - {id: harvest, topic: harvest, en: [harvest, harvesting, pick, dig], ru: [kataai, katai, katayi, kataee, kaatna, nikalna, ukharna, ukhaarna, khudai, khudaai], ur: ["کٹائی", "کاٹنا", "نکالنا", "اکھاڑنا", "کھدائی"]}
+  - {id: harvest, topic: harvest, en: [harvest, harvesting, pick, dig], ru: [kataai, katai, katayi, kataee, kaatna, nikalna, ukharna, ukhaarna, khudai, khudaai, khodna, khodni, khodein], ur: ["کٹائی", "کاٹنا", "نکالنا", "اکھاڑنا", "کھدائی", "کھودنا", "کھودنی", "کھودیں"]}
   - {id: ready_harvest, topic: harvest, en: [ready to harvest, mature, ripe, maturity], ru: [tayyar, tayar, pak gayi, pak gai, pakna, pakti, pakai, pukhta, kab pakti, kab tayyar], ur: ["تیار", "پک گئی", "پکنا", "پکائی", "کب تیار"]}
   - {id: top_fall, topic: harvest, en: [tops falling over, leaves bend over, neck fall], ru: [patte lait gaye, patte sookh kar gir, gardan gir gayi, patte gir kar], ur: ["پتے لیٹ گئے", "گردن گر گئی"]}
   - {id: harvest_time, topic: harvest, en: [harvest time, when to harvest, harvest date], ru: [kataai ka waqt, kab kaatein, kab nikalein, kab ukharein, katai kab, kataai kab], ur: ["کٹائی کا وقت", "کب کاٹیں", "کب نکالیں"]}
@@ -171,7 +171,7 @@ concepts:
   - {id: seed_age, topic: seed_choice, en: [old seed, seed storage, expired seed], ru: [purana beej, puraana beej, beej ki muddat, expiry], ur: ["پرانا بیج", "بیج کی مدت"]}
   # ---- general farm words ----
   - {id: acre, topic: null, en: [acre, kanal, land area], ru: [acre, ekar, ekkar, ayker, kanal, marla, fi acre, zameen], ur: ["ایکڑ", "کنال", "مرلہ", "فی ایکڑ", "زمین"]}
-  - {id: season_month, topic: null, en: [season, month, winter, summer, autumn], ru: [mausam, mahina, mahine, sardi ki fasal, rabi, kharif, october, november, december, january], ur: ["موسم", "مہینہ", "سردی کی فصل", "ربیع", "خریف"]}
+  - {id: season_month, topic: null, en: [season, month, winter, summer, autumn], ru: [mausam, mahina, mahine, sardi ki fasal, rabi, kharif], ur: ["موسم", "مہینہ", "سردی کی فصل", "ربیع", "خریف"]}
   - {id: yield, topic: null, en: [yield, production, output, harvest quantity], ru: [paidawar, paidawaar, upaj, fasal kam, zyada paidawar, mann fi acre], ur: ["پیداوار", "اپج", "فصل کم", "زیادہ پیداوار"]}
   - {id: soil, topic: null, en: [soil, land, field soil, sandy soil, clay], ru: [mitti, zameen, retli zameen, chikni mitti, rait, bhal], ur: ["مٹی", "زمین", "ریتلی زمین", "چکنی مٹی"]}
   - {id: extension_dept, topic: null, en: [agriculture department, extension office, expert], ru: [mehkama zaraat, mehkamah zaraat, zaraat officer, kisan helpline, maahir, mahir, pest warning], ur: ["محکمہ زراعت", "زراعت آفیسر", "ماہر", "پیسٹ وارننگ"]}

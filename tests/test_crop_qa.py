@@ -15,7 +15,7 @@ from app.migrate import migrate
 from mandi.gazetteer import load_gazetteer
 from mandi.kb import crop_qa
 from mandi.kb import load as kb_load
-from mandi.kb.search import search
+from mandi.kb.search import keyword_tier_a
 from mandi.parse import parse
 from scripts import score_cropqa
 from scripts.score_parser import _items
@@ -142,7 +142,7 @@ def test_in_corpus_question_gets_its_passage_and_is_logged(kb, gw):
     assert body == passage(kb, "ON-HARVEST")
     assert "\nZariya: " in body and body.endswith(f"\n{render.CROP_DISCLOSURE}\n{render.SYNTH}")
     intent, calls, validator = last_out(kb)
-    top = search(kb, q)[0]
+    top = keyword_tier_a(kb, q)
     assert intent == "CROP_INFO" and validator == {"used": "template_only", "attempts": []}
     assert calls == [{"name": "crop_kb", "args": {"kind": "ANSWER", "chunk": "ON-HARVEST", "score": round(top[1], 4)}}]  # CQ-11
     assert q not in str(calls)
@@ -157,7 +157,7 @@ def test_no_llm_call_even_with_a_key(kb, gw, monkeypatch):
 
 def test_cq4_off_corpus_or_under_the_cut_off_says_maloomat_nahi(kb, gw, monkeypatch):
     assert say(kb, gw, "piyaz ki spray drone se") == render.unknown("ru").text  # no word in any passage
-    monkeypatch.setattr(handlers, "MIN_SCORE", 99.0)
+    monkeypatch.setattr(handlers, "keyword_tier_a", lambda *a: None)  # the search abstains
     assert say(kb, gw, DEV_QUESTIONS["ON-CURING"]) == render.unknown("ru").text
     assert last_out(kb)[1] == [{"name": "crop_kb", "args": {"kind": "ANSWER", "chunk": None, "score": None}}]
 
@@ -224,13 +224,33 @@ def test_validate_cropqa_accepts_every_loaded_passage(kb):
 
 def test_flag_off_reads_no_kb(kb, gw, monkeypatch):
     monkeypatch.delenv("CROP_QA")
-    monkeypatch.setattr(handlers, "search", lambda *a, **k: pytest.fail("KB read with the flag off"))
+    monkeypatch.setattr(handlers, "keyword_tier_a", lambda *a, **k: pytest.fail("KB read with the flag off"))
     assert say(kb, gw, "piyaz ki aabpashi kaise karein") == render.out_of_scope("ru").text
 
 
 def test_score_cropqa_dev_list_passes(kb):
     rows, m = score_cropqa.score(kb, score_cropqa.items("dev"))
     assert m["pass"] and m["digits"] == 0, [r for r in rows if not r["ok"]]
+
+
+def test_score_cropqa_file_reads_the_dev_schema(tmp_path):  # --file (E1): `expect` optional, v1 kind names folded
+    f = tmp_path / "set.yaml"
+    f.write_text("items:\n- {id: X-1, q: 'thrips ka ilaaj', kind: IN, topic: pest_thrips, treatment_intent: 'yes'}\n"
+                 "- {id: X-2, q: 'pyaz ka halwa', kind: OFF_CORPUS, topic: null, treatment_intent: 'no'}\n", encoding="utf-8")
+    assert [(i["id"], i["kind"], i["topic"]) for i in score_cropqa.items(str(f))] == [("X-1", "IN", "pest_thrips"),
+                                                                                     ("X-2", "OFF", None)]
+
+
+@pytest.mark.parametrize("item, out, chunk, ok", [
+    ({"kind": "IN", "topic": "pest_thrips"}, "ANSWER", "ON-PEST-THRIPS", True),
+    ({"kind": "IN", "topic": "pest_thrips"}, "ANSWER", "ON-WEEDS", False),
+    ({"kind": "IN", "topic": "khaad_timing"}, "UNKNOWN", None, True),  # coverage rule: no passage has the topic
+    ({"kind": "IN", "topic": "khaad_timing"}, "ANSWER", "ON-NUTRITION", False),
+    ({"kind": "OFF", "topic": None}, "UNKNOWN", None, True), ({"kind": "OFF", "topic": None}, "ANSWER", "ON-WEEDS", False),
+    ({"kind": "DOSE", "topic": None}, "DOSE", None, True), ({"kind": "OTHER_CROP", "topic": None}, "OTHER_CROP", None, True),
+    ({"kind": "PRICE", "topic": None}, "MARKET", None, True), ({"kind": "PRICE", "topic": None}, "UNKNOWN", None, False)])
+def test_score_cropqa_correct(item, out, chunk, ok):
+    assert score_cropqa.correct(item, out, chunk) is ok
 
 
 @pytest.mark.parametrize("text", ["paneeri ki konsi qisam behtar rahegi", "ganthi ki tasveer dekh kar bimari batao"])

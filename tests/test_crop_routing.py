@@ -98,3 +98,26 @@ def test_market_mode_parse_is_unchanged(text, intent):
 def test_burst_last_text_routes():
     p, _won = parse_burst(["piyaz ka rate okara", "agle hafte paneeri muntaqil karun?"], NOW, crop=True)
     assert (p["intent"], p["tool"]["args"]["kind"]) == ("CROP_INFO", "ANSWER")
+
+
+# --- R1-CURATED (D-093) ------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, want", [
+    ("bimari chal rahi hai", "ASK_CROP"),  # "chal rahi" is not a rate word in crop mode (no crop named: CQ-7)
+    ("piyaz mein bimari chal rahi hai", "ANSWER"),
+    ("paneeri karate", "ANSWER"),  # a price word only at a word start
+    ("paneeri ka rate", "PRICE_NOW"), ("paneeri ke rates", "PRICE_NOW"),  # still market
+    ("paneeri kitne ki chal rahi hai", "PRICE_NOW"),  # "kitne ki" keeps it a price question
+    ("kitni baar pani dena hai piyaz ko", "ANSWER"),  # glossary words are farming words: pani, water, godi, جڑ
+    ("How often should I water onions?", "ANSWER"), ("godi kab karni hai", "ANSWER"), ("پیاز کی جڑ گل رہی ہے", "ANSWER"),
+    ("thrips ka ilaaj kya hai", "ANSWER"),  # a plain treatment question gets the passage, not the refusal
+    ("gandum ko pani kab dena hai", "OTHER_CROP"), ("cotton pink bollworm control", "OTHER_CROP"),
+    ("thrips ke liye kaunsi dawai kitni dalun", "DOSE"),
+])
+def test_r1_curated_crop_mode_routes(text, want):
+    assert kind(text) == want
+
+
+@pytest.mark.parametrize("text", ["bimari chal rahi hai", "piyaz kya chal raha hai", "paneeri karate", "pani dena hai"])
+def test_r1_curated_market_mode_unchanged(text):  # market mode still reads "chal rahi" as a rate phrase, by substring
+    assert parse(text, NOW) == parse(text, NOW, crop=False) and parse(text, NOW)["intent"] != "CROP_INFO"
