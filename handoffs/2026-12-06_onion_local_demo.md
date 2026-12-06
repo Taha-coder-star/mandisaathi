@@ -1,7 +1,7 @@
 # Piyaz Salahkar: local prototype demo (laptop, Mon 7 Dec 2026)
 
 ## Purpose and honesty frame
-- The onion agent is NOT deployed. It failed its pre-registered blind tests (v1 8/24, v2 8/24 right passage). The VM stays on tag `fyp1-demo-3` with `CROP_QA=0`.
+- BACKUP ONLY since D-095: the live bot runs the onion agent (`fyp1-demo-5`, `CROP_QA=1`, behind `salahkar`). Use this laptop demo only if the live onion misbehaves. The agent failed its pre-registered blind tests (v1 8/24, v2 8/24 right passage).
 - This demo runs the same crop-mode code path as the scorer, locally, on a throwaway database with the 27 reviewed passages. No network, no Gemini, no WhatsApp.
 - Every question is from the DEV sets (the ones we tuned on), on purpose. They show how the design works, not how well it does. The blind result is on the results slide.
 
@@ -27,10 +27,10 @@ The one command is the last line. `--pause` waits for Enter between questions, s
 4. `piyaz ki kheti mein kitna munafa hota hai` (dev set v2 D2-43). Reply: "Mujhe iska pata nahi. Main sirf mandi ka rate, andaza aur kahan bechna hai, ye bata sakta hoon."
    Talk track: "Sounds like onion farming but we have no passage on it. The honest answer is maloomat nahi, not an invented one."
 5. `October mein paneeri lagayen?` (dev D-01, the honest miss). It returns ON-TRANSPLANT (source AgriHunt (Pakistan) [RAF11], page: not recorded in the file): "Paneeri ko khet mein muntaqil karne ka aam waqt Punjab mein December se January tak hai..." The right passage is ON-NURSERY-SOWING (October to November sowing). The user asked about sowing the nursery; the bot answered about transplanting.
-   Talk track: "Here it fails. The words paneeri and lagayen match the wrong passage. This is why it is not deployed. FYP-II adds hybrid retrieval and expert review."
+   Talk track: "Here it fails. The words paneeri and lagayen match the wrong passage. This is why it failed its blind test. FYP-II adds hybrid retrieval and expert review."
 
 ## On-screen label
-The terminal banner (printed by the script): `PROTOTYPE - NOT DEPLOYED. Failed its blind test (8/24). Dev-set questions shown on purpose.` Say it out loud before question 1. The replies carry "Demo data (synthetic)" and the "Zariya:" source line themselves.
+The terminal banner (printed by the script): `PROTOTYPE. Failed its blind test (8/24). Dev-set questions shown on purpose.` Say it out loud before question 1. The replies carry "Demo data (synthetic)" and the "Zariya:" source line themselves.
 
 ## If the laptop or database fails
 1. Show the screen recording (record it tonight, see below). Narrate the same five questions with the same talk track.

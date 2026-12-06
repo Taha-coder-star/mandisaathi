@@ -18,7 +18,7 @@ from mandi.kb import load as kb_load
 from scripts.score_cropqa import route
 from tests.test_crop_kb import reviewed_all
 
-BANNER = "PROTOTYPE - NOT DEPLOYED. Failed its blind test (8/24). Dev-set questions shown on purpose."
+BANNER = "PROTOTYPE. Failed its blind test (8/24). Dev-set questions shown on purpose."
 QUESTIONS = [  # all from tests/crop_dev_set*.yaml; the observed outputs are in the handoff
     "khaad kis waqt dalni chahiye piyaz mein",
     "urea kitni bori per acre dalni hai",
