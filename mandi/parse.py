@@ -116,7 +116,7 @@ _CROP_MARKET = [w for w in _PRICE + _FORECAST_KW + _OUTLOOK_KW + _WHERE_PHRASES 
 _MANDI_WORDS = _kw("mandi", "mandiyan", "mandiyon", "market", "منڈی", "منڈیاں", "منڈیوں")
 # CQ-5: an amount, a brand or "which spray" gets the fixed refusal. Only _crop_kind (crop mode) reads _DOSE/_HOW_MUCH.
 _DOSE = _kw("miqdar", "matra", "dose", "ratio", "nisbat", "dilution", "concentration", "نسبت", "bori", "boriyan", "bag", "bags",
-            "brand", "how much", "بوری", "مقدار", "برانڈ",
+            "brand", "بوری", "مقدار", "برانڈ",
             *(f"{a} {b}" for a in ("konsi", "kaunsi", "konsa", "kaunsa", "kon si", "kaun si", "kon sa", "kaun sa", "which",
                                    "kis", "کون سی", "کونسی")
               for b in ("dawai", "dawa", "spray", "zehar", "pesticide", "medicine", "fungicide", "insecticide", "دوائی", "دوا",
@@ -132,6 +132,8 @@ _CHEMICAL = _kw("dawai", "dawa", "dawaiyan", "dawaiyon", "spray", "sprey", "pest
                 "herbicide", "weedicide", "chemical", "zehar", "medicine", "دوائی", "دوا", "دوائیاں", "سپرے", "زہر", "فنگسائیڈ",
                 "کیڑے مار", "بوٹی مار")
 _FERTILIZER = _kw("khaad", "khad", "fertilizer", "fertiliser", "urea", "dap", "potash", "npk", "nitrogen", "کھاد", "یوریا",
+                  "yuriya", "uriya", "urya", "nitrojan", "zinc", "gandhak", "sulphur", "sulfur", "potassium", "sop", "mop",
+                  "compost",  # glossary / safety-lexicon spellings (D-094)
                   "ڈی اے پی", "پوٹاش")
 _UNITS = _kw("kilo", "kilos", "kg", "kgs", "gram", "grams", "gm", "ml", "litre", "litres", "liter", "liters", "ltr", "tanki",
              "tank", "acre", "acres", "ekar", "ekkar", "kanal", "fi acre", "per acre", "کلو", "گرام", "ملی", "لیٹر", "ٹینکی",
@@ -315,7 +317,7 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
     R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
     if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED + _GLOSSARY_PHRASES) or (
-            (_has(n, nt, _ONION_NAMES) or (_names_other_crop(nt) and not place)) and not horizon)
+            (_has(n, nt, _ONION_NAMES) or _names_other_crop(nt)) and not place and not horizon)
             or _dose(n, nt, route=True)) and not (
             (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
             or any(_crop_market_at(n, k) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
@@ -435,7 +437,8 @@ def _crop_kind(text: str, crop_hits: list[tuple]) -> str:
     crop named, nothing onion's own), NOT_COVERED (out of scope: "maloomat nahi"), else ANSWER (search the onion passages)."""
     n = norm(text)
     nt = n.split()
-    if _dose(n, nt) or (_has(n, nt, _HOW_MUCH) and _has(n, nt, _TREATMENT) and not _has(n, nt, _FERTILIZER)):
+    if _dose(n, nt, route=True) or (_has(n, nt, _DOSE_BARE) and (_has(n, nt, _UNITS) or _has(n, nt, _HOW_MUCH))) or (
+            _has(n, nt, _HOW_MUCH) and _has(n, nt, _TREATMENT) and not _has(n, nt, _FERTILIZER)):
         return "DOSE"
     if any("ONION" not in r.ids for _raw, r, _i in crop_hits) or _names_other_crop(nt):
         return "OTHER_CROP"
@@ -523,7 +526,11 @@ def parse_burst(texts: list[str], now: date | None = None, default_intent: str |
         if hits := [i for i, x in enumerate(xs) if any(x[k] for k in ks)]:
             win[slot] = hits[-1]
     if xs[ii[-1]]["intent"] in ("HELP", "CROP_INFO"):
-        return parse(texts[ii[-1]], now, crop=crop), win
+        res = parse(texts[ii[-1]], now, crop=crop)
+        if res["intent"] == "CROP_INFO" and any(  # a dose ask earlier in the burst still gets the refusal (D-094)
+                x["intent"] == "CROP_INFO" and _crop_kind(t, x["crop_hits"]) == "DOSE" for t, x in zip(texts, xs, strict=True)):
+            res["tool"]["args"]["kind"] = "DOSE"
+        return res, win
     pick = xs[ii[-1]] | {k: xs[win[s]][k] if s in win else xs[ii[-1]][k] for s, ks in keys.items() for k in ks}
     return _finish(**pick), {s: i for s, i in win.items() if s != "direction"}
 

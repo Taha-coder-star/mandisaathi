@@ -334,14 +334,14 @@ def _crop(conn, a: dict) -> tuple[render.Reply, list[dict]]:
     kind, chunk, score and any rejection, CQ-11; never the question, which the inbound row already keeps)."""
     out = {"kind": a["kind"], "chunk": None, "score": None}
     fixed = {"DOSE": render.crop_dose, "OTHER_CROP": render.crop_other, "ASK_CROP": render.crop_ask}
-    reply = fixed[a["kind"]]() if a["kind"] in fixed else render.unknown("ru")
+    reply = fixed[a["kind"]]() if a["kind"] in fixed else render.crop_unknown()
     if a["kind"] == "ANSWER" and (hit := keyword_tier_a(conn, a["q"])):
         out["chunk"], out["score"] = hit[0], round(hit[1], 4)
         text, source = conn.execute("SELECT c.text, s.short_name FROM crop_kb_chunk c JOIN crop_kb_source s ON s.id = c.source_id"
                                     " WHERE c.id = %s", (hit[0],)).fetchone()
         reply = render.crop_info(text, source)
         if reasons := render.validate_cropqa(conn, reply.text):
-            reply, out["rejected"] = render.unknown("ru"), reasons
+            reply, out["rejected"] = render.crop_unknown(), reasons
     return reply, [{"name": "crop_kb", "args": out}]
 
 
@@ -455,6 +455,17 @@ def _switch(state: dict, text: str) -> render.Reply | None:
     if norm(text) in MANDI_CMD and state.pop("agent", None) == "crop":
         return render.market_mode_on()
     return None
+
+
+def _split_switch(state: dict, parts: list) -> tuple[render.Reply | None, list]:
+    """Every switch text of a burst is applied in order (the last one wins); (its reply, the other parts)."""
+    reply, rest = None, []
+    for p in parts:
+        if r := _switch(state, p[0]):
+            reply = r
+        else:
+            rest.append(p)
+    return reply, rest
 
 
 # Reply-button taps without a text meaning (14.2, D-064 Q3); the rest become words (followup.tap_text). [Doosra] keeps
@@ -831,14 +842,18 @@ def _turn(conn, job, supersede: bool):
     elif ref_hold and text and _only_horizon(text):  # its answer: the kept position message + this time phrase, that mandi
         state, patches = _text_turn(conn, job, to, msgs, [(f"{ref_hold['text']} {text}", any(v for _, v in parts))], voice, cut,
                                     state, now, supersede, ref_mandi=ref_hold["mandi"])
-    elif text and (switched := _switch(state, text)):  # the agent switch (D-091): no tool, no slot patch
-        _plain(conn, job, to, msgs, switched, now, supersede, intent="AGENT_SWITCH")
+    elif text and (sw := _split_switch(state, parts))[0]:  # the agent switch (D-091), per message: no tool, no slot patch
+        if rest := sw[1]:  # D-094: the other texts of the burst are parsed in the new mode (the switch reply is not sent)
+            state, patches = _text_turn(conn, job, to, msgs, rest, voice, cut, state, now, supersede)
+        else:
+            _plain(conn, job, to, msgs, sw[0], now, supersede, intent="AGENT_SWITCH")
     elif text:
         state, patches = _text_turn(conn, job, to, msgs, parts, voice, cut, state, now, supersede)
     elif tap:  # a tap we have no meaning for (an old [Haan] after the confirm was dropped): the fixed unknown reply
         _plain(conn, job, to, msgs, render.unknown("ru"), now, supersede)
     else:  # image, location, other message types: the fixed reply (no text to pick a language from); state round-trips
-        _plain(conn, job, to, msgs, render.unsupported_type("ru"), now, supersede)
+        crop_on = crop_qa() and state.get("agent") == "crop"  # D-094: the crop mode's own wording
+        _plain(conn, job, to, msgs, render.crop_unsupported() if crop_on else render.unsupported_type("ru"), now, supersede)
     qstate.save(conn, u, state, patches, msgs[-1].get("id"), job.id)  # version + 1 and one query_patch_log row
     conn.execute(
         "UPDATE wa_user SET last_inbound_at = GREATEST(last_inbound_at,"
