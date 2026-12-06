@@ -144,9 +144,14 @@ _TIME_AMOUNT = re.compile(r"(?:^| )(?:kitn[eia]|کتن[یاے]|how many) "
                           r"(?: |$)")
 
 
-def _dose(n: str, nt: list[str]) -> bool:
-    """CQ-5 (crop mode): an amount, a brand, "which spray", or a treatment question in units. Never "kitne din" for a fertilizer."""
-    if _has(n, nt, _DOSE):
+_DOSE_BARE = _kw("bori", "boriyan", "bag", "bags", "بوری")  # a quantity answer ("Nahi, 100 bori hain") is no dose question by itself
+_DOSE_ROUTE = [w for w in _DOSE if w not in _DOSE_BARE]
+
+
+def _dose(n: str, nt: list[str], route: bool = False) -> bool:
+    """CQ-5 (crop mode): an amount, a brand, "which spray", or a treatment question in units. Never "kitne din" for a fertilizer.
+    route=True (does this message go to the crop agent at all?) leaves out the bare bag words: they stay a market follow-up."""
+    if _has(n, nt, _DOSE_ROUTE if route else _DOSE):
         return True
     amount_any = _has(n, nt, _HOW_MUCH)
     n2 = _TIME_AMOUNT.sub(" ", f" {n} ").strip()  # "kitne din" asks a time, not an amount
@@ -302,14 +307,15 @@ def _crop_market_at(n: str, k: str) -> bool:
     return bool(re.search(r"(?<!\w)" + re.escape(k) + (r"(?!\w)" if " " in k else ""), n))
 
 
-def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, has_number: bool, crop: bool = False) -> str:
+def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, has_number: bool, crop: bool = False,
+            place: bool = False) -> str:
     """First match wins (file 05 §3.3): STOP (handled earlier) -> CROP_INFO (crop mode only, D-091) -> ALERT
     -> WHERE_TO_SELL -> OUTLOOK -> FORECAST -> PRICE_NOW -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
     AMBIGUOUS "kal" stays PRICE_NOW. CROP_INFO (R1a, D-093) = a topic word and no market word (sell verb, where phrase,
     price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
     R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
     if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED + _GLOSSARY_PHRASES) or (
-            (_has(n, nt, _ONION_NAMES) or _names_other_crop(nt)) and not horizon) or _dose(n, nt)) and not (
+            (_has(n, nt, _ONION_NAMES) or (_names_other_crop(nt) and not place)) and not horizon) or _dose(n, nt, route=True)) and not (
             (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
             or any(_crop_market_at(n, k) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
             or any(t in _ANDAZA for t in nt) or any(t in _MANDI_WORDS for t in nt)):
@@ -471,7 +477,7 @@ def _extract(text: str, now: date | None, crop: bool = False) -> dict:
     future = any(t in _FUTURE for t in nt + [a + b for a, b in zip(nt, nt[1:], strict=False)])
     horizon = _horizon(text, now, future=future)
 
-    intent = _intent(n, nt, horizon, direction, has_number, crop)
+    intent = _intent(n, nt, horizon, direction, has_number, crop, place=place_hit is not None or marker is not None)
     if intent == "OTHER" and horizon and horizon["kind"] == "TODAY" and (crop_hits or place_hit):
         intent = "PRICE_NOW"  # "Sahiwal mein pyaz aaj?" asks today's rate (D-082); "aaj kya haal hai" stays a greeting
     threshold = _threshold(words, _ABOVE | _BELOW) if intent == "ALERT" else None

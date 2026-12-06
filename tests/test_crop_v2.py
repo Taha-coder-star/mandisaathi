@@ -105,6 +105,11 @@ def test_other_crop_with_a_market_word_or_a_longer_word_is_unchanged(text, want)
     assert kind(text) == want  # a price, sell or horizon word keeps the market path; "peasant" is not "peas"
 
 
+@pytest.mark.parametrize("text", ["Karachi tamatar?", "Okara aloo?", "Kasur mein tamatar", "Faisalabad aloo?"])
+def test_a_crop_with_a_place_and_no_farming_word_stays_a_market_question(text):  # salahkar mode: as on origin/main
+    assert parse(text, NOW, crop=True)["intent"] == parse(text, NOW)["intent"]
+
+
 def test_a_longer_word_is_not_a_crop_name():
     from mandi.parse import _names_other_crop
     assert not _names_other_crop(["peasant", "aloofness", "gandumabc"]) and _names_other_crop(["aloo", "mirchon", "گندم"])
@@ -128,6 +133,11 @@ def test_dose_style_questions_get_the_refusal(text):
     "beej kitna lagta hai"])
 def test_ordinary_timing_and_choice_questions_are_not_refused(text):
     assert kind(text) == "ANSWER"
+
+
+@pytest.mark.parametrize("text", ["Nahi, 100 bori hain", "50 bori", "100 bags hain", "50 kg"])
+def test_a_bare_quantity_answer_stays_a_market_follow_up(text):  # s3c: "Nahi, 100 bori hain" fills the quantity slot
+    assert kind(text) == "OTHER"
 
 
 def test_a_market_phrase_matches_whole_in_crop_mode():  # "kitne ki" is a price phrase, "kitne kilo" is not

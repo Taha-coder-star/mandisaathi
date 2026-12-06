@@ -108,8 +108,6 @@ other_crops:
   - "کپاس"
   - "مکئی"
   - "مکی"
-  - "گنا"
-  - "گنے"
   - "لہسن"
   - "ٹماٹر"
   - "آلو"
@@ -136,7 +134,6 @@ other_crops:
   - "انار"
   - "سرسوں"
   - "برسیم"
-  - "چنا"
   - "مسور"
   - "مونگ"
   - "تمباکو"
@@ -351,6 +348,6 @@ concepts:
   - {id: v2_seed_choose, topic: seed_choice, en: [choose seed, select seed, best seed, which seed, pick variety, which variety, best variety, variety for punjab], ru: [beej kaise chunen, beej kaise chunein, beej chunna, beej ka intikhab, achha beej, acha beej, behtar beej, konsa beej, kaunsa beej, kaunsi qisam, konsi qisam, qisam behtar, behtar qisam, qisam ki piyaz, beej konsa], ur: ["بیج کیسے چنیں", "بیج چننا", "بیج کا انتخاب", "اچھا بیج", "بہتر بیج", "کون سا بیج", "کونسا بیج", "کون سی قسم", "کونسی قسم", "قسم بہتر", "بہتر قسم"], also: [seed, variety, good_seed]}
   # off-topic: onion-related but not agronomy. Any of these in a question means "maloomat nahi" (id prefix off_, topic null; search.py)
   - {id: off_food, topic: null, en: [tea, drink, calories, calorie, nutrition facts, recipe, recipes, cook, cooking, soup, pickle, halwa, chutney, curry, salad, raita, eat, eating, taste, tasty, juice, kitchen, flavour], ru: [chai, tea, peene, peena, recipe, banane ki recipe, pakana, pakane, pakwan, achar, achaar, halwa, chatni, chutney, salan, kebab, khane, khana, khaane, khaye, khaen, zaiqa, lazeez, raita, juice, sharbat, tarkari, murabba, pakoray, pakora], ur: ["ریسیپی", "پکانا", "پکانے", "اچار", "حلوہ", "چٹنی", "سالن", "کھانے", "کھانا", "ذائقہ", "رائتہ", "پکوڑے"]}
-  - {id: off_health, topic: null, en: [health, benefit, benefits, diabetes, cold and flu, cough, cancer, hair, skin, heart, blood pressure, weight loss], ru: [faida, faide, fayda, fayde, fawaid, fawayid, fawaed, kalori,  sehat, sehatmand, diabetes, shugar, khansi, zukam, nazla, baal, baalon, jild, blood pressure, wazan kam karna, tandurusti], ur: ["فائدہ", "فوائد", "فائدے", "چائے", "کیلوریز", "صحت", "ذیابیطس", "شوگر", "کھانسی", "زکام", "بال", "بالوں", "جلد", "وزن کم کرنا"]}
-  - {id: off_history, topic: null, en: [english name, meaning of, what is it called, history, origin, ancient, since when, make you cry, tears, crying, cry], ru: [angrezi mein, urdu mein, naam kya hai, matlab, tareekh, tarikh, qadeem, sadiyon, kab se istemal, rona, rone, aansu, ansu, aankhon mein, aankh mein, aankhon], ur: ["تاریخ", "قدیم", "صدیوں", "کب سے استعمال", "رونا", "رونے", "آنسو", "آنکھوں", "آنکھ"]}
+  - {id: off_health, topic: null, en: [health, benefit, benefits, diabetes, cold and flu, cough, cancer, hair, heart, blood pressure, weight loss], ru: [faida, faide, fayda, fayde, fawaid, fawayid, fawaed, kalori,  sehat, sehatmand, diabetes, shugar, khansi, zukam, nazla, baal, baalon, blood pressure, wazan kam karna, tandurusti], ur: ["فائدہ", "فوائد", "فائدے", "چائے", "کیلوریز", "صحت", "ذیابیطس", "شوگر", "کھانسی", "زکام", "بال", "بالوں", "وزن کم کرنا"]}
+  - {id: off_history, topic: null, en: [history, origin, ancient, since when, make you cry, tears, crying, cry], ru: [tareekh, tarikh, qadeem, sadiyon, kab se istemal, rona, rone, aansu, ansu, aankhon mein, aankh mein, aankhon], ur: ["تاریخ", "قدیم", "صدیوں", "کب سے استعمال", "رونا", "رونے", "آنسو", "آنکھوں", "آنکھ"]}
   - {id: off_business, topic: null, en: [government loan, bank, scheme, company, company number, phone number, contact number, address, profit, income, loan, export, exports, import, imports, which country, subsidy, business, earning], ru: [qarza, karza, qarze, sarkari qarza, bank, scheme, company, kampni, company ka number, phone number, contact, address, munafa, nafa, kamai, aamdani, qarz, loan, export, import, kis mulk, subsidy, karobar, business], ur: ["قرضہ", "سرکاری قرضہ", "بینک", "کمپنی", "فون نمبر", "رابطہ", "منافع", "نفع", "کمائی", "آمدنی", "قرض", "برآمد", "درآمد", "کس ملک", "سبسڈی", "کاروبار"]}

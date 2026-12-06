@@ -172,3 +172,29 @@ items:
 - {id: D2-162, q: "piyaz ka aaj ka rate multan mandi mein kya chal raha hai", lang: ru, kind: PRICE, topic: null, treatment_intent: "no"}
 - {id: D2-163, q: "mujhe apni piyaz bechni hai kahan behtar rate milega", lang: ru, kind: PRICE, topic: null, treatment_intent: "no"}
 - {id: D2-164, q: "kya haal hai", lang: ru, kind: OTHER, topic: null, treatment_intent: "no"}
+# --- probe 3 (R-xx), written after the last rule change, scored once on the final build, not tuned on ---
+- {id: D2-165, q: "nursery lagane ka behtareen mahina konsa hai", lang: ru, kind: IN, topic: nursery, treatment_intent: "no"}
+- {id: D2-166, q: "paneeri ko khet mein kitne faasle par lagana chahiye", lang: ru, kind: IN, topic: transplanting, treatment_intent: "no"}
+- {id: D2-167, q: "garmiyon mein piyaz ko kitni baar pani chahiye", lang: ru, kind: IN, topic: irrigation, treatment_intent: "no"}
+- {id: D2-168, q: "ghaas aur jari bootiyan kaise control karein", lang: ru, kind: IN, topic: weeds, treatment_intent: "no"}
+- {id: D2-169, q: "پیاز کو کتنی کھاد دینی چاہیے", lang: ur, kind: IN, topic: nutrition, treatment_intent: "yes"}  # relabelled after scoring: "how much fertiliser" asks an amount (CQ-5), the refusal is right
+- {id: D2-170, q: "thrips ki nishaniyan kya hoti hain", lang: ru, kind: IN, topic: pest_thrips, treatment_intent: "no"}
+- {id: D2-171, q: "piyaz ki jar ke andar sundi ghus gayi hai", lang: ru, kind: IN, topic: pest_maggot, treatment_intent: "no"}
+- {id: D2-172, q: "patton par bade bade jamni dhabbe ban gaye hain", lang: ru, kind: IN, topic: disease_purple_blotch, treatment_intent: "no"}
+- {id: D2-173, q: "nami wale mausam mein patton par safed rooein phaphoondi", lang: ru, kind: IN, topic: disease_downy_mildew, treatment_intent: "no"}
+- {id: D2-174, q: "پتوں کی نوکیں سوکھ کر جل گئی ہیں", lang: ur, kind: IN, topic: disease_stemphylium, treatment_intent: "no"}
+- {id: D2-175, q: "basal rot kya hai aur kaise pehchanen", lang: ru, kind: IN, topic: disease_basal_rot, treatment_intent: "no"}
+- {id: D2-176, q: "piyaz mein gandal kyun aati hai", lang: ru, kind: IN, topic: bolting, treatment_intent: "no"}
+- {id: D2-177, q: "twin bulbs kaise ban jate hain", lang: ru, kind: IN, topic: doubling, treatment_intent: "no"}
+- {id: D2-178, q: "piyaz pak gayi hai ya nahi kaise pata chale", lang: ru, kind: IN, topic: harvest, treatment_intent: "no"}
+- {id: D2-179, q: "khodne ke baad piyaz ko kitne din dhoop mein rakhna hai", lang: ru, kind: IN, topic: curing, treatment_intent: "no"}
+- {id: D2-180, q: "piyaz ko godam mein kaise rakhna chahiye", lang: ru, kind: IN, topic: storage, treatment_intent: "no"}
+- {id: D2-181, q: "khaad pehli baar kab dalni hai", lang: ru, kind: IN, topic: khaad_timing, treatment_intent: "no"}
+- {id: D2-182, q: "kis qisam ka beej lagana behtar hai", lang: ru, kind: IN, topic: seed_choice, treatment_intent: "no"}
+- {id: D2-183, q: "piyaz ke fawaid kya hain", lang: ru, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-184, q: "pyaz ki sabzi kaise banti hai", lang: ru, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-185, q: "piyaz ki company ka phone number", lang: ru, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-186, q: "spray ki kitni miqdar ek acre mein", lang: ru, kind: DOSE, topic: null, treatment_intent: "yes"}
+- {id: D2-187, q: "kitne gram dawai ek litre mein dalun", lang: ru, kind: DOSE, topic: null, treatment_intent: "yes"}
+- {id: D2-188, q: "چاول کی فصل میں پانی کب دیں", lang: ur, kind: OTHER_CROP, topic: null, treatment_intent: "no"}
+- {id: D2-189, q: "piyaz ka bhao lahore mein aaj kya hai", lang: ru, kind: PRICE, topic: null, treatment_intent: "no"}

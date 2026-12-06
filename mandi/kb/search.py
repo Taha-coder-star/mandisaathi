@@ -17,6 +17,11 @@ it does not fall through to a weaker passage). Rules (tuned on the dev set only,
 - generic-word guard: a passage matched by one group only needs that group to be specific (it matches <= DF_MAX
   passages) or to cover >= COVER_MIN of the farmer's words, so one shared everyday word ("pani") is not an answer;
 - score: ts_rank >= R_MIN.
+R1-CURATED v2 (6 Dec, tuned on dev v1 + v2 only; handoffs/2026-12-05_D-093_draft.md): skel() spelling skeleton for glossary lookup;
+phrase concepts that `also` search their base concepts; topic named by a multi-word term wins over a single word; topic_hints
+(root + insect = maggot); "X ke baad Y" asks about Y; a fertiliser with a timing word looks for the khaad_timing passages first;
+`off_*` concepts (recipe, health, history, business) abstain; the generic guard applies to `generic` concepts and unknown words
+unless another group names the same topic.
 """
 import functools
 import re
