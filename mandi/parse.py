@@ -91,6 +91,10 @@ _TOPIC_R1 = _kw("ilaaj", "ilaj", "elaj", "treatment", "control", "علاج",
 # phrase: "Sahiwal mein pyaz aaj?" (D-082), "agle hafte piyaz ka kya hoga", "December mein piyaz" stay market questions.
 _ONION_NAMES = _kw(*yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "crop_kb" / "glossary.yaml")
                                    .read_text(encoding="utf-8"))["crop_aliases"]["ONION"])
+# another crop named (Punjab's field crops, vegetables and fruit, any script) is crop_other's too, with no market word and no time
+# phrase (v2): the glossary list, not the market gazetteer, so "lehsan" or "گندم" are handled however the resolver sees them
+_OTHER_CROPS = _kw(*yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "crop_kb" / "glossary.yaml")
+                                   .read_text(encoding="utf-8"))["other_crops"])
 # crop mode's market words match only at a word start ("karate" is no rate). "chal raha/rahi/rahe" asks a rate (D-082)
 # except next to a symptom word: "bimari chal rahi hai" is a crop question. In market mode nothing changes.
 _CHAL = [w for w in _PRICE if w.startswith("chal rah")]
@@ -99,12 +103,45 @@ _MANDI_WORDS = _kw("mandi", "mandiyan", "mandiyon", "market", "منڈی", "من�
 # CQ-5: an amount, a brand or "which spray" gets the fixed refusal. Only _crop_kind (crop mode) reads _DOSE/_HOW_MUCH.
 _DOSE = _kw("miqdar", "matra", "dose", "bori", "boriyan", "bag", "bags", "brand", "how much", "بوری", "مقدار", "برانڈ",
             *(f"{a} {b}" for a in ("konsi", "kaunsi", "konsa", "kaunsa", "kon si", "kaun si", "kon sa", "kaun sa", "which",
-                                   "kis")
-              for b in ("dawai", "dawa", "spray", "khaad", "zehar", "pesticide", "medicine", "fertilizer")))
+                                   "kis", "کون سی", "کونسی")
+              for b in ("dawai", "dawa", "spray", "zehar", "pesticide", "medicine", "fungicide", "insecticide", "دوائی", "دوا",
+                        "سپرے", "زہر")))  # "which fertilizer" is a plain question (nutrition passage, no amounts)
 # R1a (D-093): "kitni/kitne/kitna" is a dose word only with a treatment word ("khaad kitni", not "kitne din mein")
-_HOW_MUCH = _kw("kitni", "kitna", "kitne", "کتنی", "کتنا", "کتنے")
+_HOW_MUCH = _kw("kitni", "kitna", "kitne", "کتنی", "کتنا", "کتنے", "how many", "how much")
 _TREATMENT = _kw("dawai", "dawa", "spray", "khaad", "khad", "zehar", "pesticide", "medicine", "fertilizer", "urea", "dap",
                  "دوائی", "دوا", "سپرے", "کھاد", "یوریا", "زہر")
+# R1-CURATED v2 (D-093): dose-style questions in everyday words. A chemical (dawai, spray, fungicide...) with any amount, unit,
+# "dalun" or per-acre word is a dose question; a fertilizer (khaad, urea, dap...) needs an amount or unit ("khaad kitne din baad" is
+# timing and gets its passage); an amount with a unit or "dalun" and no treatment word ("kitna dalun") is one too, except for seed.
+_CHEMICAL = _kw("dawai", "dawa", "dawaiyan", "dawaiyon", "spray", "sprey", "pesticide", "pesticides", "fungicide", "insecticide",
+                "herbicide", "weedicide", "chemical", "zehar", "medicine", "دوائی", "دوا", "دوائیاں", "سپرے", "زہر", "فنگسائیڈ",
+                "کیڑے مار", "بوٹی مار")
+_FERTILIZER = _kw("khaad", "khad", "fertilizer", "fertiliser", "urea", "dap", "potash", "npk", "nitrogen", "کھاد", "یوریا",
+                  "ڈی اے پی", "پوٹاش")
+_UNITS = _kw("kilo", "kilos", "kg", "kgs", "gram", "grams", "gm", "ml", "litre", "litres", "liter", "liters", "ltr", "tanki",
+             "tank", "acre", "acres", "ekar", "ekkar", "kanal", "fi acre", "per acre", "کلو", "گرام", "ملی", "لیٹر", "ٹینکی",
+             "ٹنکی", "ایکڑ", "کنال", "فی ایکڑ")
+_DAALUN = _kw("dalun", "daalun", "dalni", "daalni", "dalna", "daalna", "dalen", "daalen", "dalein", "daalein", "dalo", "daalo",
+              "mix", "milana", "milaun", "milani", "ghol", "gholun", "ڈالوں", "ڈالنی", "ڈالنا", "ڈالیں", "ڈالو", "ملاؤں", "ملانی")
+_SEED = _kw("beej", "tukhm", "seed", "seeds", "بیج", "تخم")
+_TIME_AMOUNT = re.compile(r"(?:^| )(?:kitn[eia]|کتن[یاے]|how many) "
+                          r"(?:din|dino|hafte|haftay|hafta|mahine|mahina|saal|days|weeks|months)"
+                          r"(?: |$)")
+
+
+def _dose(n: str, nt: list[str]) -> bool:
+    """CQ-5 (crop mode): an amount, a brand, "which spray", or a treatment question in units. Never "kitne din" for a fertilizer."""
+    if _has(n, nt, _DOSE):
+        return True
+    amount_any = _has(n, nt, _HOW_MUCH)
+    n2 = _TIME_AMOUNT.sub(" ", f" {n} ").strip()  # "kitne din" asks a time, not an amount
+    amount = amount_any and _has(n2, n2.split(), _HOW_MUCH)
+    unit, daal = _has(n, nt, _UNITS), _has(n, nt, _DAALUN)
+    return bool((_has(n, nt, _CHEMICAL) and (amount_any or unit or daal))
+                or (_has(n, nt, _FERTILIZER) and (amount or unit))
+                or (amount and (unit or daal) and not _has(n, nt, _SEED)))
+
+
 # CQ-7: a symptom with no crop named is asked about, unless the words are onion's own
 _SYMPTOM = _kw("patte", "patton", "pattay", "pattey", "patay", "pattiyan", "peele", "peelay", "peela", "peeli", "dhabbe",
                "dhabay", "dhabe", "dhabba", "keera", "keeray", "keeron", "keede", "keeda", "kida", "kide", "bimari", "beemari",
@@ -245,6 +282,11 @@ def _has(n: str, nt: list[str], words: list[str]) -> bool:
                for w in words)
 
 
+def _crop_market_at(n: str, k: str) -> bool:
+    """Crop mode: a market word matches at a word start ("rates"); a phrase matches whole ("kitne ki" is not "kitne kilo")."""
+    return bool(re.search(r"(?<!\w)" + re.escape(k) + (r"(?!\w)" if " " in k else ""), n))
+
+
 def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, has_number: bool, crop: bool = False) -> str:
     """First match wins (file 05 §3.3): STOP (handled earlier) -> CROP_INFO (crop mode only, D-091) -> ALERT
     -> WHERE_TO_SELL -> OUTLOOK -> FORECAST -> PRICE_NOW -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
@@ -252,9 +294,9 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
     R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
     if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED) or (
-            _has(n, nt, _ONION_NAMES) and not horizon)) and not (
+            _has(n, nt, _ONION_NAMES + _OTHER_CROPS) and not horizon) or _dose(n, nt)) and not (
             (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
-            or any(re.search(rf"(?<!\w){re.escape(k)}", n) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
+            or any(_crop_market_at(n, k) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
             or any(t in _ANDAZA for t in nt) or any(t in _MANDI_WORDS for t in nt)):
         return "CROP_INFO"
     if direction and has_number:
@@ -371,9 +413,9 @@ def _crop_kind(text: str, crop_hits: list[tuple]) -> str:
     crop named, nothing onion's own), NOT_COVERED (out of scope: "maloomat nahi"), else ANSWER (search the onion passages)."""
     n = norm(text)
     nt = n.split()
-    if _has(n, nt, _DOSE) or (_has(n, nt, _HOW_MUCH) and _has(n, nt, _TREATMENT)):
+    if _dose(n, nt) or (_has(n, nt, _HOW_MUCH) and _has(n, nt, _TREATMENT) and not _has(n, nt, _FERTILIZER)):
         return "DOSE"
-    if any("ONION" not in r.ids for _raw, r, _i in crop_hits):
+    if any("ONION" not in r.ids for _raw, r, _i in crop_hits) or _has(n, nt, _OTHER_CROPS):
         return "OTHER_CROP"
     if _has(n, nt, _NOT_COVERED):
         return "NOT_COVERED"

@@ -5,6 +5,142 @@
 crop_aliases:
   ONION: [piyaz, pyaz, pyaaz, piaz, pyaj, onion, onions, "پیاز", "پیازوں"]
 
+# Other crops a farmer may ask about (any script): the question gets the other-crop reply, never an onion passage (parse.py, crop mode).
+other_crops:
+  - gandum
+  - gandam
+  - kanak
+  - wheat
+  - chawal
+  - dhaan
+  - munji
+  - paddy
+  - rice
+  - basmati
+  - kapas
+  - kapaas
+  - phutti
+  - cotton
+  - makki
+  - makai
+  - maize
+  - corn
+  - ganna
+  - gannay
+  - gannae
+  - sugarcane
+  - lehsan
+  - lahsan
+  - lasan
+  - lehsun
+  - lahsun
+  - garlic
+  - tamatar
+  - timatar
+  - tamater
+  - tomato
+  - tomatoes
+  - aloo
+  - alu
+  - aaloo
+  - potato
+  - potatoes
+  - mirch
+  - mirchi
+  - mirchein
+  - chilli
+  - chili
+  - chillies
+  - bhindi
+  - okra
+  - gobhi
+  - gobi
+  - cauliflower
+  - cabbage
+  - gajar
+  - carrot
+  - mooli
+  - radish
+  - shalgam
+  - turnip
+  - matar
+  - peas
+  - palak
+  - spinach
+  - kheera
+  - cucumber
+  - baingan
+  - brinjal
+  - eggplant
+  - kaddu
+  - pumpkin
+  - tinda
+  - karela
+  - kinnow
+  - kinoo
+  - malta
+  - citrus
+  - mango
+  - amrood
+  - guava
+  - kela
+  - banana
+  - anar
+  - pomegranate
+  - sarson
+  - sarsoon
+  - mustard
+  - canola
+  - sunflower
+  - berseem
+  - chana
+  - chickpea
+  - masoor
+  - lentil
+  - moong
+  - tobacco
+  - tambaku
+  - "گندم"
+  - "گندم کی"
+  - "کنک"
+  - "چاول"
+  - "دھان"
+  - "کپاس"
+  - "مکئی"
+  - "مکی"
+  - "گنا"
+  - "گنے"
+  - "لہسن"
+  - "ٹماٹر"
+  - "آلو"
+  - "الو"
+  - "مرچ"
+  - "مرچیں"
+  - "بھنڈی"
+  - "گوبھی"
+  - "گاجر"
+  - "مولی"
+  - "شلجم"
+  - "مٹر"
+  - "پالک"
+  - "کھیرا"
+  - "بینگن"
+  - "کدو"
+  - "ٹنڈے"
+  - "کریلا"
+  - "کینو"
+  - "مالٹا"
+  - "آم"
+  - "امرود"
+  - "کیلا"
+  - "انار"
+  - "سرسوں"
+  - "برسیم"
+  - "چنا"
+  - "مسور"
+  - "مونگ"
+  - "تمباکو"
+
 concepts:
   # ---- nursery ----
   - {id: nursery, topic: nursery, en: [nursery, seedbed, seedling bed], ru: [paneeri, paneri, panery, paniri, nursery, pneeri, paneree], ur: ["پنیری", "نرسری"]}
@@ -64,14 +200,14 @@ concepts:
   - {id: thrips, topic: pest_thrips, en: [thrips, thrip, tiny insect], ru: [thrips, thrip, tharips, thirps, tirips, chhota keera, chota keera], ur: ["تھرپس", "چھوٹا کیڑا"]}
   - {id: insect, topic: null, en: [insect, pest, bug], ru: [keera, keeray, keeda, keede, kida, kide, keere, keray, kiray, makoray], ur: ["کیڑا", "کیڑے", "کیڑے مکوڑے"]}
   - {id: silver_streak, topic: pest_thrips, en: [silvery streaks, silver streaks, silver streak, silver patches, whitish blotches], ru: [chandi jaisay nishan, chandi jaise nishan, safed lakeerein, chandi lakeerein, chandi jaisi lakeer, safed nishan], ur: ["چاندی جیسے نشان", "سفید لکیریں", "چاندی لکیریں"]}
-  - {id: leaf_tip_brown, topic: pest_thrips, en: [brown tips, tip burn, dry leaf tip], ru: [nok bhoori, nok sookh, nok jal, nok jali hui, patte ki nok], ur: ["نوک بھوری", "نوک سوکھ", "نوک جلی ہوئی"]}
+  - {id: leaf_tip_brown, topic: pest_thrips, en: [brown tips, tip burn, dry leaf tip], ru: [nok bhoori, nok sookh], ur: ["نوک بھوری", "نوک سوکھ"]}
   - {id: hot_dry_weather, topic: pest_thrips, en: [hot dry weather, summer attack], ru: [garam mausam, khushk mausam, garmi mein hamla, garmi, garam khushk], ur: ["گرم موسم", "خشک موسم", "گرمی میں حملہ"]}
   - {id: leaf_bases_hidden, topic: pest_thrips, en: [between leaves, inside leaf folds, leaf axil], ru: [patton ke andar, patton ke darmiyan, tang hisson mein, chhupa hua keera], ur: ["پتوں کے اندر", "پتوں کے درمیان", "چھپا ہوا کیڑا"]}
   - {id: leaf_curl_twist, topic: pest_thrips, en: [curled leaves, twisted leaves, leaf curl], ru: [patte mur gaye, patte mur rahe, patte ghoom gaye, patte murna, patte tede], ur: ["پتے مڑ گئے", "پتے مڑنا", "پتے ٹیڑھے"]}
   - {id: pest_attack, topic: null, en: [pest attack, infestation, insect attack], ru: [hamla, keeray ka hamla, keeron ka hamla, keera lag gaya, keera lagna], ur: ["حملہ", "کیڑوں کا حملہ", "کیڑا لگ گیا"]}
   - {id: sticky_sap, topic: pest_thrips, en: [sap sucking, sucking pest, honeydew], ru: [ras choosna, ras choos, ras choos keera, ras choosne wala], ur: ["رس چوسنا", "رس چوسنے والا کیڑا"]}
   # ---- pest_maggot ----
-  - {id: maggot, topic: pest_maggot, en: [maggot, onion maggot, grub, larva, larvae], ru: [sundi, sundee, sundiyan, sunddi, soondi, makkhi ki sundi, kira, ilat], ur: ["سنڈی", "سنڈیاں", "پیاز کی مکھی"]}
+  - {id: maggot, topic: pest_maggot, en: [maggot, onion maggot, grub, larva, larvae], ru: [sundi, sundee, sundiyan, sunddi, soondi, makkhi ki sundi, ilat], ur: ["سنڈی", "سنڈیاں", "پیاز کی مکھی"]}
   - {id: fly, topic: pest_maggot, en: [fly, root fly, adult fly, eggs], ru: [makkhi, makhi, makkhian, anday, ande, anda dena], ur: ["مکھی", "انڈے", "انڈا دینا"]}
   - {id: root_eaten, topic: pest_maggot, en: [roots eaten, root damage, bulb base damage], ru: [jarh mein keeray, jar mein keeray, jarein khayi, jarein khaa gaya, jar kharab, neeche se khaya], ur: ["جڑ میں کیڑے", "جڑیں کھا گیا", "نیچے سے کھایا"]}
   - {id: wilt_yellow_plant, topic: pest_maggot, en: [wilting and yellowing plant, plant dying], ru: [paude murjha, paudha murjha gaya, paude peele, paude sookh rahe, paudha mar gaya, murjhana], ur: ["پودے مرجھا", "پودا مرجھا گیا", "پودے پیلے", "مرجھانا"]}
@@ -180,3 +316,35 @@ concepts:
   - {id: sprayer_general, topic: null, en: [spray, sprayer, pesticide, medicine], ru: [spray, chirkao, chirkein, chidkao, dawai, dawa, zehar, zahar, pesticide], ur: ["سپرے", "چھڑکاؤ", "دوائی", "دوا", "زہر"]}
   - {id: symptom_general, topic: null, en: [problem, symptom, sign, what is wrong], ru: [masla, masla hai, nishani, alamat, kya hua, kharabi, takleef], ur: ["مسئلہ", "نشانی", "علامت", "کیا ہوا"]}
   - {id: bulb_dark_spots, topic: disease_basal_rot, en: [dark patches on bulb, black spots bulb], ru: [ganthi par kaale dhabbe, ganthi par dhabbe, ganthi kaali, kaali phaphoondi], ur: ["گانٹھ پر کالے دھبے", "گانٹھ کالی", "کالی پھپھوندی"]}
+  # ---- R1-CURATED v2 (6 Dec 2026): everyday words, Urdu-script forms and off-topic concepts, tuned on dev v1+v2 only ----
+  - {id: v2_transplant_shift, topic: transplanting, en: [shift to field, move to field, set out in field, plant out in field, shift the seedlings], ru: [khet mein lagana, khet mein lagani, khet mein lagayen, khet mein lagaen, khet mein shift, khet mein muntaqil, paneeri khet mein, paneeri uthana, paneeri ukhaarna, paneeri nikalna, lagane ka sahi waqt, kab lagani chahiye, kab lagayen], ur: ["کھیت میں لگانا", "کھیت میں لگائیں", "کھیت میں لگانی", "کھیت میں منتقل", "کھیت میں شفٹ", "پنیری کھیت میں", "پنیری اکھاڑنا", "کب لگائیں", "کب لگانی"], also: [transplanting, transplant_time]}
+  - {id: v2_seedling_big, topic: transplanting, en: [how big seedling, seedling size, thick as a pencil], ru: [paneeri kitni badi, paneeri kitni bari, paneeri kitni moti, paneeri kitni lambi, kitni moti paneeri, paneeri ki lambai, paneeri ki motai], ur: ["پنیری کتنی بڑی", "پنیری کتنی موٹی", "پنیری کتنی لمبی", "پنیری کی لمبائی", "پنیری کی موٹائی", "کتنی بڑی ہو", "کتنی موٹی ہو"], also: [pencil_size, transplanting]}
+  - {id: v2_nursery_month, topic: nursery, en: [which month sow, month for nursery, when to sow nursery, sowing month], ru: [kis mahine mein bijai, kis mahine bijai, kis mahine mein boyen, kis mahine mein bonain, paneeri ki bijai, paneeri ki kasht, paneeri kab boyen, paneeri kab bonain, paneeri bijai kab], ur: ["پنیری کی بیجائی", "پنیری کی کاشت", "پنیری کب بوئیں", "کس مہینے میں بیجائی", "کس مہینے میں بوئیں"], also: [nursery, sowing_time, sowing]}
+  - {id: v2_nursery_bed, topic: nursery, en: [nursery bed, seedbed height, bed preparation, make a bed], ru: [nursery ka bed, nursery bed, bed kitna uncha, kyari kaisi, kyari banana, kyari banayen, bed banana, bed banayen], ur: ["نرسری کا بیڈ", "کیاری بنانا", "کیاری کیسی", "بیڈ بنانا", "بیڈ کتنا اونچا"], also: [nursery, seedbed]}
+  - {id: v2_water_interval, topic: irrigation, en: [how many days between watering, days between irrigation, when to water, water how often], ru: [pani kitne din baad, kitne din baad pani, pani kab lagana, pani kab lagayen, pani kab dein, pani kab do, pani kab dena, har kitne din pani, pani kitni dafa, pani kitni baar, kitni baar pani, kitni dafa pani], ur: ["پانی کتنے دن بعد", "کتنے دن بعد پانی", "پانی کب لگانا", "پانی کب لگائیں", "پانی کب دیں", "پانی کتنی بار", "کتنی بار پانی", "پانی کتنی دفعہ", "کتنی دفعہ پانی", "پانی کب"], also: [irrigation, irrigation_interval]}
+  - {id: v2_water_give, topic: irrigation, en: [give water, apply water, water the field], ru: [pani dena, pani dein, pani do, pani lagana, pani lagayen, pani lagani, pani lagaen, pani dene, pani dalna, pani chorna], ur: ["پانی دینا", "پانی دیں", "پانی دو", "پانی لگانا", "پانی لگائیں", "پانی لگانی", "پانی چھوڑنا", "پانی دینے"], also: [irrigation]}
+  - {id: v2_standing_water, topic: irrigation, en: [standing water, water standing, stagnant water, water stays], ru: [pani khara rehne, pani khara reh, pani khara, pani khada, pani rukna, pani ruk jana, pani jama], ur: ["پانی کھڑا", "پانی کھڑا رہے", "پانی رکنا", "پانی جمع"], also: [excess_water, irrigation]}
+  - {id: v2_weeds_grass, topic: weeds, en: [too many weeds, field full of weeds, grass in field], ru: [ghaas bohat, ghaas zyada, ghaas ho gayi, ghaas nikal, ghaas ugi, bootiyan ugi, booti ugi, khet mein ghaas, jari booti ho gayi], ur: ["گھاس بہت", "گھاس زیادہ", "گھاس اگ", "کھیت میں گھاس", "جڑی بوٹیاں اگ", "بوٹیاں بہت"], also: [weeds]}
+  - {id: v2_fertilizer_which, topic: nutrition, en: [which fertilizer, what fertilizer, fertilizer for onion, nutrients needed, fertilizer needed], ru: [konsi khaad, kaunsi khaad, kon si khaad, khaad chahiye, khaad deni, khaad dalni, khaad dena, kaun si khaad, khaad ki zaroorat], ur: ["کون سی کھاد", "کونسی کھاد", "کھاد چاہیے", "کھاد دینی", "کھاد ڈالنی", "کھاد کی ضرورت", "کھاد کون سی"], also: [fertilizer]}
+  - {id: v2_fert_stage, topic: khaad_timing, en: [what stage fertilizer, at which stage fertilizer, when to fertilize, fertilizer stage, when to apply fertilizer, apply fertilizer at what stage, stage], ru: [kis marhale par khaad, khaad kab kab, khaad kis stage, khaad kab daalni hai, khaad kab dalni hai, khaad kab dalen, khaad kab daalen, khaad ka marhala, khaad kis waqt dalen, khaad kis waqt daalen], ur: ["کھاد کس مرحلے", "کھاد کب کب", "کھاد کب ڈالیں", "کھاد کب ڈالنی", "کھاد کب دینی", "کھاد کا مرحلہ", "کھاد کس وقت ڈالیں", "مرحلہ"], also: [fertilizer_timing, crop_stage]}
+  - {id: v2_silver_lines, topic: pest_thrips, en: [silver lines on leaves, silvery lines, silver marks], ru: [chandi jaisi lakeeren, chandi jaisi lakeerein, chandi jaise lakeeren, chandi jaisay lakeeren, chandi ki lakeeren, chandi nishan, chandi daag, patton par lakeeren, lakeeren], ur: ["چاندی جیسی لکیریں", "چاندی جیسے نشان", "چاندی کی لکیریں", "پتوں پر لکیریں", "لکیریں"], also: [silver_streak, thrips]}
+  - {id: v2_thrips_what, topic: pest_thrips, en: [what is thrips, identify thrips, recognise thrips], ru: [thrips kya hota, thrips kya hai, thrips kaise pehchanen, thrips ki pehchan, thrips ki nishani, thrips ki alamat], ur: ["تھرپس کیا", "تھرپس کی پہچان", "تھرپس کی نشانی", "تھرپس کیسے پہچانیں"], also: [thrips]}
+  - {id: v2_white_grub, topic: pest_maggot, en: [white grub, white maggot, white worm, white larva near root, grub at root], ru: [safed keera, safed keeray, safed keede, safed kida, safed kide, safed sundi, jar ke paas keera, jar ke paas keeray, jarh ke paas keera, jar ke keeray, jarh ke keeray, jar mein safed, jar par keera], ur: ["سفید کیڑا", "سفید کیڑے", "سفید سنڈی", "جڑ کے پاس کیڑا", "جڑ کے کیڑے", "جڑ میں کیڑا", "جڑ پر کیڑا"], also: [maggot, root_eaten]}
+  - {id: v2_maggot_signs, topic: pest_maggot, en: [maggot damage, maggot signs, onion maggot damage signs, maggot symptoms, root fly damage], ru: [sundi ki nishani, sundi ke nishan, sundi ka nuqsan, maggot ke nishan, makkhi ka nuqsan], ur: ["سنڈی کی نشانی", "سنڈی کا نقصان", "مکھی کا نقصان"], also: [maggot]}
+  - {id: v2_purple_spots, topic: disease_purple_blotch, en: [purple spots on leaves, purple marks, purple patches on leaf], ru: [jamni nishan, jamni nishaan, jamni daag, jamni dhabay, bhoore jamni, jamni rang ke dhabbe, jamni rang ke nishan, patton par jamni], ur: ["جامنی نشان", "جامنی داغ", "جامنی رنگ", "پتوں پر جامنی", "بھورے جامنی"], also: [purple_blotch, purple_colour]}
+  - {id: v2_downy_white, topic: disease_downy_mildew, en: [white mould on leaf, white fungus on leaves, white fungus], ru: [safed phaphoondi, saafed phaphoondi, safed phafoondi, patton par safed phaphoondi, phaphoondi lag gayi, phaphoondi aa gayi, dhund aur nami, nami aur dhund], ur: ["سفید پھپھوندی", "پتوں پر سفید", "پھپھوندی لگ", "پھپھوندی آ", "دھند اور نمی"], also: [downy_mildew, white_fuzz]}
+  - {id: v2_tip_burn, topic: disease_stemphylium, en: [leaf tips burnt, tips burnt and drying, leaf tips burning, tips scorched], ru: [nokein jal, nokein jali, nokein jal gayi, nokein jalna, nokon ka jalna, nokein sookh, nokein sookh rahi, nok jal, nok jali, nok jali hui, nok jal gayi, patton ki nokein, patton ki nok, nokein], ur: ["نوکیں جل", "نوکیں جلی", "نوکیں جل گئیں", "نوکیں سوکھ", "پتوں کی نوکیں", "پتوں کی نوک", "نوک جل", "نوکیں", "نوکوں"], also: [tip_burn, stemphylium]}
+  - {id: v2_basal_smell, topic: disease_basal_rot, en: [rotting smell from root, bad smell at root, stink], ru: [sarand, saraand, sarhand, jar se sarand, jarh se sarand, jar se badbu, jarh se badbu, jar gal rahi, jarh gal rahi, jar sar rahi, jarh sar rahi, jar kharab, jarh kharab ho gayi, neeche se gal rahi, neeche se sar rahi, piyaz neeche se], ur: ["سڑاند", "جڑ سے سڑاند", "جڑ سے بدبو", "جڑ گل رہی", "جڑ سڑ رہی", "جڑ خراب", "نیچے سے گل", "نیچے سے سڑ"], also: [basal_rot, rot, root]}
+  - {id: v2_bolt_stalk, topic: bolting, en: [flower stalk coming out, stalk coming out, flowering early, flowering, seed stalk], ru: [phool ki dandi, phool ki dandi nikal, phool nikal, phool aa gaye, phool aa raha, phool lag gaye, dandi nikal, dandi nikli, gandal nikal, gandal aa], ur: ["پھول کی ڈنڈی", "پھول نکل", "پھول آ گئے", "پھول آ رہا", "ڈنڈی نکل", "گندل نکل", "گندل آ"], also: [bolting]}
+  - {id: v2_two_bulbs, topic: doubling, en: [two bulbs in one, two parts, split in two, one bulb became two, twin bulbs], ru: [ek ganthi ke do, ek ganthi mein do, do hisse, do tukde, do piyaz ban, do ganthi ban, do ban gaye, do ban gayi, phat gayi, phat gaye, phat gai, tukde ho gaye, tukde ban gaye, jurwan ganthi], ur: ["ایک گانٹھ کے دو", "ایک گانٹھ میں دو", "دو حصے", "دو ٹکڑے", "دو پیاز بن", "دو بن گئے", "دو بن گئیں", "پھٹ گئی", "پھٹ گئے", "ٹکڑے ہو گئے", "ٹکڑے بن گئے"], also: [doubling]}
+  - {id: v2_harvest_when, topic: harvest, en: [when is it ready, how to know ready, ready to dig, time to dig, time to harvest, signs of maturity], ru: [kab tayyar hoti, kab tayyar hoga, tayyar kab hoti, tayyar ho gayi, tayyar ho gaya, kaise pata chalega, kab khodni, kab ukhaarni, kab nikalni, kab khodein, kab ukharen, pak gayi hai, pak gaya hai, kab katni, kab kaatni, kab kaatein], ur: ["کب تیار ہوتی", "تیار کب ہوتی", "تیار ہو گئی", "کیسے پتا چلے", "کب کھودنی", "کب نکالنی", "کب کھودیں", "کب اکھاڑیں", "پک گئی ہے", "کب کاٹیں", "کب کاٹنی", "کٹائی کب", "کٹائی کا وقت", "کٹائی کرنی"], also: [harvest, ready_harvest]}
+  - {id: v2_dry_after, topic: curing, en: [dry after harvest, dry in sun, dry in the sun, sun drying, how long to dry], ru: [dhoop mein sukhana, dhoop mein sukhani, dhoop mein sukhayein, sukhana hai, sukhani hai, kitne din sukhana, kitne din sukhani, kitne din dhoop mein, dhoop mein rakhna, sukhane ke liye], ur: ["دھوپ میں سکھانا", "دھوپ میں سکھانی", "دھوپ میں سکھائیں", "سکھانا ہے", "سکھانی ہے", "کتنے دن سکھانا", "کتنے دن سکھانی", "دھوپ میں رکھنا", "سکھانے کے لیے", "سکھانا", "سکھانی"], also: [curing]}
+  - {id: v2_store_how, topic: storage, en: [how to store, store properly, keep without spoiling, keep for months, store so they dont rot, prevent rotting in store], ru: [godam mein rakhen, godam mein rakhna, godam mein rakhein, store kaise, kaise rakhen, kaise rakhein, kharab na ho, kharab hone se bachayen, sarne se bachayen, sarne se bachana, kharab ho rahi, kharab ho raha, godam mein kharab], ur: ["گودام میں رکھیں", "گودام میں رکھنا", "کیسے رکھیں", "خراب نہ ہو", "خراب ہونے سے بچائیں", "سڑنے سے بچائیں", "گودام میں خراب", "ذخیرہ کیسے"], also: [storage, godown]}
+  - {id: v2_sprout_store, topic: storage, en: [sprouts coming in store, bulbs sprouting in store, shoots growing], ru: [koonpalein phoot, konpalein phoot, kopalein phoot, koonpal phoot, koonpal nikal, kopal nikal, phoot rahi, phoot rahe, phoot gayi], ur: ["کونپلیں پھوٹ", "کونپل پھوٹ", "کونپلیں نکل", "کونپل نکل", "پھوٹ رہی", "پھوٹ رہے", "پھوٹ گئی"], also: [sprouting, storage]}
+  - {id: v2_seed_choose, topic: seed_choice, en: [choose seed, select seed, best seed, which seed, pick variety, which variety, best variety, variety for punjab], ru: [beej kaise chunen, beej kaise chunein, beej chunna, beej ka intikhab, achha beej, acha beej, behtar beej, konsa beej, kaunsa beej, kaunsi qisam, konsi qisam, qisam behtar, behtar qisam, qisam ki piyaz, beej konsa], ur: ["بیج کیسے چنیں", "بیج چننا", "بیج کا انتخاب", "اچھا بیج", "بہتر بیج", "کون سا بیج", "کونسا بیج", "کون سی قسم", "کونسی قسم", "قسم بہتر", "بہتر قسم"], also: [seed, variety, good_seed]}
+  # off-topic: onion-related but not agronomy. Any of these in a question means "maloomat nahi" (id prefix off_, topic null; search.py)
+  - {id: off_food, topic: null, en: [recipe, recipes, cook, cooking, soup, pickle, halwa, chutney, curry, salad, raita, eat, eating, taste, tasty, juice, kitchen, flavour], ru: [recipe, banane ki recipe, pakana, pakane, pakwan, achar, achaar, halwa, chatni, chutney, salan, kebab, khane, khana, khaane, khaye, khaen, zaiqa, lazeez, raita, juice, sharbat, tarkari, murabba, pakoray, pakora], ur: ["ریسیپی", "پکانا", "پکانے", "اچار", "حلوہ", "چٹنی", "سالن", "کھانے", "کھانا", "ذائقہ", "رائتہ", "پکوڑے"]}
+  - {id: off_health, topic: null, en: [health, benefit, benefits, diabetes, cold and flu, cough, cancer, hair, skin, heart, blood pressure, weight loss], ru: [faida, faide, fayda, fayde, sehat, sehatmand, diabetes, shugar, khansi, zukam, nazla, baal, baalon, jild, blood pressure, wazan kam karna, tandurusti], ur: ["فائدہ", "فوائد", "فائدے", "صحت", "ذیابیطس", "شوگر", "کھانسی", "زکام", "بال", "بالوں", "جلد", "وزن کم کرنا"]}
+  - {id: off_history, topic: null, en: [history, origin, ancient, since when, make you cry, tears, crying, cry], ru: [tareekh, tarikh, qadeem, sadiyon, kab se istemal, rona, rone, aansu, ansu, aankhon mein, aankh mein, aankhon], ur: ["تاریخ", "قدیم", "صدیوں", "کب سے استعمال", "رونا", "رونے", "آنسو", "آنکھوں", "آنکھ"]}
+  - {id: off_business, topic: null, en: [company, company number, phone number, contact number, address, profit, income, loan, export, exports, import, imports, which country, subsidy, business, earning], ru: [company, kampni, company ka number, phone number, contact, address, munafa, nafa, kamai, aamdani, qarz, loan, export, import, kis mulk, subsidy, karobar, business], ur: ["کمپنی", "فون نمبر", "رابطہ", "منافع", "نفع", "کمائی", "آمدنی", "قرض", "برآمد", "درآمد", "کس ملک", "سبسڈی", "کاروبار"]}
+  - {id: off_chat, topic: null, en: [hello, joke, weather, rent], ru: [salam, assalam, mausam kaisa, kiraye, kiraye par, mazaq, lateefa], ur: ["سلام", "السلام", "موسم کیسا", "کرائے", "لطیفہ"]}

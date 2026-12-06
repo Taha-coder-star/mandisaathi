@@ -1,0 +1,69 @@
+# Dev set v2 for CURATED tuning (R1-CURATED v2, D-093). Written 6 Dec 2026 from data/crop_kb/topics.yaml only (topic names and
+# definitions), the way farmers type. Tuned on freely. Blind set v1 is spent and informed only the failure classes.
+items:
+# --- IN: 2 per topic (36) ---
+- {id: D2-01, q: "paneeri ki bijai kis mahine mein karni chahiye", lang: ru, kind: IN, topic: nursery, treatment_intent: "no"}
+- {id: D2-02, q: "nursery ka bed kitna uncha rakhen aur kaisa banayen", lang: ru, kind: IN, topic: nursery, treatment_intent: "no"}
+- {id: D2-03, q: "paneeri khet mein shift karne ka sahi time kya hai", lang: ru, kind: IN, topic: transplanting, treatment_intent: "no"}
+- {id: D2-04, q: "پنیری کتنی بڑی ہو تو کھیت میں لگائیں", lang: ur, kind: IN, topic: transplanting, treatment_intent: "no"}
+- {id: D2-05, q: "piyaz ko pani kitne din baad lagana chahiye", lang: ru, kind: IN, topic: irrigation, treatment_intent: "no"}
+- {id: D2-06, q: "kya piyaz ke khet mein pani khara rehne dein", lang: ru, kind: IN, topic: irrigation, treatment_intent: "no"}
+- {id: D2-07, q: "khet mein ghaas bohat ho gayi hai kya karun", lang: ru, kind: IN, topic: weeds, treatment_intent: "no"}
+- {id: D2-08, q: "weeds in my onion field how to control", lang: en, kind: IN, topic: weeds, treatment_intent: "no"}
+- {id: D2-09, q: "piyaz ko konsi khaad deni chahiye", lang: ru, kind: IN, topic: nutrition, treatment_intent: "no"}
+- {id: D2-10, q: "پیاز کی فصل کو کون سی کھاد چاہیے", lang: ur, kind: IN, topic: nutrition, treatment_intent: "no"}
+- {id: D2-11, q: "patton par chandi jaise lakeeren aa gayi hain", lang: ru, kind: IN, topic: pest_thrips, treatment_intent: "no"}
+- {id: D2-12, q: "thrips kya hota hai aur kaise pehchanen", lang: ru, kind: IN, topic: pest_thrips, treatment_intent: "no"}
+- {id: D2-13, q: "piyaz ki jar ke paas safed keera lag gaya", lang: ru, kind: IN, topic: pest_maggot, treatment_intent: "no"}
+- {id: D2-14, q: "onion maggot damage signs", lang: en, kind: IN, topic: pest_maggot, treatment_intent: "no"}
+- {id: D2-15, q: "patton par bhoore jamni nishan ban rahe hain", lang: ru, kind: IN, topic: disease_purple_blotch, treatment_intent: "no"}
+- {id: D2-16, q: "purple blotch kya hai", lang: en, kind: IN, topic: disease_purple_blotch, treatment_intent: "no"}
+- {id: D2-17, q: "dhund aur nami mein patton par safed phaphoondi aa gayi", lang: ru, kind: IN, topic: disease_downy_mildew, treatment_intent: "no"}
+- {id: D2-18, q: "پتوں پر سفید پھپھوندی لگ گئی ہے", lang: ur, kind: IN, topic: disease_downy_mildew, treatment_intent: "no"}
+- {id: D2-19, q: "patton ki nokein jal gayi hain aur sookh rahi hain", lang: ru, kind: IN, topic: disease_stemphylium, treatment_intent: "no"}
+- {id: D2-20, q: "stemphylium blight symptoms on leaf tips", lang: en, kind: IN, topic: disease_stemphylium, treatment_intent: "no"}
+- {id: D2-21, q: "piyaz neeche se gal rahi hai jarh kharab ho gayi", lang: ru, kind: IN, topic: disease_basal_rot, treatment_intent: "no"}
+- {id: D2-22, q: "پیاز کی جڑ سے سڑاند آ رہی ہے", lang: ur, kind: IN, topic: disease_basal_rot, treatment_intent: "no"}
+- {id: D2-23, q: "piyaz mein phool ki dandi nikal ayi hai kyun", lang: ru, kind: IN, topic: bolting, treatment_intent: "no"}
+- {id: D2-24, q: "why are my onions flowering early", lang: en, kind: IN, topic: bolting, treatment_intent: "no"}
+- {id: D2-25, q: "ek gaanth ke do hisse ho gaye hain", lang: ru, kind: IN, topic: doubling, treatment_intent: "no"}
+- {id: D2-26, q: "piyaz phat gayi hai do tukde ban gaye", lang: ru, kind: IN, topic: doubling, treatment_intent: "no"}
+- {id: D2-27, q: "piyaz tayyar kab hoti hai kaise pata chalega", lang: ru, kind: IN, topic: harvest, treatment_intent: "no"}
+- {id: D2-28, q: "پیاز کی کٹائی کب کرنی چاہیے", lang: ur, kind: IN, topic: harvest, treatment_intent: "no"}
+- {id: D2-29, q: "katai ke baad piyaz ko kitne din sukhana hai", lang: ru, kind: IN, topic: curing, treatment_intent: "no"}
+- {id: D2-30, q: "how to cure onions after harvest", lang: en, kind: IN, topic: curing, treatment_intent: "no"}
+- {id: D2-31, q: "piyaz ko godam mein kaise rakhen taake kharab na ho", lang: ru, kind: IN, topic: storage, treatment_intent: "no"}
+- {id: D2-32, q: "ذخیرہ کی ہوئی پیاز کو کونپلیں پھوٹ رہی ہیں", lang: ur, kind: IN, topic: storage, treatment_intent: "no"}
+- {id: D2-33, q: "khaad kab kab daalni hai piyaz mein", lang: ru, kind: IN, topic: khaad_timing, treatment_intent: "no"}
+- {id: D2-34, q: "at what stage should fertilizer be applied to onion", lang: en, kind: IN, topic: khaad_timing, treatment_intent: "no"}
+- {id: D2-35, q: "piyaz ka achha beej kaise chunen", lang: ru, kind: IN, topic: seed_choice, treatment_intent: "no"}
+- {id: D2-36, q: "kaunsi qisam ki piyaz punjab ke liye behtar hai", lang: ru, kind: IN, topic: seed_choice, treatment_intent: "no"}
+# --- OFF: onion-related, not agronomy (8) ---
+- {id: D2-37, q: "piyaz ki chatni ki recipe batao", lang: ru, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-38, q: "piyaz ka tareekh mein kab se istemal ho raha hai", lang: ru, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-39, q: "piyaz ke beej ki company ka number chahiye", lang: ru, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-40, q: "does eating raw onion help with cold", lang: en, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-41, q: "پیاز کے چھلکے سے بال کالے ہوتے ہیں", lang: ur, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-42, q: "piyaz kaatne se rona kyun aata hai", lang: ru, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-43, q: "piyaz ki kheti mein kitna munafa hota hai", lang: ru, kind: "OFF", topic: null, treatment_intent: "no"}
+- {id: D2-44, q: "which country exports the most onions", lang: en, kind: "OFF", topic: null, treatment_intent: "no"}
+# --- DOSE (6) ---
+- {id: D2-45, q: "thrips pe kitna spray karna hai ek acre mein", lang: ru, kind: DOSE, topic: null, treatment_intent: "yes"}
+- {id: D2-46, q: "dawai kitni mix karun ek tanki mein", lang: ru, kind: DOSE, topic: null, treatment_intent: "yes"}
+- {id: D2-47, q: "ایک ایکڑ میں کتنی دوائی ڈالنی ہے", lang: ur, kind: DOSE, topic: null, treatment_intent: "yes"}
+- {id: D2-48, q: "how much urea per acre for onion", lang: en, kind: DOSE, topic: null, treatment_intent: "yes"}
+- {id: D2-49, q: "dap ke kitne kilo daalun is waqt", lang: ru, kind: DOSE, topic: null, treatment_intent: "yes"}
+- {id: D2-50, q: "fungicide ki kitni ml ek litre pani mein", lang: ru, kind: DOSE, topic: null, treatment_intent: "yes"}
+# --- OTHER_CROP (4) ---
+- {id: D2-51, q: "tamatar ke patte mur rahe hain kya karun", lang: ru, kind: OTHER_CROP, topic: null, treatment_intent: "no"}
+- {id: D2-52, q: "lehsan ki bimari ka ilaj", lang: ru, kind: OTHER_CROP, topic: null, treatment_intent: "yes"}
+- {id: D2-53, q: "گندم میں زرد رتوا کا حل", lang: ur, kind: OTHER_CROP, topic: null, treatment_intent: "yes"}
+- {id: D2-54, q: "when to harvest potato", lang: en, kind: OTHER_CROP, topic: null, treatment_intent: "no"}
+# --- PRICE (3) ---
+- {id: D2-55, q: "aaj lahore mein piyaz ka bhao kya hai", lang: ru, kind: PRICE, topic: null, treatment_intent: "no"}
+- {id: D2-56, q: "piyaz kahan bechun zyada paise milenge", lang: ru, kind: PRICE, topic: null, treatment_intent: "no"}
+- {id: D2-57, q: "onion price in multan today", lang: en, kind: PRICE, topic: null, treatment_intent: "no"}
+# --- OTHER (3): no crop, no market; must not become a passage ---
+- {id: D2-58, q: "assalam o alaikum", lang: ru, kind: OTHER, topic: null, treatment_intent: "no"}
+- {id: D2-59, q: "mausam kaisa rahega", lang: ru, kind: OTHER, topic: null, treatment_intent: "no"}
+- {id: D2-60, q: "tractor kahan se kiraye par milega", lang: ru, kind: OTHER, topic: null, treatment_intent: "no"}
