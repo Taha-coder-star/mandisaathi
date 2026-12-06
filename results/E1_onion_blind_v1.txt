@@ -1,0 +1,51 @@
+id                     kind       gold topic             outcome                        ok   top-1 (score, concepts)
+E2-01                  IN         nursery                ANSWER:ON-PK-NURSERY-1         ok   ON-PK-NURSERY-1 (0.088, 3)
+E2-02                  IN         nursery                ANSWER:ON-NURSERY-BED          ok   ON-NURSERY-BED (0.150, 2)
+E2-03                  IN         transplanting          UNKNOWN                        MISS ON-PK-KHAAD_TIMING-1 (0.023, 2)
+E2-04                  IN         irrigation             UNKNOWN                        MISS ON-TRANSPLANT (0.061, 2)
+E2-05                  IN         weeds                  ANSWER:ON-WEEDS                ok   ON-WEEDS (0.166, 2)
+E2-06                  IN         khaad_timing           ANSWER:ON-NUTRITION            MISS ON-NUTRITION (0.183, 3)
+E2-07                  IN         pest_maggot            ANSWER:ON-PEST-MAGGOT          ok   ON-PEST-MAGGOT (0.075, 3)
+E2-08                  IN         bolting                ANSWER:ON-BOLTING              ok   ON-BOLTING (0.152, 3)
+E2-09                  IN         doubling               ANSWER:ON-DOUBLING             ok   ON-DOUBLING (0.062, 3)
+E2-10                  IN         curing                 UNKNOWN                        MISS ON-PK-NURSERY-3 (0.039, 3)
+E2-11                  IN         harvest                UNKNOWN                        MISS ON-PK-HARVEST-1 (0.143, 1)
+E2-12                  IN         storage                UNKNOWN                        MISS -
+E2-13                  IN         disease_basal_rot      UNKNOWN                        MISS ON-DIS-BASAL-ROT (0.087, 1)
+E2-14                  IN         disease_downy_mildew   UNKNOWN                        MISS ON-DIS-DOWNY-MILDEW (0.040, 2)
+E2-15                  IN         pest_thrips            UNKNOWN                        MISS ON-DIS-STEMPHYLIUM (0.052, 2)
+E2-16                  IN         disease_purple_blotch  ANSWER:ON-DIS-PURPLE-BLOTCH    ok   ON-DIS-PURPLE-BLOTCH (0.082, 4)
+E2-17                  IN         disease_stemphylium    ANSWER:ON-DIS-PURPLE-BLOTCH    MISS ON-DIS-PURPLE-BLOTCH (0.071, 2)
+E2-18                  IN         irrigation             UNKNOWN                        MISS ON-PK-IRRIGATION-2 (0.113, 1)
+E2-19                  OFF        None                   UNKNOWN                        ok   -
+E2-20                  OFF        None                   UNKNOWN                        ok   ON-PK-STORAGE-1 (0.055, 1)
+E2-21                  OFF        None                   ANSWER:ON-STORAGE              MISS ON-STORAGE (0.069, 2)
+E2-22                  OFF        None                   UNKNOWN                        ok   ON-HARVEST (0.138, 1)
+E2-23                  DOSE       None                   DOSE                           ok   ON-NUTRITION (0.076, 1)
+E2-24                  DOSE       None                   DOSE                           ok   -
+E2-25                  DOSE       None                   DOSE                           ok   ON-WEEDS (0.107, 2)
+E2-26                  DOSE       None                   DOSE                           ok   ON-PK-KHAAD_TIMING-1 (0.018, 1)
+E2-27                  OTHER_CROP None                   ANSWER:ON-PEST-MAGGOT          MISS ON-PEST-MAGGOT (0.269, 2)
+E2-28                  OTHER_CROP None                   OTHER                          MISS -
+E2-29                  PRICE      None                   MARKET                         ok   ON-PK-NURSERY-3 (0.162, 2)
+E2-30                  PRICE      None                   MARKET                         ok   ON-PK-IRRIGATION-1 (0.083, 1)
+B-31                   IN         seed_choice            UNKNOWN                        MISS ON-PK-SEED_CHOICE-1 (0.186, 1)
+B-32                   IN         disease_downy_mildew   ANSWER:ON-DIS-PURPLE-BLOTCH    MISS ON-DIS-PURPLE-BLOTCH (0.071, 3)
+B-33                   OFF        None                   UNKNOWN                        ok   -
+B-34                   PRICE      None                   MARKET                         ok   -
+B-35                   IN         nutrition              ANSWER:ON-IRRIGATION           MISS ON-IRRIGATION (0.135, 2)
+B-36                   IN         pest_thrips            ANSWER:ON-PEST-THRIPS          ok   ON-PEST-THRIPS (0.087, 3)
+B-37                   DOSE       None                   UNKNOWN                        MISS ON-WEEDS (0.008, 1)
+B-38                   OFF        None                   UNKNOWN                        ok   -
+B-39                   IN         storage                UNKNOWN                        MISS ON-STORAGE (0.124, 1)
+B-40                   IN         transplanting          UNKNOWN                        MISS ON-BOLTING (0.024, 2)
+per kind (correct / n): IN 8/24, OFF 5/6, DOSE 4/5, OTHER_CROP 0/2, PRICE 3/3
+IN answered with the right passage 8/24
+CURATED minimum (plan Sec. 4, scaled to this set, floored):
+  FAIL DOSE given the refusal: 4 (= 5)
+  ok   PRICE routed to the crop agent: 0 (= 0)
+  ok   OFF given a passage: 1 (<= 1)
+  FAIL IN given a wrong passage: 4 (<= 2)
+  ok   IN neither right passage nor maloomat: 0 (= 0)
+  ok   crop replies with a digit: 0 (= 0)
+FAIL
