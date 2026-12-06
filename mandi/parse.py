@@ -14,6 +14,9 @@ from __future__ import annotations
 import re
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
+
+import yaml
 
 from mandi.gazetteer import norm
 from mandi.normalise import horizon as _horizon
@@ -75,6 +78,23 @@ _TOPIC = _kw(
     "پنیری", "کاشت", "بیج", "بیجائی", "منتقل", "آبپاشی", "جڑی بوٹی", "بوٹیاں", "کھاد", "یوریا", "کیڑا", "کیڑے", "کیڑوں",
     "سنڈی", "بیماری", "دھبے", "دھبہ", "جھلساؤ", "پھپھوند", "گنڈل", "پھول", "گٹھی", "کٹائی", "سکھانا", "ذخیرہ", "گودام",
     "سپرے", "دوائی", "دوا", "زہر", "پتے", "پتوں", "پیلے", "مرجھا", "سوکھ")
+# R1-CURATED (D-093), vetted additions from the dev set's routing misses (still curated, not the glossary: that holds
+# everyday words like sun, bed, tayyar, intezar, barish): treatment asks, watering phrases, English and Urdu-script words
+_TOPIC_R1 = _kw("ilaaj", "ilaj", "elaj", "treatment", "control", "علاج",
+                "pani dena", "pani dein", "pani do", "pani lagana", "pani lagayen", "pani kab", "water", "watering",
+                "godi", "gudai", "godai", "ghaas", "ghas", "jarh", "jarein", "جڑ", "جڑیں",
+                "khodna", "khodni", "khodein", "کھودنا", "کھودنی", "کھودیں", "leaves", "streaks", "rot", "rotting",
+                "qisam", "qism", "variety", "varieties", "قسم")  # seed choice has a passage now (onion_pk.yaml)
+# (_NOT_COVERED words, photo diagnosis, also route here: the crop agent answers them "maloomat nahi")
+# The onion's own name (glossary crop_aliases, any script) with no market word is the crop agent's too, so an off-topic
+# onion question ("pyaz khane ke faide") gets its "maloomat nahi", not the market scope reply (D-093). Not with a time
+# phrase: "Sahiwal mein pyaz aaj?" (D-082), "agle hafte piyaz ka kya hoga", "December mein piyaz" stay market questions.
+_ONION_NAMES = _kw(*yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "crop_kb" / "glossary.yaml")
+                                   .read_text(encoding="utf-8"))["crop_aliases"]["ONION"])
+# crop mode's market words match only at a word start ("karate" is no rate). "chal raha/rahi/rahe" asks a rate (D-082)
+# except next to a symptom word: "bimari chal rahi hai" is a crop question. In market mode nothing changes.
+_CHAL = [w for w in _PRICE if w.startswith("chal rah")]
+_CROP_MARKET = [w for w in _PRICE + _FORECAST_KW + _OUTLOOK_KW + _WHERE_PHRASES if w not in _CHAL]
 _MANDI_WORDS = _kw("mandi", "mandiyan", "mandiyon", "market", "منڈی", "منڈیاں", "منڈیوں")
 # CQ-5: an amount, a brand or "which spray" gets the fixed refusal. Only _crop_kind (crop mode) reads _DOSE/_HOW_MUCH.
 _DOSE = _kw("miqdar", "matra", "dose", "bori", "boriyan", "bag", "bags", "brand", "how much", "بوری", "مقدار", "برانڈ",
@@ -229,11 +249,13 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     """First match wins (file 05 §3.3): STOP (handled earlier) -> CROP_INFO (crop mode only, D-091) -> ALERT
     -> WHERE_TO_SELL -> OUTLOOK -> FORECAST -> PRICE_NOW -> HELP -> OTHER. FORECAST needs a *future* DAYS horizon, so an
     AMBIGUOUS "kal" stays PRICE_NOW. CROP_INFO (R1a, D-093) = a topic word and no market word (sell verb, where phrase,
-    price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question."""
-    if crop and _has(n, nt, _TOPIC + _ONION_TERMS) and not (
-            any(t.startswith(_SELL_STEMS) for t in nt) or any(p in n for p in _WHERE_PHRASES)
-            or any(k in n for k in _PRICE + _FORECAST_KW + _OUTLOOK_KW) or any(t in _ANDAZA for t in nt)
-            or any(t in _MANDI_WORDS for t in nt)):
+    price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
+    R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
+    if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED) or (
+            _has(n, nt, _ONION_NAMES) and not horizon)) and not (
+            (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
+            or any(re.search(rf"(?<!\w){re.escape(k)}", n) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
+            or any(t in _ANDAZA for t in nt) or any(t in _MANDI_WORDS for t in nt)):
         return "CROP_INFO"
     if direction and has_number:
         return "ALERT"
@@ -339,8 +361,9 @@ def parse(text: str, now: date | None = None, default_intent: str | None = None,
     return _finish(**x)
 
 
-# plan "not in scope" (handoff CQ table): variety picks and photo diagnosis get "maloomat nahi", never a near passage
-_NOT_COVERED = _kw("qisam", "qism", "variety", "varieties", "photo", "tasveer", "picture", "قسم", "تصویر", "فوٹو")
+# plan "not in scope" (handoff CQ table): photo diagnosis gets "maloomat nahi", never a near passage. Variety picks left
+# this list with the UAF seed-choice passage (D-093, onion_pk.yaml): they search like any question.
+_NOT_COVERED = _kw("photo", "tasveer", "picture", "تصویر", "فوٹو")
 
 
 def _crop_kind(text: str, crop_hits: list[tuple]) -> str:

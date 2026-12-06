@@ -2,8 +2,10 @@
 
   python -m mandi.kb.load   (needs DATABASE_URL; exit 1 = nothing loaded)
 
-data/crop_kb/sources.yaml + onion.yaml -> crop_kb_source, crop_kb_chunk. The whole file loads or nothing does: one
-passage that is not `reviewed: true`, or that cites a source whose licence is not OK / PARAPHRASE_ONLY, stops the load.
+data/crop_kb/sources.yaml + onion.yaml -> crop_kb_source, crop_kb_chunk; with CROP_QA=1 also sources_pk.yaml +
+onion_pk.yaml (D-093: the owner-reviewed UAF booklet passages), into the same tables and columns. Everything loads in one
+transaction or nothing does: a passage that is not `reviewed: true`, that cites a missing source or one whose licence is
+not OK / PARAPHRASE_ONLY, or an id that two files share, stops the load.
 """
 import hashlib
 import os
@@ -14,15 +16,36 @@ import psycopg
 import yaml
 
 from mandi.gazetteer import norm
+from mandi.kb import crop_qa
 
 KB_DIR = Path(__file__).resolve().parents[2] / "data" / "crop_kb"
 LOADABLE = {"OK", "PARAPHRASE_ONLY"}
 SOURCE_COLS = ("id", "title", "short_name", "publisher", "year", "url", "licence")
 CHUNK_COLS = ("id", "crop", "topic", "text", "keywords", "source_id", "sha256")
+BASE = ("sources.yaml", "onion.yaml")
+PK = ("sources_pk.yaml", "onion_pk.yaml")  # D-093: loaded only with CROP_QA=1
 
 
 def read(name: str, kb_dir: Path = KB_DIR) -> dict:
     return yaml.safe_load((kb_dir / name).read_text(encoding="utf-8"))
+
+
+def combine(*pairs: tuple[dict, dict]) -> tuple[dict, dict]:
+    """One (sources, corpus) from several (sources, corpus) file pairs. Raises ValueError if two files share a source or
+    passage id, or name different crops."""
+    if len({c["crop"] for _, c in pairs}) != 1:
+        raise ValueError("corpus files name different crops")
+    srcs = [s for src, _ in pairs for s in src["sources"]]
+    passages = [p for _, c in pairs for p in c.get("passages") or []]
+    for kind, ids in (("source", [s["id"] for s in srcs]), ("passage", [p["id"] for p in passages])):
+        if dup := sorted({i for i in ids if ids.count(i) > 1}):
+            raise ValueError(f"{kind} id in two files: {dup}")
+    return {"sources": srcs}, {"crop": pairs[0][1]["crop"], "passages": passages}
+
+
+def files(kb_dir: Path = KB_DIR) -> tuple[dict, dict]:
+    """The (sources, corpus) the bot loads: the base files, plus the PK files when CROP_QA=1."""
+    return combine(*((read(s, kb_dir), read(c, kb_dir)) for s, c in (BASE, PK) if (s, c) == BASE or crop_qa()))
 
 
 def rows(sources: dict, corpus: dict) -> tuple[list[tuple], list[tuple]]:
@@ -33,7 +56,9 @@ def rows(sources: dict, corpus: dict) -> tuple[list[tuple], list[tuple]]:
         raise ValueError("no passages in the corpus")
     if bad := [p["id"] for p in passages if p.get("reviewed") is not True]:
         raise ValueError(f"not reviewed (T2.4): {bad}")
-    if bad := [p["id"] for p in passages if srcs.get(p["source_id"], {}).get("licence") not in LOADABLE]:
+    if bad := [p["id"] for p in passages if p.get("source_id") not in srcs]:
+        raise ValueError(f"source_id not in the sources file: {bad}")
+    if bad := [p["id"] for p in passages if srcs[p["source_id"]].get("licence") not in LOADABLE]:
         raise ValueError(f"source missing or licence not in {sorted(LOADABLE)} (T1.2): {bad}")
     if len({p["id"] for p in passages}) != len(passages):
         raise ValueError("duplicate passage id")
@@ -46,7 +71,7 @@ def rows(sources: dict, corpus: dict) -> tuple[list[tuple], list[tuple]]:
 
 def load(conn: psycopg.Connection, sources: dict | None = None, corpus: dict | None = None) -> int:
     """Replace the KB in one transaction (a passage dropped from the YAML leaves the DB too). Returns passages loaded."""
-    src_rows, chunk_rows = rows(sources or read("sources.yaml"), corpus or read("onion.yaml"))
+    src_rows, chunk_rows = rows(*((sources, corpus) if sources and corpus else files()))
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("DELETE FROM crop_kb_chunk")
         cur.execute("DELETE FROM crop_kb_source")

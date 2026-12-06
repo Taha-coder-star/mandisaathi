@@ -1,0 +1,83 @@
+# D-093: Pakistani onion passages, paraphrased from the UAF booklet (source UAF-PIYAZ; `page` = page of the 6-page PDF,
+# page 1 = cover and imprint). Drafted by Claude from the page images; owner reviewed 5 Dec 2026 (10 kept, 6 fixed per the review sheet).
+crop: ONION
+passages:
+  - id: ON-PK-SEED_CHOICE-1
+    topic: seed_choice
+    source_id: UAF-PIYAZ
+    page: 2
+    keywords: ["beej", "qisam", "variety", "intikhab", "kaunsa", "konsa", "seed", "chhote din", "lambe din", "ganthi", "بیج", "قسم", "اقسام"]
+    text: "Piyaz ki qisam apne ilaqe mein din ki lambai ke hisab se chunein. Pakistan mein chhote dino wali qismein kamyabi se kasht hoti hain, aur darmiyane dino wali bhi kamyab hain. Lambe dino wali qismein zyada paidawar wali hoti hain, magar maidani ilaqon mein yeh sirf patte banati hain aur ganthi nahi banatin, is liye inhein maidan mein na lagayein. Beej lene se pehle apne mehkama zaraat se poochein ke yeh qisam aap ke ilaqe ke liye munasib hai."
+    reviewed: true
+
+  - id: ON-PK-KHAAD_TIMING-1
+    topic: khaad_timing
+    source_id: UAF-PIYAZ
+    page: 3
+    keywords: ["khaad", "gobar", "khad", "kab", "waqt", "kasht se pehle", "fertilizer", "manure", "کھاد", "گوبر"]
+    text: "Agar zameen zyada zarkhez na ho to khet mein paneeri lagane se mahine bhar pehle gobar ki gali sari khaad dalein aur achhi tarah zameen mein mila dein. Achhi paidawar ke liye gobar ke saath kimyai khaad bhi lazmi hai. Kimyai khaad ki pehli khuraak khet mein paneeri lagate waqt zameen mein di jati hai. Miqdar ke liye apne mehkama zaraat se poochein."
+    reviewed: true
+
+  - id: ON-PK-KHAAD_TIMING-2
+    topic: khaad_timing
+    source_id: UAF-PIYAZ
+    page: 3-4
+    keywords: ["khaad", "khad", "muntaqli", "ganthi", "kab dein", "doosri khuraak", "gudai", "fertilizer", "کھاد", "گانٹھ"]
+    text: "Paneeri ki muntaqili ke takreeban mahine baad khaad ki doosri khuraak dein. Phir jab piyaz ganthi banane lagay to gudai kar ke khaad ki aakhri khuraak dein aur saath hi aabpashi kar dein. Miqdar ke liye apne mehkama zaraat se poochein."
+    reviewed: true
+
+  - id: ON-PK-NURSERY-1
+    topic: nursery
+    source_id: UAF-PIYAZ
+    page: 2-3
+    keywords: ["paneeri", "nursery", "kab", "waqt", "october", "november", "july", "agaiti", "bijai", "kasht", "پنیری", "کاشت", "اگیتی"]
+    text: "Punjab ke maidani ilaqon mein darmiyani fasal ki paneeri aam taur par October aur November mein kasht hoti hai, aur khet mein December aur January mein lagti hai. Agaiti fasal ki paneeri July mein boyi jati hai, magar is mahine garmi aur barish ki wajah se paneeri ki dekh bhaal mushkil hoti hai."
+    reviewed: true
+
+  - id: ON-PK-NURSERY-2
+    topic: nursery
+    source_id: UAF-PIYAZ
+    page: 2-3
+    keywords: ["paneeri", "kyari", "nursery", "beej", "bone", "dhakna", "bhusa", "fawwara", "پنیری", "کیاری", "بیج"]
+    text: "Paneeri ke liye chhoti lambi kyariyan banayein. Qataaron mein kam gehrai par beej boyein aur upar patton ki gali sari khaad ya ret daal dein. Fawware se aahista pani lagayein taa ke kyari mein pani khara na ho aur nami bani rahe. October November ki paneeri ko aam taur par dhankne ki zaroorat nahi hoti, magar din mein garmi zyada ho to sarkanda ya parali se dhank dein, aur jis din beej ugna shuru ho usi din dhakan utar dein."
+    reviewed: true
+
+  - id: ON-PK-NURSERY-3
+    topic: nursery
+    source_id: UAF-PIYAZ
+    page: 3
+    keywords: ["set", "sets", "agaiti", "agaiti piyaz", "chhoti ganthi", "july", "august", "nursery", "bijai", "سیٹ", "اگیتی"]
+    text: "Agaiti piyaz ke liye set ka tareeqa bhi hai. February mein lagayi paneeri ki chhoti ganthiyan, jab patte sukh jayein, zameen se nikal kar khuli hawadar jagah par latka kar ya tokriyon mein rakh lete hain, aur July ya August mein khet mein lagate hain. Is se fasal aam fasal se kuch mahine pehle mandi mein aa jati hai aur rate aksar behtar milta hai."
+    reviewed: true
+
+  - id: ON-PK-IRRIGATION-1
+    topic: irrigation
+    source_id: UAF-PIYAZ
+    page: 4
+    keywords: ["pani", "aabpashi", "sinchai", "jarein", "har hafte", "kitna", "irrigation", "water", "پانی", "آبپاشی"]
+    text: "Piyaz ki jarein zameen mein zyada gehri nahi jatin aur jarh par bal bhi nahi hote, is liye is ko doosri fasalon se zyada aabpashi chahiye. Shuru ki kuch aabpashiyan har hafte karein, phir mausam dekh kar waqfa kam ya zyada kar lein. Aabpashi mein der karne se piyaz ki barhwar sust ho jati hai."
+    reviewed: true
+
+  - id: ON-PK-IRRIGATION-2
+    topic: irrigation
+    source_id: UAF-PIYAZ
+    page: 4
+    keywords: ["pani", "aabpashi", "ganthi", "phatna", "pani ki kami", "band", "pakne", "irrigation", "پانی", "گانٹھ", "پھٹنا"]
+    text: "Ganthi banne ke dauran agar der tak pani ki kami rahe aur phir achanak pani lagaya jaye to ganthiyan phatne lagti hain. Lagatar pani ki kami se ganthiyan chhoti reh jati hain aur paidawar ghat jati hai. Jab ganthiyan pakne ke qareeb hon to aabpashi band kar dein taa ke zameen khushk ho jaye aur piyaz der tak store ho sake."
+    reviewed: true
+
+  - id: ON-PK-HARVEST-1
+    topic: harvest
+    source_id: UAF-PIYAZ
+    page: 4
+    keywords: ["katai", "kataai", "pakna", "tayyar", "nishani", "patte jhukna", "harvest", "ripe", "کٹائی", "پکنا"]
+    text: "Piyaz ko pakne ke liye garm aur khushk mausam chahiye. Pakne ki nishani yeh hai ke kuch paudon ke patte gardan ke qareeb se jhukne lagte hain. December aur January mein lagayi paneeri April ya May mein tayyar hoti hai, jabke set se lagayi fasal December mein pak jati hai. Sard mausam mein patte khud nahi jhukte, to unhein paon se jhuka dein, phir kataai karein."
+    reviewed: true
+
+  - id: ON-PK-STORAGE-1
+    topic: storage
+    source_id: UAF-PIYAZ
+    page: 2,5
+    keywords: ["zakhira", "store", "storage", "gardan", "mota gardan", "hawadar", "garmi", "bori", "ذخیرہ", "گردن"]
+    text: "Zakhire ke liye sirf woh piyaz rakhein jin ki gardan sakht aur khushk ho. Mote gardan wale piyaz alag kar dein, kyunke un mein nami zyada hoti hai aur woh jaldi kharab hote hain. Zakhira karne se pehle safai aur chhantai karein aur bimar piyaz nikal dein. Aisi jagah rakhein jahan hawa aaram se guzre. Punjab ka piyaz garmi mein pakta hai, is liye lambe zakhire ke liye zyada munasib nahi."
+    reviewed: true

@@ -57,7 +57,7 @@ from mandi.decide import distance, f2
 from mandi.gazetteer import norm
 from mandi.gazetteer import read as read_gazetteer
 from mandi.kb import crop_qa
-from mandi.kb.search import MIN_SCORE, search
+from mandi.kb.search import keyword_tier_a
 from mandi.parse import BURST_SLOTS, STOP_WORDS, alert_terms, has_intent_word, parse, parse_burst  # STOP_WORDS: one stop set (7.1)
 from mandi.resolve import resolve_crop, resolve_place
 
@@ -329,16 +329,16 @@ def _facts(conn, parsed: dict, lang: str, now: datetime, crop: bool = False) -> 
 
 
 def _crop(conn, a: dict) -> tuple[render.Reply, list[dict]]:
-    """A CROP_INFO turn (onion Q&A agent, D-088), never the LLM: the fixed reply for its kind, else the best passage at or
-    over MIN_SCORE, validated, else "maloomat nahi" (CQ-4). Returns (reply, the message_log calls: kind, chunk, score and
-    any rejection, CQ-11; never the question, which the inbound row already keeps)."""
+    """A CROP_INFO turn (onion Q&A agent, D-088), never the LLM: the fixed reply for its kind, else the passage
+    keyword_tier_a picks (D-093 CURATED), validated, else "maloomat nahi" (CQ-4). Returns (reply, the message_log calls:
+    kind, chunk, score and any rejection, CQ-11; never the question, which the inbound row already keeps)."""
     out = {"kind": a["kind"], "chunk": None, "score": None}
     fixed = {"DOSE": render.crop_dose, "OTHER_CROP": render.crop_other, "ASK_CROP": render.crop_ask}
     reply = fixed[a["kind"]]() if a["kind"] in fixed else render.unknown("ru")
-    if a["kind"] == "ANSWER" and (hits := search(conn, a["q"])) and hits[0][1] >= MIN_SCORE:
-        out["chunk"], out["score"] = hits[0][0], round(hits[0][1], 4)
+    if a["kind"] == "ANSWER" and (hit := keyword_tier_a(conn, a["q"])):
+        out["chunk"], out["score"] = hit[0], round(hit[1], 4)
         text, source = conn.execute("SELECT c.text, s.short_name FROM crop_kb_chunk c JOIN crop_kb_source s ON s.id = c.source_id"
-                                    " WHERE c.id = %s", (hits[0][0],)).fetchone()
+                                    " WHERE c.id = %s", (hit[0],)).fetchone()
         reply = render.crop_info(text, source)
         if reasons := render.validate_cropqa(conn, reply.text):
             reply, out["rejected"] = render.unknown("ru"), reasons
