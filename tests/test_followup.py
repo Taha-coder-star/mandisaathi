@@ -178,12 +178,14 @@ def test_not_a_follow_up(state, text, slots):
 @pytest.mark.parametrize("text, pos", [
     ("2 number wali ki tafseel", 2), ("number 3 ka rate", 3), ("pehli wali", 1), ("doosri wali mandi ka andaza", 2),
     ("the second one", 2), ("دوسری والی منڈی کا ریٹ", 2), ("teen no wali", 3), ("1 number wali ki tafseel", 1),
+    ("3 wali ki tafseel", 3), ("1 wali", 1), ("2 wala ki tafseel", 2), ("2 والی کی تفصیل", 2),
 ])
 def test_find_ref(text, pos):
     assert fu.find_ref(text).position == pos
 
 
-@pytest.mark.parametrize("text", ["50 mann pyaz", "nahi, 2 mann", "doosri mandi", "pehle wala", "no 2 mann", "2 bori"])
+@pytest.mark.parametrize("text", ["50 mann pyaz", "nahi, 2 mann", "doosri mandi", "pehle wala", "no 2 mann", "2 bori",
+                                  "50 wali bori", "100 wala bag", "4 wali", "10 wali ki tafseel", "3 one"])
 def test_find_ref_ignores(text):
     assert fu.find_ref(text) is None
 
@@ -265,3 +267,14 @@ def test_no_number_or_a_position_is_not_an_alert_follow_up():
     f = fu.merge("ALERT", parse(ref.rest, TODAY)["slots"], alert_state(), "x", NOW, ref=ref, ref_mandi="SAHIWAL",
                  direction="ABOVE", threshold=3000)
     assert f is None
+
+
+def test_find_named_is_the_position_of_a_listed_mandi_by_its_detail_word():
+    shown = ["OKARA", "SAHIWAL", "FAISALABAD"]
+    r, m = fu.find_named("Sahiwal ki tafseel", shown)
+    assert (r.position, r.raw, r.rest, m) == (2, "Sahiwal", "ki tafseel", "SAHIWAL")
+    assert fu.find_named("Faisalabad ka hisaab", shown)[0].position == 3
+    r, _ = fu.find_named("Pyaz 50 mann Okara se 1. Okara 2. Sahiwal 3. Faisalabad Sahiwal ki tafseel", shown)
+    assert r.position == 2 and r.rest.endswith("3. Faisalabad ki tafseel")
+    assert fu.find_named("Lahore ki tafseel", shown) is None      # not in the list
+    assert fu.find_named("Sahiwal ka rate", shown) is None        # no detail word
