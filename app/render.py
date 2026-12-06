@@ -490,6 +490,18 @@ def crop_info(text: str, source: str) -> Reply:
     return _reply(f"{text}{ZARIYA}{source}\n{CROP_DISCLOSURE}")
 
 
+def crop_unknown() -> Reply:
+    """CQ-4 in crop mode (D-094): no checked answer; the reply does not claim the bot is mandi-only."""
+    return _reply("Is ka koi jaancha hua jawab mere paas nahi. Apne zaraat daftar se poochein. Mandi ka rate poochna ho to"
+                  " 'mandi' likhein.")
+
+
+def crop_unsupported() -> Reply:
+    """An image, location ... in crop mode (D-094)."""
+    return _reply("Main sirf likha hua message ya voice note samajhta hoon. Piyaz ke baare mein likh kar poochein, ya"
+                  " mandi ka rate poochna ho to 'mandi' likhein.")
+
+
 def crop_dose() -> Reply:
     """CQ-5: no amount, brand or chemical, ever."""
     return _reply("Dawai ya khaad kitni daalni hai, ya kaunsa brand, ye main nahi batata. Is ke liye apne paas ke zaraat daftar"

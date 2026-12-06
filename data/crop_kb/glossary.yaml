@@ -278,7 +278,7 @@ concepts:
   - {id: sorting_grading, generic: true, topic: harvest, en: [sorting, grading, remove diseased, separate bulbs], ru: [chhantai, chantai, alag karna, beemar ganthiyan alag, grading, aala darje], ur: ["چھانٹی", "الگ کرنا", "بیمار گانٹھیں الگ"]}
   - {id: field_wait, generic: true, topic: harvest, en: [wait before harvest, leave in field, delay harvest], ru: [khet mein chhorna, intezar, der se katai, katai mein der, jaldi katai], ur: ["کھیت میں چھوڑنا", "انتظار", "کٹائی میں دیر"]}
   # ---- curing ----
-  - {id: curing, topic: curing, en: [curing, cure, drying bulbs, dry onions], ru: [curing, sukhana, sukhaana, sukhane, sukhayein, sukhai, piyaz sukhana, sukha lena], ur: ["سکھانا", "سکھائیں", "سکھائی", "کیورنگ"]}
+  - {id: curing, topic: curing, en: [curing, drying bulbs, dry onions], ru: [curing, sukhana, sukhaana, sukhane, sukhayein, sukhai, piyaz sukhana, sukha lena], ur: ["سکھانا", "سکھائیں", "سکھائی", "کیورنگ"]}
   - {id: neck_dry, generic: true, topic: curing, en: [dry neck, tight neck, neck dry], ru: [gardan khushk, gardan sookh, gardan sakht, gardan patli, gardan band], ur: ["گردن خشک", "گردن سوکھ", "گردن سخت"]}
   - {id: sunscald, topic: curing, en: [sunscald, sunburn, sun damage, scald], ru: [dhoop se jalna, dhoop lag, dhoop ka nuqsan, dhoop se bachayein, ganthi jal gayi], ur: ["دھوپ سے جلنا", "دھوپ لگ", "دھوپ کا نقصان"]}
   - {id: sun_shade, generic: true, topic: curing, en: [sun, shade, sunlight, under shade], ru: [dhoop, saya, chhaon, chaon, chhaanv, sayay mein, dhoop mein], ur: ["دھوپ", "سایہ", "چھاؤں", "سائے میں"]}
