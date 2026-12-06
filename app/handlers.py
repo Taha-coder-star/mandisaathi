@@ -494,6 +494,12 @@ def _text_turn(conn, job, to: str, msgs: list[dict], parts: list[tuple[str, bool
     for i, p in enumerate(texts):  # the reference words are cut out before parsing ("wali" is not a place)
         if r := followup.find_ref(p):
             ref, texts[i] = r, r.rest
+    if ref is None and (state.get("intent") or {}).get("value") == "WHERE_TO_SELL":  # "Sahiwal ki tafseel" (D-096)
+        shown = [m for n in (1, 2, 3) if (m := qstate.resolve_position(conn, u, n, now, _quoted(msgs)))]
+        for i, p in enumerate(texts):
+            if got := followup.find_named(p, shown):
+                (ref, ref_mandi), texts[i] = (got[0], got[1]), got[0].rest
+                break
     crop = crop_qa() and state.get("agent") == "crop"  # D-091: CROP_INFO only in the crop agent's mode
     rule, won = parse_burst(texts, today, crop=crop)
     stored = (state.get("intent") or {}).get("value")

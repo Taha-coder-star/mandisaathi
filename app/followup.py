@@ -48,6 +48,7 @@ _ORD = {norm(w): n for ws, n in (("pehli pehla pahli pahla first پہلی پہل
 _NUMBER = _n("number", "nambar", "nmbr", "نمبر")  # "number 2"; after a number also "no" ("2 no wali")
 _WALI = _n("wali", "wala", "wale", "vali", "vala", "one", "والی", "والا", "والے")
 _MANDI = _n("mandi", "منڈی")
+_DETAIL = _n("tafseel", "tafsil", "tafseelat", "hisaab", "hisab", "تفصیل", "حساب")
 _NO = _n("nahi", "nahin", "nhi", "nai", "no", "نہیں")
 _ALSO = _n("bhi", "also", "too", "بھی")
 TOOL_INTENTS = ("PRICE_NOW", "FORECAST", "WHERE_TO_SELL", "OUTLOOK")  # ALERT follow-ups: only with their own number
@@ -79,6 +80,8 @@ def find_ref(text: str) -> Ref | None:
             pos = _NUM[nxt]
         elif t in _ORD and nxt in _WALI:
             pos = _ORD[t]
+        elif t in "123" and len(t) == 1 and nxt in _WALI - {"one"}:  # "3 wali ki tafseel"; "50 wali bori" is a quantity
+            pos = int(t)
         else:
             continue
         j = i + 2
@@ -87,6 +90,32 @@ def find_ref(text: str) -> Ref | None:
         raw = " ".join(w.strip("?,.!؟،") for w in words[i:i + 2])
         return Ref(pos, raw, " ".join(words[:i] + words[j:]))
     return None
+
+
+def find_named(text: str, shown: list[str]) -> tuple[Ref, str] | None:
+    """"Sahiwal ki tafseel", "Faisalabad ka hisaab": a detail word and a mandi of the latest list (`shown`, best first)
+    -> (that position, the mandi). The mandi nearest the detail word wins when a pasted list names several. A mandi
+    not in the list is not a position (the normal place-add / scope reply)."""
+    words = text.split()
+    toks = [norm(w) for w in words]
+    d = next((i for i, t in enumerate(toks) if t in _DETAIL), None)
+    if d is None:
+        return None
+    best = None
+    for i in range(len(toks)):
+        for n in (1, 2):
+            if not toks[i:i + n] or "" in toks[i:i + n]:
+                continue
+            r = resolve_place(" ".join(toks[i:i + n]))
+            if r.status == "RESOLVED" and r.ids[0] in shown:
+                dist = min(abs(i - d), abs(i + n - 1 - d))
+                if best is None or dist < best[0]:
+                    best = (dist, i, n, r.ids[0])
+    if best is None:
+        return None
+    _, i, n, m = best
+    raw = " ".join(w.strip("?,.!؟،") for w in words[i:i + n])
+    return Ref(shown.index(m) + 1, raw, " ".join(words[:i] + words[i + n:])), m
 
 
 def ops(text: str) -> tuple[bool, bool]:

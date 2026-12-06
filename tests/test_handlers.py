@@ -958,6 +958,25 @@ def test_cross_answer_question_then_ref_tap_answers_the_kept_message(mandi_db, g
     assert "ask_ref" not in state_of(conn) and qstate.snapshot(state_of(conn))["quantity_kg"] == 2000
 
 
+def test_three_wali_and_a_listed_mandi_name_give_that_mandis_detail_card(mandi_db, gw, monkeypatch):
+    """D-096: "3 wali ki tafseel", "<mandi 2> ki tafseel" and "<mandi 3> ka hisaab" = the F2 detail card (no list asked,
+    even with the list pasted into the message); a mandi not in the list is not a position."""
+    conn = mandi_db
+    fc = f2_db(conn, monkeypatch)
+    handlers.handle_turn(conn, seed_turn(conn, "Okara se 50 mann tamatar kahan bechoon"))
+    tomato, km = f2_oracle(conn, fc, "TOMATO", 50)
+    ms = [r["mandi_id"] for r in tomato["rows"]]
+    names = [render.place_name(m, "ru") for m in ms]
+    pasted = "Tamatar 50 mann Okara se " + " ".join(f"{i}. {n}" for i, n in enumerate(names, 1))
+    for text, pos in (("3 wali ki tafseel", 3), (f"{names[1]} ki tafseel", 2), (f"{names[2]} ka hisaab", 3),
+                      (f"{pasted} {names[1]} ki tafseel", 2)):
+        handlers.handle_turn(conn, seed_turn(conn, text))
+        d = detail_oracle(fc, km, "TOMATO", ms[pos - 1], 50)
+        assert gw.sends[-1][1] == render.ref_echo(pos, ms[pos - 1], render.f2_detail(d, "ru"), "ru").text, text
+    assert qstate.snapshot(state_of(conn))["intent"] == "WHERE_TO_SELL"
+    assert qstate.snapshot(state_of(conn))["place"] == {"canonical": "OKARA", "role": "ORIGIN"}
+
+
 def test_reference_without_a_recent_list_asks_for_the_mandi(mandi_db, gw, monkeypatch):
     f2_db(mandi_db, monkeypatch)
     handlers.handle_turn(mandi_db, seed_turn(mandi_db, "2 number wali ki tafseel"))  # nothing stored, nothing shown

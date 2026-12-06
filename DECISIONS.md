@@ -1409,3 +1409,8 @@ Scope: Track A per `handoffs/reply_sheet.md` (169 rows: every Roman Urdu / Urdu-
 
 ## D-095 · 2026-12-06 · Owner · PROPOSED (owner deviation from the pre-registered NO-GO of D-093: onion agent enabled on the VM for 7 Dec)
 - **Decision:** the onion agent is enabled on the VM (`CROP_QA=1`) for 7 Dec despite the E1 and E1-v2 blind FAIL. It is reachable only after the farmer sends "salahkar"; the market path was parity-checked identical (D-094). The jury is told: the blind tests failed, and the post-eval fixes (D-094) are unscored.
+
+## D-096 · 2026-12-06 · Owner · CONFIRMED (two follow-up fixes found in the 6 Dec phone test)
+- **Found:** after a "Kahan bechoon" list, `3 wali ki tafseel` got the generic scope reply, and `Sahiwal ki tafseel` (a listed mandi) gave OTHER or, with the list pasted, a new where-to-sell from Sahiwal.
+- **Fix (app/followup.py, app/handlers.py only):** `find_ref` also takes a bare digit 1-3 directly before wali/wala/wale (a quantity such as "50 wali bori" is not a position). New `followup.find_named`: with a stored WHERE_TO_SELL, a detail word (tafseel, hisaab; Urdu) plus a mandi of the latest list gives that position through the existing DETAIL path (origin, crop and quantity stay from state; the mandi is named, so no cross-answer question). A mandi not in the list keeps today's behaviour.
+- **Parity:** `mandi/` and `scripts/` are untouched, so `parse()`/`parse_burst()` outputs are identical by construction; goldens (demo/golden) unchanged.
