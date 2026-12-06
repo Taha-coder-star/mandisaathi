@@ -315,7 +315,8 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
     R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
     if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED + _GLOSSARY_PHRASES) or (
-            (_has(n, nt, _ONION_NAMES) or (_names_other_crop(nt) and not place)) and not horizon) or _dose(n, nt, route=True)) and not (
+            (_has(n, nt, _ONION_NAMES) or (_names_other_crop(nt) and not place)) and not horizon)
+            or _dose(n, nt, route=True)) and not (
             (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
             or any(_crop_market_at(n, k) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
             or any(t in _ANDAZA for t in nt) or any(t in _MANDI_WORDS for t in nt)):
