@@ -1,7 +1,7 @@
 # Piyaz Salahkar: local prototype demo (laptop, Mon 7 Dec 2026)
 
 ## Purpose and honesty frame
-- BACKUP ONLY since D-095: the live bot runs the onion agent (`fyp1-demo-4`, `CROP_QA=1`, behind `salahkar`). Use this laptop demo only if the live onion misbehaves. The agent failed its pre-registered blind tests (v1 8/24, v2 8/24 right passage).
+- BACKUP ONLY since D-095: the live bot runs the onion agent (`fyp1-demo-5`, `CROP_QA=1`, behind `salahkar`). Use this laptop demo only if the live onion misbehaves. The agent failed its pre-registered blind tests (v1 8/24, v2 8/24 right passage).
 - This demo runs the same crop-mode code path as the scorer, locally, on a throwaway database with the 27 reviewed passages. No network, no Gemini, no WhatsApp.
 - Every question is from the DEV sets (the ones we tuned on), on purpose. They show how the design works, not how well it does. The blind result is on the results slide.
 
