@@ -35,7 +35,7 @@ Gemini free-tier quota resets at 13:00 PKT (midnight Pacific). Sunday's tests an
 4. On the VM after s2+s3: `m4_check live` (command in the rehearsal file), expect `M4 (live): PASS`.
 5. s5 a to e (guardrails), then `s5_check live`, expect `Scenario 5 (live): PASS`.
 6. s4 alert goes LAST among market scenarios (the trigger changes the Lahore tomato rate): one [Haan] tap, then `sudo sh scripts/demo_trigger_alert.sh 2026-12-05`.
-7. Onion, separate from the phone: leave the phone, switch to the laptop. Run the local prototype demo (`handoffs/2026-12-06_onion_local_demo.md`, five dev-set questions, `--pause`), then show the results slide (text in `handoffs/2026-12-07_jury_card.md`). The phone is not in `salahkar` mode and the live bot has no onion.
+7. Onion on the phone (D-095): send `salahkar`, then `piyaz par thrips aa gaye hain`, `piyaz ko yuriya kitni deni hai` (refusal), then `mandi` to go back. Then the results slide (`handoffs/2026-12-07_jury_card.md`). Backup if live onion misbehaves: the laptop prototype demo (`handoffs/2026-12-06_onion_local_demo.md`).
 8. Hand the phone to the jury with the "Try these" card. Afterwards send `STOP` and check the counts (rehearsal file).
 
 
