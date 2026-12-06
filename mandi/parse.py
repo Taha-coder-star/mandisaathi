@@ -84,24 +84,39 @@ _TOPIC_R1 = _kw("ilaaj", "ilaj", "elaj", "treatment", "control", "علاج",
                 "pani dena", "pani dein", "pani do", "pani lagana", "pani lagayen", "pani kab", "water", "watering",
                 "godi", "gudai", "godai", "ghaas", "ghas", "jarh", "jarein", "جڑ", "جڑیں",
                 "khodna", "khodni", "khodein", "کھودنا", "کھودنی", "کھودیں", "leaves", "streaks", "rot", "rotting",
-                "qisam", "qism", "variety", "varieties", "قسم")  # seed choice has a passage now (onion_pk.yaml)
+                "qisam", "qism", "variety", "varieties", "قسم",  # seed choice has a passage now (onion_pk.yaml)
+                # v2: everyday farming words the first list missed (plurals, Urdu script, nutrients, sprouting)
+                "bootiyon", "جڑی بوٹیوں", "گوڈی", "گوڈائی", "nitrogen", "phosphorus", "phosphate", "potash", "khuraak", "khurak",
+                "خوراک", "sinchai", "سینچائی", "kyari", "کیاری", "dandi", "ڈنڈی", "koonpal", "konpal", "kopal", "کونپل",
+                "کونپلیں", "jhulas", "جھلس", "گھاس", "سڑ رہی", "سڑ رہا", "سڑ گئی", "سڑ گیا", "سڑنے", "سڑاند", "گل رہی", "گل رہا",
+                "گل گئی", "گل گئے", "fungicide", "insecticide", "herbicide", "weedicide")
 # (_NOT_COVERED words, photo diagnosis, also route here: the crop agent answers them "maloomat nahi")
 # The onion's own name (glossary crop_aliases, any script) with no market word is the crop agent's too, so an off-topic
 # onion question ("pyaz khane ke faide") gets its "maloomat nahi", not the market scope reply (D-093). Not with a time
 # phrase: "Sahiwal mein pyaz aaj?" (D-082), "agle hafte piyaz ka kya hoga", "December mein piyaz" stay market questions.
-_ONION_NAMES = _kw(*yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "crop_kb" / "glossary.yaml")
-                                   .read_text(encoding="utf-8"))["crop_aliases"]["ONION"])
+_GLOSSARY = yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "crop_kb" / "glossary.yaml").read_text(encoding="utf-8"))
+_ONION_NAMES = _kw(*_GLOSSARY["crop_aliases"]["ONION"])
+# v2: a multi-word term of a topic concept ("khet mein lagana", "double bulbs", "khuraak ki kami") is a farming phrase too. Single
+# words stay curated (_TOPIC, _TOPIC_R1): the glossary's everyday single words (sun, bed, os, tayyar) must not take chat.
+_GLOSSARY_PHRASES = sorted({norm(t) for c in _GLOSSARY["concepts"] if c["topic"] for t in (*c["en"], *c["ru"], *c["ur"])
+                            if len(norm(t).split()) > 1})
 # another crop named (Punjab's field crops, vegetables and fruit, any script) is crop_other's too, with no market word and no time
 # phrase (v2): the glossary list, not the market gazetteer, so "lehsan" or "گندم" are handled however the resolver sees them
-_OTHER_CROPS = _kw(*yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "crop_kb" / "glossary.yaml")
-                                   .read_text(encoding="utf-8"))["other_crops"])
+_OTHER_CROPS = _kw(*_GLOSSARY["other_crops"])
+_OBLIQUE = ("", "on", "ein", "en", "ay", "ey", "e", "i", "a", "ya", "yan", "yon", "ain", "aan", "وں", "یں", "یاں", "ے")
+
+
+def _names_other_crop(nt: list[str]) -> bool:
+    """A crop name, also in its plural or oblique form ("mirchon", "lehsan ki"), never a longer word that merely starts with it."""
+    return any(t[len(c):] in _OBLIQUE for t in nt for c in _OTHER_CROPS if t.startswith(c) and (len(c) >= 4 or t == c))
 # crop mode's market words match only at a word start ("karate" is no rate). "chal raha/rahi/rahe" asks a rate (D-082)
 # except next to a symptom word: "bimari chal rahi hai" is a crop question. In market mode nothing changes.
 _CHAL = [w for w in _PRICE if w.startswith("chal rah")]
 _CROP_MARKET = [w for w in _PRICE + _FORECAST_KW + _OUTLOOK_KW + _WHERE_PHRASES if w not in _CHAL]
 _MANDI_WORDS = _kw("mandi", "mandiyan", "mandiyon", "market", "منڈی", "منڈیاں", "منڈیوں")
 # CQ-5: an amount, a brand or "which spray" gets the fixed refusal. Only _crop_kind (crop mode) reads _DOSE/_HOW_MUCH.
-_DOSE = _kw("miqdar", "matra", "dose", "bori", "boriyan", "bag", "bags", "brand", "how much", "بوری", "مقدار", "برانڈ",
+_DOSE = _kw("miqdar", "matra", "dose", "ratio", "nisbat", "dilution", "concentration", "نسبت", "bori", "boriyan", "bag", "bags",
+            "brand", "how much", "بوری", "مقدار", "برانڈ",
             *(f"{a} {b}" for a in ("konsi", "kaunsi", "konsa", "kaunsa", "kon si", "kaun si", "kon sa", "kaun sa", "which",
                                    "kis", "کون سی", "کونسی")
               for b in ("dawai", "dawa", "spray", "zehar", "pesticide", "medicine", "fungicide", "insecticide", "دوائی", "دوا",
@@ -293,8 +308,8 @@ def _intent(n: str, nt: list[str], horizon: dict | None, direction: str | None, 
     AMBIGUOUS "kal" stays PRICE_NOW. CROP_INFO (R1a, D-093) = a topic word and no market word (sell verb, where phrase,
     price, forecast, outlook or andaza word, mandi word), so a month, "agle hafte" or a place alone never takes a crop question.
     R1-CURATED: an alert (a direction and a number) stays ALERT; market words match at a word start (see _CROP_MARKET)."""
-    if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED) or (
-            _has(n, nt, _ONION_NAMES + _OTHER_CROPS) and not horizon) or _dose(n, nt)) and not (
+    if crop and (_has(n, nt, _TOPIC + _ONION_TERMS + _TOPIC_R1 + _NOT_COVERED + _GLOSSARY_PHRASES) or (
+            (_has(n, nt, _ONION_NAMES) or _names_other_crop(nt)) and not horizon) or _dose(n, nt)) and not (
             (direction and has_number) or any(t.startswith(_SELL_STEMS) for t in nt)
             or any(_crop_market_at(n, k) for k in _CROP_MARKET + ([] if _has(n, nt, _SYMPTOM) else _CHAL))
             or any(t in _ANDAZA for t in nt) or any(t in _MANDI_WORDS for t in nt)):
@@ -415,7 +430,7 @@ def _crop_kind(text: str, crop_hits: list[tuple]) -> str:
     nt = n.split()
     if _dose(n, nt) or (_has(n, nt, _HOW_MUCH) and _has(n, nt, _TREATMENT) and not _has(n, nt, _FERTILIZER)):
         return "DOSE"
-    if any("ONION" not in r.ids for _raw, r, _i in crop_hits) or _has(n, nt, _OTHER_CROPS):
+    if any("ONION" not in r.ids for _raw, r, _i in crop_hits) or _names_other_crop(nt):
         return "OTHER_CROP"
     if _has(n, nt, _NOT_COVERED):
         return "NOT_COVERED"

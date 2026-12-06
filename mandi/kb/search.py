@@ -30,6 +30,7 @@ from mandi.kb.safety import is_safety
 
 GLOSSARY = Path(__file__).resolve().parents[2] / "data" / "crop_kb" / "glossary.yaml"
 MAX_GROUPS = 20  # a long message stays one bounded query (each group is one tsquery per passage)
+AFTER = re.compile(r" (?:ke baad|ke bad|کے بعد) ")
 OFF_PREFIX = "off_"  # glossary concepts of questions that are not agronomy (v2): any one of them abstains
 R_MIN = 0.05  # a floor under every dev answer (lowest 0.059 over the 27 passages); on dev the group rules decide
 DF_MAX = 2  # a single-group hit must be specific (matches <= 2 passages: "gandal") ...
@@ -63,12 +64,15 @@ for _v, _k in SYNONYMS.items():
 
 def skel(tok: str) -> str:
     """A spelling-insensitive key for a Roman Urdu token (v2: farmers spell one word many ways): q->k, ee->i, oo->u, ay/ey->e,
-    doubled letters once ("paani", "pani", "panee" and "paneeri", "pneri" stay apart where a vowel is missing; the glossary's own
-    spellings cover those). Urdu script is left as is. Used only to look words up, never in a tsquery."""
+    doubled letters once, -ein/-ain/-ayen endings alike, and in a word of 5+ letters a last vowel a/e/i alike ("nikalna",
+    "nikalne"; "peela", "peele"). "paneeri" and "pneeri" stay apart: the glossary lists such spellings itself. Urdu script is
+    left as is. Used only to look words up, never in a tsquery."""
     if not tok.isascii():
         return tok
     t = tok.replace("q", "k").replace("ee", "i").replace("oo", "u").replace("ay", "e").replace("ey", "e")
-    return re.sub(r"(.)+", r"", t)
+    t = re.sub(r"(.)\1+", r"\1", t)
+    t = re.sub(r"(?:aein|aen|ein|ain)$", "en", t)  # sukhayein, sukhain, sukhaen -> sukhen
+    return t[:-1] + "a" if len(t) >= 5 and t[-1] in "aei" else t
 
 
 STOP = frozenset(skel(norm(w)) for w in """mein main ma ka ki ke kya kia hai hain hy he se ko aur or kahan kab kaise kese kaisay kyun
@@ -83,9 +87,14 @@ STOP = frozenset(skel(norm(w)) for w in """mein main ma ka ki ke kya kia hai hai
     کرنے کرنی سہی بعد تک لیے ہوا ہوئی ہوئے ہونا کیا کون کس تھا تھی تھے لگ لگا لگی بن آ آیا آئی آتا آتی آتے جاتا جاتی
     زیادہ بہت تھوڑا بھی ہی نے یا جب
     din dino hafta hafte haftay mahina mahine dafa dafah baar bar martaba saal ek si sa ke at apply applied get use need needs
-    has have your from about into ok okay hello plz ji time waqt
+    has have your from about into ok okay hello plz ji time waqt sakte sakta sakti sakun saku sakein skta skte
     ایک سی سا دن ہفتہ ہفتے مہینہ مہینے دفعہ بار مرتبہ سال
     میں کا کی کے کیا ہے ہیں سے کو اور کب کیسے کیوں ہو رہا رہی رہے گئے گئی کوئی کچھ فصل کھیت""".split())
+
+
+# a question asking "when / at what stage" about a fertiliser is a khaad_timing question
+TIMING = frozenset(map(skel, ("kab", "waqt", "wakt", "time", "stage", "marhala", "marhale", "marhalon", "when",
+                              "کب", "وقت", "مرحلہ", "مرحلے", "مرحلوں")))
 
 
 @functools.cache
@@ -123,6 +132,18 @@ def expand(text: str) -> tuple[list[tuple[str, frozenset[str], int]], int]:
     return _expand(text)[:2]
 
 
+@functools.cache
+def _generic() -> frozenset[str]:
+    """Concepts flagged `generic` in the glossary: a topic concept whose words are everyday ("pani", "store"), so a single
+    group of it must still pass the DF / cover guard."""
+    return frozenset(c["id"] for c in yaml.safe_load(GLOSSARY.read_text(encoding="utf-8"))["concepts"] if c.get("generic"))
+
+
+@functools.cache
+def _hints() -> tuple[dict, ...]:
+    return tuple(yaml.safe_load(GLOSSARY.read_text(encoding="utf-8")).get("topic_hints", ()))
+
+
 def _expand(text: str) -> tuple[list[tuple[str, frozenset[str], int]], int, set[str]]:
     """(groups, the farmer's distinct content-word count, the queries of the groups a multi-word term matched).
     A group is (websearch query, concept ids, distinct content words
@@ -144,8 +165,9 @@ def _expand(text: str) -> tuple[list[tuple[str, frozenset[str], int]], int, set[
             i += 1
             continue
         else:
+            # a one-word term of 5+ letters also as a prefix ("bimariyon"); its folded last vowel is not part of the stem
             k, cs = 1, frozenset().union(*(v for t, v in terms.items() if len(t) == 1 and len(t[0]) >= 5
-                                           and toks[i].startswith(t[0])))
+                                           and toks[i].startswith(t[0][:-1] if t[0][-1] == "a" else t[0])))
         # the farmer's own words stay, one spelling each
         own = {SYNONYMS.get(t, t) for t, s_ in zip(raw[i:i + k], toks[i:i + k], strict=True) if s_ not in STOP}
         key = cs or next(iter(own))
@@ -183,22 +205,50 @@ def _ranked(conn, text: str, crop: str):
     return out, groups, words, df, phrased
 
 
+def _named(groups, phrased: set[str]) -> set[str]:
+    """The topics the farmer's words name; a topic named by a multi-word term ("pani kitne din baad") outranks one named by a
+    single word ("lagana")."""
+    topic = _glossary()[2]
+    return ({topic[c] for q, cs, _n in groups for c in cs if topic[c] and q in phrased}
+            or {topic[c] for _q, cs, _n in groups for c in cs if topic[c]})
+
+
+def _pick(ranked, groups, df, words: int, names: set[str]) -> tuple[bool, tuple[str, float] | None]:
+    """(found, answer): the best safe passage of the named topics decides; found is False when none of them is ranked."""
+    topic = _glossary()[2]
+    for cid, s, matched, ptopic, ptext in ranked:
+        if is_safety(ptext) or (names and ptopic not in names):
+            continue
+        g = matched[0]
+        # a group of a topic concept is evidence by itself. A word the glossary does not know, or a generic concept ("pani"), must
+        # be specific (<= DF_MAX passages), or explain >= COVER_MIN of the farmer's words, or be backed by another group naming
+        # the same topic ("storage" + "kitne mahine")
+        strong = not g[1] or any(topic[c] for c in g[1])  # never a general concept alone (leaf, yellow, spot, rot, bulb)
+        topical = any(topic[c] and c not in _generic() for c in g[1])
+        backed = bool(g[1]) and any(topic[c] == ptopic for gg in groups if gg is not g for c in gg[1])
+        ok = len(matched) >= 2 or (strong and (topical or backed or df[g[0]] <= DF_MAX or g[2] >= COVER_MIN * words))
+        return True, ((cid, s) if ok and s >= R_MIN else None)
+    return False, None
+
+
 def keyword_tier_a(conn: psycopg.Connection, text: str, crop: str = "ONION") -> tuple[str, float] | None:
     """The passage to send, (chunk_id, ts_rank), or None for "maloomat nahi" (the module's rules)."""
     ranked, groups, words, df, phrased = _ranked(conn, text, crop)
-    topic = _glossary()[2]
-    # v2: a word that matches no passage and no concept is noise, it does not dilute the cover
-    seen = sum(g[2] for g in groups if df.get(g[0]))
     if any(c.startswith(OFF_PREFIX) for _q, cs, _n in groups for c in cs):
         return None  # onion-related but not agronomy (recipe, health, history, business): "maloomat nahi", never a passage
-    # a topic named by a multi-word term ("pani kitne din baad") outranks one named by a single word ("lagana")
-    named = {topic[c] for q, cs, _n in groups for c in cs if topic[c] and q in phrased} or {
-        topic[c] for _q, cs, _n in groups for c in cs if topic[c]}
-    for cid, s, matched, ptopic, ptext in ranked:
-        if is_safety(ptext) or (named and ptopic not in named):
-            continue
-        g = matched[0]
-        strong = not g[1] or any(topic[c] for c in g[1])
-        ok = len(matched) >= 2 or (strong and (df[g[0]] <= DF_MAX or g[2] >= COVER_MIN * seen))
-        return (cid, s) if ok and s >= R_MIN else None
-    return None
+    named = _named(groups, phrased)
+    present = {c for _q, cs, _n in groups for c in cs}
+    for h in _hints():  # two concepts together mean one topic: a root + an insect word is the maggot, not basal rot
+        if set(h["all"]) <= present and not set(h.get("none", ())) & present:
+            named = {h["topic"]}
+    # "X ke baad Y" asks about Y: "khodne ke baad sukhane" is curing, not harvest
+    if m := AFTER.search(padded := f" {norm(text)} "):
+        tail = _expand(padded[m.end():])
+        named = named & _named(tail[0], tail[2]) or named
+    if "nutrition" in named and {skel(t) for t in norm(text).split()} & TIMING:
+        # "urea kab / kis waqt / kis stage par": the fertiliser-timing passages first (searched with the fertiliser word too)
+        r2, g2, _w, df2, _p = _ranked(conn, f"{text} khaad", crop)
+        found, hit = _pick(r2, g2, df2, _w, {"khaad_timing"})
+        if found:
+            return hit
+    return _pick(ranked, groups, df, words, named)[1]

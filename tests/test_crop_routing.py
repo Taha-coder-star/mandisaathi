@@ -136,7 +136,8 @@ def test_r1_curated_crop_mode_keeps_market_and_chat(text, want):
     ("Sahiwal mein pyaz aaj?", "PRICE_NOW"), ("Lahore mein pyaz ka rate", "PRICE_NOW"),  # a time phrase or a price word
     ("agle hafte piyaz ka kya hoga", "FORECAST"), ("December mein piyaz ka kya hoga", "OUTLOOK"),  # stay market
     ("pyaz 3000 se upar jaye to batana", "ALERT"), ("kab bechoon piyaz", "WHERE_TO_SELL"),
-    ("gandum aur pyaz", "OTHER_CROP"), ("aur tamatar?", "OTHER_CROP"), ("salam", "OTHER"),  # another crop named (v2): its reply; no crop at all: as before
+    ("gandum aur pyaz", "OTHER_CROP"), ("aur tamatar?", "OTHER_CROP"), ("salam", "OTHER"),
+    # (another crop named, v2: its reply; no crop at all: as before)
 ])
 def test_r1_curated_onion_named_goes_to_the_crop_agent(text, want):
     assert kind(text) == want
